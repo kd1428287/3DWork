@@ -79,6 +79,162 @@
       "components": [
         {
           "params": {
+            "bone": "mixamorig:LeftHand"
+          },
+          "type": "AttachToBone"
+        },
+        {
+          "params": {
+            "bodyShapeName": "",
+            "ignoreParent": true,
+            "shapes": [
+              {
+                "capsuleEnd": [
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                "categoryMask": [
+                  "HitBox"
+                ],
+                "collideMask": [],
+                "enabled": true,
+                "halfExtents": [
+                  0.4099999964237213,
+                  1.25,
+                  0.38999998569488525
+                ],
+                "isStatic": false,
+                "isTrigger": true,
+                "name": "HitBox",
+                "offset": [
+                  0.0,
+                  -0.5,
+                  0.0
+                ],
+                "radius": 0.5,
+                "shape": "Box",
+                "useDefaultCollideMask": true,
+                "wantsStayEvent": false
+              }
+            ],
+            "wireFrame": false
+          },
+          "type": "Collider"
+        },
+        {
+          "type": "AttackSource"
+        },
+        {
+          "params": {
+            "slot": "Off"
+          },
+          "type": "Weapon"
+        },
+        {
+          "params": {
+            "preset": "ArmInk"
+          },
+          "type": "WindShell"
+        }
+      ],
+      "name": "Off",
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "components": [
+        {
+          "params": {
+            "bone": "mixamorig:Hips"
+          },
+          "type": "AttachToBone"
+        },
+        {
+          "params": {
+            "bodyShapeName": "",
+            "ignoreParent": true,
+            "shapes": [
+              {
+                "capsuleEnd": [
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                "categoryMask": [
+                  "HitBox"
+                ],
+                "collideMask": [],
+                "enabled": true,
+                "halfExtents": [
+                  0.75,
+                  1.25,
+                  0.75
+                ],
+                "isStatic": false,
+                "isTrigger": true,
+                "name": "HitBox",
+                "offset": [
+                  0.006567157339304686,
+                  0.7005058526992798,
+                  1.4844404176983517e-05
+                ],
+                "radius": 0.5,
+                "shape": "Box",
+                "useDefaultCollideMask": true,
+                "wantsStayEvent": false
+              }
+            ],
+            "wireFrame": false
+          },
+          "type": "Collider"
+        },
+        {
+          "type": "AttackSource"
+        },
+        {
+          "params": {
+            "slot": "Body"
+          },
+          "type": "Weapon"
+        }
+      ],
+      "name": "Body",
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "components": [
+        {
+          "params": {
             "bone": "mixamorig:RightFoot"
           },
           "type": "AttachToBone"
@@ -163,8 +319,8 @@
           "DrawCharaShadow"
         ],
         "skeleton": {
-          "animations": "Asset/Animations/Character/Warrock",
-          "model": "Asset/Models/Character/Warrock/Warrock.gltf"
+          "animations": "Asset/Animations/Character/Mutant",
+          "model": "Asset/Models/Character/Mutant/Mutant.gltf"
         }
       },
       "type": "ModelRender"
@@ -321,7 +477,7 @@
     },
     {
       "params": {
-        "max": 100.0
+        "max": 1.0
       },
       "type": "Posture"
     },
@@ -349,14 +505,15 @@
     },
     {
       "params": {
-        "attackTablePath": "Asset/Data/Game/Attack/GruntAttackTable.json",
-        "behavior": "Grunt",
+        "attackTablePath": "",
+        "behavior": "Mutant",
         "data": {
           "attackIntervalDuration": 0.5,
           "chaseSpeed": 2.0,
           "detectionRange": 10.0,
           "hyperArmor": false,
           "loseTargetRange": 14.0,
+          "maintainDistance": 3.0,
           "movementAnimations": {
             "idle": {
               "animationName": "Idle",
@@ -373,7 +530,7 @@
               "useRootMotion": false
             },
             "walk": {
-              "animationName": "Walk",
+              "animationName": "Run",
               "blendDuration": 0.1,
               "isForce": false,
               "loop": true,
@@ -382,17 +539,13 @@
           },
           "oneShotAnimations": {
             "BigStagger": {
-              "animationName": "Knockback",
+              "animationName": "Kockback",
               "duration": 3.0,
               "useRootMotion": true
             },
             "Dying": {
               "animationName": "Died",
               "duration": 2.0
-            },
-            "HitReaction": {
-              "animationName": "Hit_Middle",
-              "duration": 0.4
             }
           },
           "postDeathLingerSeconds": 1.0,
@@ -440,13 +593,13 @@
     },
     {
       "params": {
-        "maxHealth": 30.0,
+        "maxHealth": 10.0,
         "maxLife": 1
       },
       "type": "HP"
     }
   ],
-  "name": "enemy_grunt",
+  "name": "enemy_mutant",
   "pos": [
     0.0,
     0.0,

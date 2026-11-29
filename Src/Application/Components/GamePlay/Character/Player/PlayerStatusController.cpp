@@ -78,11 +78,14 @@ void PlayerStatusController::Update(float deltaTime)
 
 bool PlayerStatusController::Allows(PlayerAction action) const
 {
+	if (!IsActionPermitted(action)) return false;
 	return stateMachine_.Current()->Allows(action, &ctx_);
 }
 
 bool PlayerStatusController::TryStart(PlayerAction action, const Math::Vector3& direction)
 {
+	if (!IsActionPermitted(action)) return false;
+
 	switch (action) {
 	case PlayerAction::Attack: return TryStartAttack();
 	case PlayerAction::Evade:  return TryStartEvade(direction);

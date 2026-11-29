@@ -133,6 +133,20 @@ private:
 	void ForceTransitionTo(IPlayerState* nextState);
 	void OnStateChanged(IPlayerState* prevState, IPlayerState* nextState);
 
+	// 入力ロック(InputLockChanged)で止められていない行動か
+	bool IsActionPermitted(PlayerAction action) const
+	{
+		if (ctx_.input == nullptr) return true;
+		switch (action) {
+		case PlayerAction::Attack: return ctx_.input->IsAllowed(Events::InputKind::Attack);
+		case PlayerAction::Charge: return ctx_.input->IsAllowed(Events::InputKind::Charge);
+		case PlayerAction::Evade:  return ctx_.input->IsAllowed(Events::InputKind::Evade);
+		case PlayerAction::Guard:  return ctx_.input->IsAllowed(Events::InputKind::Guard);
+		case PlayerAction::Move:   return ctx_.input->IsAllowed(Events::InputKind::Move);
+		}
+		return true;
+	}
+
 	// --- IPlayerActionTarget(入力ディスパッチャからの操作口) ---
 	bool Allows(PlayerAction action) const override;
 	bool TryStart(PlayerAction action, const Math::Vector3& direction) override;

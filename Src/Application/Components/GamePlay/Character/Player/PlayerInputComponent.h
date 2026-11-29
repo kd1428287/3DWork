@@ -37,18 +37,25 @@ public:
 		lockOnComponent_ = GetOwner()->GetComponent<PlayerLockOnComponent>();
 
 		inputLockSub_ = GLOBALEVENT->SubscribeScoped<Events::InputLockChanged>(
-			[this](const Events::InputLockChanged& e) { SetInputLocked(e.locked); });
+			[this](const Events::InputLockChanged& e) { SetInputLock(e.locked, e.allowedInputs); });
 	}
 
 	// リプレイ・テスト・AI操作用に生入力の取得元を差し替える。
 	void SetInputDevice(std::unique_ptr<IPlayerInputDevice> device) { device_ = std::move(device); }
 
-	// ロック中は入力を読まず、保持状態と先行入力をすべて空にする
-	void SetInputLocked(bool locked) {
-		if (inputLocked_ == locked) return;
-		inputLocked_ = locked;
+	// ロック中は、allowedInputs以外の入力を無効にする(Noneなら入力を読まない)。
+	// 切り替え時は保持状態と先行入力を空にする
+	void SetInputLock(bool locked, uint32_t allowedInputs = Events::InputKind::None) {
+		const uint32_t next = locked ? allowedInputs : Events::InputKind::All;
+		if (allowedInputs_ == next) return;
+		allowedInputs_ = next;
 		if (locked) ClearInput();
+		else buffer_.ClearAll();
 	}
+	void SetInputLocked(bool locked) { SetInputLock(locked); }
+
+	// この入力が今ロックされていないか
+	bool IsAllowed(uint32_t kind) const { return (allowedInputs_ & kind) != 0; }
 
 	// activeCameraが使えない/yawを決められない場合のフォールバック先(別GameObject上のためHandle保持)。
 	void SetCameraOrbitFallback(Handle<CameraOrbitComponent> orbit) { cameraOrbitFallback_ = orbit; }
@@ -57,9 +64,11 @@ public:
 	// 今フレームに積んだ入力は丸々1フレーム分の猶予を持つ。
 	void PreUpdate(float deltaTime) override
 	{
-		if (inputLocked_ || device_ == nullptr) return;
+		if (allowedInputs_ == Events::InputKind::None || device_ == nullptr) return;
 
-		const PlayerRawInput raw = device_->Poll();
+		PlayerRawInput raw = device_->Poll();
+		const bool allowMove = IsAllowed(Events::InputKind::Move);
+		if (!allowMove) raw.moveAxis = Math::Vector2::Zero;
 		const Math::Vector3 dir{ raw.moveAxis.x, 0.0f, raw.moveAxis.y };
 
 		const bool isLockedOn = lockOnComponent_ != nullptr && lockOnComponent_->IsLockedOn();
@@ -97,9 +106,9 @@ public:
 		}
 
 		intent_.moveDirection = moveDir;
-		intent_.dashHeld = raw.dashHeld;
-		intent_.guardHeld = raw.guardHeld;
-		intent_.attackHeld = raw.attackHeld;
+		intent_.dashHeld = raw.dashHeld && allowMove;
+		intent_.guardHeld = raw.guardHeld && IsAllowed(Events::InputKind::Guard);
+		intent_.attackHeld = raw.attackHeld && IsAllowed(Events::InputKind::Attack);
 
 		resolver_.Update(deltaTime, raw, moveDir, evadeDir, buffer_);
 	}
@@ -109,7 +118,7 @@ public:
 	InputBuffer<PlayerInputCommand>& GetBuffer() { return buffer_; }
 
 	// --- 参照用アクセサ ---
-	bool IsInputLocked() const { return inputLocked_; }
+	bool IsInputLocked() const { return allowedInputs_ == Events::InputKind::None; }
 	bool IsGuardHeld() const { return intent_.guardHeld; }
 	bool IsAttackHeld() const { return intent_.attackHeld; }
 	bool IsDashHeld() const { return intent_.dashHeld; }
@@ -149,7 +158,7 @@ private:
 	TransformComponent* transform_ = nullptr;
 	PlayerLockOnComponent* lockOnComponent_ = nullptr;
 
-	bool inputLocked_ = false;
+	uint32_t allowedInputs_ = Events::InputKind::All;	// ロック中に通す入力。Allで未ロック、Noneで全ロック
 	ScopedSubscriber inputLockSub_;
 
 	Handle<CameraOrbitComponent> cameraOrbitFallback_;

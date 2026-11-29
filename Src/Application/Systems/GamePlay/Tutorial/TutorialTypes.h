@@ -35,6 +35,7 @@ struct ParryData
 	EnemySpawnData enemy;
 	int requiredCount = 0;
 	bool pauseOnPrompt = true; // 合図の間に敵を止めるか
+	float promptLeadTime = 0.2f; // 判定発生の何秒前に敵を止めて合図を出すか(小さいほど遅い。ガード押下から命中までの時間になる)
 };
 
 struct TutorialConfig

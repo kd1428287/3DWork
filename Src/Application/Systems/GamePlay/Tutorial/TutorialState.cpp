@@ -1,5 +1,8 @@
 #include "TutorialState.h"
+#include <algorithm>
 #include "TutorialGuide.h"
+#include "Application/main.h"
+#include "Application/Core/EventBus/Events/InputLockEvents.h"
 #include "Application/Factories/Prefab/PrefabSpawner.h"
 #include "Application/Core/EventBus/Events/CombatEvents.h"
 #include "Application/Core/EventBus/Events/TriggerEvents.h"
@@ -197,6 +200,7 @@ void StateParry::Update(TutorialContext* ctx, float deltaTime) {
 
 	switch (phase_) {
 	case Phase::WaitAttack: UpdateWaitAttack(ctx); break;
+	case Phase::Approach:   UpdateApproach(ctx, deltaTime); break;
 	case Phase::Prompt:     UpdatePrompt(ctx); break;
 	case Phase::Resolve:    UpdateResolve(ctx, deltaTime); break;
 	default: break;
@@ -204,8 +208,9 @@ void StateParry::Update(TutorialContext* ctx, float deltaTime) {
 }
 
 void StateParry::Exit(TutorialContext* ctx) {
-	// 停止したまま抜けても敵の時間が戻るようにする
+	// 停止したまま抜けても敵の時間とプレイヤーの移動が戻るようにする
 	ReleasePause(ctx);
+	SetPromptInputLock(false);
 	imminentSub_.reset();
 	deflectedSub_.reset();
 	guardSub_.reset();
@@ -230,7 +235,7 @@ void StateParry::BeginBattle(TutorialContext* ctx) {
 	// 敵側: 攻撃の予告とパリィ成功。プレイヤー側: 通常ガード(パリィ失敗)
 	EventBus& enemyBus = enemy->GetLocalEventBus();
 	imminentSub_ = enemyBus.SubscribeScoped<Events::AttackImminent>(
-		[this](const Events::AttackImminent&) { attackImminent_ = true; });
+		[this](const Events::AttackImminent& e) { attackImminent_ = true; imminentTime_ = e.timeUntilActive; });
 	deflectedSub_ = enemyBus.SubscribeScoped<Events::AttackDeflected>(
 		[this](const Events::AttackDeflected&) { parried_ = true; });
 
@@ -247,8 +252,19 @@ void StateParry::UpdateWaitAttack(TutorialContext* ctx) {
 	if (!attackImminent_) return;
 	attackImminent_ = false;
 
-	if (ShouldPause()) BeginPrompt(ctx);
-	else BeginResolve();
+	if (!ShouldPause()) {
+		BeginResolve();
+		return;
+	}
+
+	// 予告の瞬間ではなく、判定発生のpromptLeadTime秒前まで待ってから止める
+	approachTimer_ = (std::max)(imminentTime_ - data_.promptLeadTime, 0.0f);
+	phase_ = Phase::Approach;
+}
+
+void StateParry::UpdateApproach(TutorialContext* ctx, float deltaTime) {
+	approachTimer_ -= deltaTime;
+	if (approachTimer_ <= 0.0f) BeginPrompt(ctx);
 }
 
 void StateParry::UpdatePrompt(TutorialContext* ctx) {
@@ -256,6 +272,7 @@ void StateParry::UpdatePrompt(TutorialContext* ctx) {
 	if (!ctx->playerStatus || !ctx->playerStatus->IsInParryWindow()) return;
 
 	ReleasePause(ctx);
+	SetPromptInputLock(false);
 	RequestScreen(ctx, data_.promptScreen, false);
 	BeginResolve();
 }
@@ -277,6 +294,8 @@ void StateParry::BeginPrompt(TutorialContext* ctx) {
 
 	// ガードの猶予を押した瞬間から数え直すため、一度通常状態へ戻す
 	if (ctx->playerStatus) ctx->playerStatus->ChangeStateToNone();
+	// ガード入力だけを通す
+	SetPromptInputLock(true);
 
 	// 敵だけを止める(プレイヤーは動けるので、ガード入力が通る)
 	if (ctx->sceneBus) Events::PublishObjectPause(*ctx->sceneBus, enemy_, pauseId_);
@@ -295,6 +314,16 @@ void StateParry::EnterWaitAttack() {
 	// 成否待ちの間に来た予告は、すでに進行中の連続技のものなので捨てる
 	attackImminent_ = false;
 	guarded_ = false;
+}
+
+void StateParry::SetPromptInputLock(bool locked) {
+	if (inputRestricted_ == locked) return;
+	inputRestricted_ = locked;
+
+	Events::InputLockChanged e;
+	e.locked = locked;
+	e.allowedInputs = Events::InputKind::Guard | Events::InputKind::Camera;
+	GLOBALEVENT->Publish(e);
 }
 
 void StateParry::ReleasePause(TutorialContext* ctx) {

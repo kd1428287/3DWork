@@ -307,6 +307,9 @@
     <Filter Include="Src\Application\Factories\Prefab">
       <UniqueIdentifier>{fe64c7c5-f7eb-485b-8e27-9f6b00b1e109}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\Components\GamePlay\Character\Enemy\Mutant">
+      <UniqueIdentifier>{73d19c47-74d2-44e0-9813-cb645e39f124}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -1335,6 +1338,9 @@
     <ClInclude Include="Src\Application\Systems\GamePlay\Tutorial\TutorialGuide.h">
       <Filter>Src\Application\Systems\GamePlay\Tutorial</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\Mutant\MutantBehavior.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Enemy\Mutant</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -1819,6 +1825,9 @@
     </ClCompile>
     <ClCompile Include="Src\Application\Systems\GamePlay\Tutorial\TutorialGuide.cpp">
       <Filter>Src\Application\Systems\GamePlay\Tutorial</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\Mutant\MutantBehavior.cpp">
+      <Filter>Src\Application\Components\GamePlay\Character\Enemy\Mutant</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

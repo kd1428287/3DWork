@@ -10,7 +10,7 @@
 
 #include "Application/Components/GamePlay/Character/Enemy/EnemyAIController.h"
 #include "Application/Components/GamePlay/Character/Enemy/Warrock/WarrockBehavior.h"
-//#include "Application/Components/GamePlay/Character/Enemy/Grunt/GruntBehavior.h"
+#include "Application/Components/GamePlay/Character/Enemy/Mutant/MutantBehavior.h"
 #include "Application/Components/GamePlay/Character/Enemy/LockOnTargetComponent.h"
 
 using namespace Registration;
@@ -32,10 +32,10 @@ namespace
 	};
 	COMPONENT_PARAMS_DEFINE_TYPE(EnemyAIControllerParams, behavior, attackTablePath, data)
 
-	std::unique_ptr<IEnemyBehavior> CreateEnemyBehavior(const std::string& behavior)
+		std::unique_ptr<IEnemyBehavior> CreateEnemyBehavior(const std::string& behavior)
 	{
 		if (behavior == "Warrock") return std::make_unique<WarrockBehavior>();
-	//	if (behavior == "Grunt") return std::make_unique<GruntBehavior>();
+		if (behavior == "Mutant") return std::make_unique<MutantBehavior>();
 		throw std::runtime_error("EnemyAIController: unknown behavior \"" + behavior + "\"");
 	}
 
