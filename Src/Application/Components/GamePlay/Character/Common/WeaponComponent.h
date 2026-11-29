@@ -23,6 +23,9 @@ public:
 
 		subscriber_ = GetOwner()->GetLocalEventBus().SubscribeScoped<Events::CollisionEnterEvent>(
 			[this](const Events::CollisionEnterEvent& e) { OnCollisionEnter(e); });
+
+		// Prefabのenabled値に関係なく、攻撃の判定窓が開くまで閉じておく
+		SetHitBoxEnabled(false);
 	}
 
 	void Update(float deltaTime) override

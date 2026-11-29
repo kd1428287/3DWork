@@ -41,7 +41,7 @@
         {
           "type": "Text",
           "params": {
-            "text": "目標: すべての敵を倒そう",
+            "text": "目標: 敵を倒そう",
             "fontNo": 0,
             "antiAliasing": 3,
             "align": "Center",

@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "Application/Definitions/Character/Enemy/EnemyAIData.h"
 #include "Application/Definitions/Character/Enemy/EnemyBlackboardKeys.h"
 #include "../../../Tags/IMovementSource.h"
@@ -230,4 +230,5 @@ private:
 	ScopedSubscriber enemyKillSubscriber_;
 	ScopedSubscriber downSubscriber_;
 	ScopedSubscriber resurrectSubscriber_;
+	ScopedSubscriber attackPermissionSubscriber_;
 };

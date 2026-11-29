@@ -306,7 +306,6 @@
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\LockOnTargetComponent.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\Mutant\MutantBehavior.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\StandardEnemyBehavior.h" />
-    <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\Tutorial\TutorialEnemyBehavior.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\Warrock\WarrockBehavior.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\KdPlayerInputDevice.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerActionDispatcher.h" />
@@ -619,7 +618,6 @@
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyAIController.cpp" />
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\Mutant\MutantBehavior.cpp" />
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\StandardEnemyBehavior.cpp" />
-    <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\Tutorial\TutorialEnemyBehavior.cpp" />
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\Warrock\WarrockBehavior.cpp" />
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Player\PlayerActionDispatcher.cpp" />
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Player\PlayerAttackSelector.cpp" />

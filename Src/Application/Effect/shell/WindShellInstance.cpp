@@ -72,11 +72,14 @@ void WindShellInstance::BuildParams(bool core, WindShellParams& out) const
 	out.SpinJitter = preset_.SpinJitter;
 	out.NoiseSpeed = preset_.NoiseSpeed;
 
-	const float fadeIn = (preset_.FadeInTime > 0.0f) ? std::clamp(time_ / preset_.FadeInTime, 0.0f, 1.0f) : 1.0f;
+	// フェードイン：滑らかな立ち上がりにして、アルファとディゾルブの両方に使う
+	const float fadeInLinear = (preset_.FadeInTime > 0.0f) ? std::clamp(time_ / preset_.FadeInTime, 0.0f, 1.0f) : 1.0f;
+	const float fadeIn = fadeInLinear * fadeInLinear * (3.0f - 2.0f * fadeInLinear);
 	out.Alpha = (core ? preset_.CoreAlpha : preset_.InkAlpha) * fadeIn;
 	out.Seed = seed_ + (core ? preset_.CoreSeedOffset : 0.0f);
 
-	out.LifeRate = lifeRate_;
+	// 消去と同じディゾルブで出現させる(消去中はどちらか小さい方が効く)
+	out.LifeRate = std::min(lifeRate_, fadeIn);
 }
 
 void WindShellInstance::Draw() const

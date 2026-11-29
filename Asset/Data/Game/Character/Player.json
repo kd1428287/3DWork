@@ -541,7 +541,7 @@
           "animationNameLeft": "Slide_L_Root",
           "animationNameRight": "Slide_R_Root",
           "evadeDistance": 3.0,
-          "justWindowEnd": 0.15,
+          "justWindowEnd": 0.20,
           "justWindowStart": 0.05,
           "recoveryDuration": 0.25,
           "useRootMotion": true

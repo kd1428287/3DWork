@@ -8,7 +8,6 @@
 #include "Application/Core/EventBus/Events/TriggerEvents.h"
 #include "Application/Core/EventBus/Events/TimeScaleEvents.h"
 #include "Application/Core/EventBus/Events/UIScreenEvents.h"
-#include "Application/Components/GamePlay/Character/Common/LifeComponent.h"
 #include "Application/Components/GamePlay/Character/Player/PlayerStatusController.h"
 
 namespace
@@ -42,6 +41,14 @@ namespace
 	{
 		return ctx->guide != nullptr && ctx->guide->IsRunning();
 	}
+}
+
+// --- 共通 ---
+void ITutorialState::UpdateAttackUnlock(TutorialContext* ctx, float deltaTime, float delay) {
+	if (delay < 0.0f || ctx->attackAllowed) return;
+
+	attackTimer_ += deltaTime;
+	if (attackTimer_ >= delay) ctx->attackAllowed = true;
 }
 
 // --- ReachArea State ---
@@ -81,87 +88,37 @@ void StateReachArea::SpawnTrigger(TutorialContext* ctx) {
 	}
 }
 
-// --- DefeatEnemies State ---
-void StateDefeatEnemies::Enter(TutorialContext* ctx) {
-	isCleared_ = false;
-	isSpawned_ = false;
-	enemies_.clear();
+// --- EnemyBattle State ---
+void StateEnemyBattle::Enter(TutorialContext* ctx) {
+	isHit_ = false;
+	isWatching_ = false;
+	ResetAttackTimer();
+	// 前のフェーズで撃破済みなら、説明を出さずに完了する
+	isCompleted_ = ctx->enemyDead;
+	if (isCompleted_) return;
+
 	RequestScreen(ctx, data_.goalScreen, true);
 	StartGuide(ctx, data_.guideScreen);
 }
 
-void StateDefeatEnemies::Update(TutorialContext* ctx, float deltaTime)
+void StateEnemyBattle::Update(TutorialContext* ctx, float deltaTime)
 {
-	if (isCleared_) return;
+	if (IsGuideRunning(ctx)) return;
 
-	// 説明が閉じてから敵を出す
-	if (!isSpawned_) {
-		if (IsGuideRunning(ctx)) return;
-		SpawnEnemies(ctx);
-	}
-
-	bool allDefeated = true;
-	for (TrackedEnemy& e : enemies_) {
-		GameObject* obj = e.handle.Resolve();
-		if (!obj) continue; // 破棄済みは撃破扱い
-
-		if (!e.isDown) {
-			allDefeated = false;
-			continue;
+	if (goal_ == Goal::FirstHit && !isWatching_) {
+		if (GameObject* enemy = ctx->enemy.Resolve()) {
+			isWatching_ = true;
+			hitSub_ = enemy->GetLocalEventBus().SubscribeScoped<Events::DamageTaken>(
+				[this](const Events::DamageTaken&) { isHit_ = true; });
 		}
-		if (e.isKilled) continue;
-
-		// HP0の敵は崩れて復活するため、ここで死亡させる(コールバック内では触らない)
-		e.isKilled = true;
-		if (LifeComponent* life = obj->GetComponent<LifeComponent>()) life->ForceKill();
-		else ctx->prefabSpawner->Despawn(e.handle);
 	}
-	isCleared_ = allDefeated;
+	UpdateAttackUnlock(ctx, deltaTime, data_.attackDelay);
+	isCompleted_ = isHit_ || ctx->enemyDead;
 }
 
-void StateDefeatEnemies::Exit(TutorialContext* ctx) {
+void StateEnemyBattle::Exit(TutorialContext* ctx) {
+	hitSub_.reset();
 	RequestScreen(ctx, data_.goalScreen, false);
-	if (ctx->playerStatus) ctx->playerStatus->ClearLockOn();
-
-	for (TrackedEnemy& e : enemies_) {
-		e.downSub.reset();
-		// 撃破済みの敵は死亡演出の後に自分で消える
-		if (!e.isKilled) ctx->prefabSpawner->Despawn(e.handle);
-	}
-	enemies_.clear();
-}
-
-void StateDefeatEnemies::SpawnEnemies(TutorialContext* ctx)
-{
-	isSpawned_ = true;
-	for (const EnemySpawnData& spawn : data_.enemies) {
-		Handle<GameObject> enemy = ctx->prefabSpawner->Spawn(spawn.prefabId, spawn.position);
-		// 生成に失敗した敵(未登録id)は追跡対象に入れない
-		if (enemy.IsValid()) Track(enemy);
-	}
-}
-
-void StateDefeatEnemies::Track(Handle<GameObject> enemy)
-{
-	GameObject* obj = enemy.Resolve();
-	if (!obj) return;
-
-	TrackedEnemy tracked;
-	tracked.handle = enemy;
-	tracked.downSub = obj->GetLocalEventBus().SubscribeScoped<Events::Down>(
-		[this, enemy](const Events::Down&) { OnEnemyDown(enemy); });
-	enemies_.push_back(std::move(tracked));
-}
-
-void StateDefeatEnemies::OnEnemyDown(const Handle<GameObject>& enemy)
-{
-	// コールバックではフラグを立てるだけにする
-	for (TrackedEnemy& e : enemies_) {
-		if (e.handle == enemy) {
-			e.isDown = true;
-			return;
-		}
-	}
 }
 
 // --- Parry State ---
@@ -171,23 +128,35 @@ void StateParry::Enter(TutorialContext* ctx) {
 	failStreak_ = 0;
 	promptCount_ = 0;
 	resolveTimer_ = 0.0f;
-	isCompleted_ = false;
 	pauseId_ = 0;
 	attackImminent_ = false;
 	parried_ = false;
 	guarded_ = false;
+	ResetAttackTimer();
+	// 前のフェーズで撃破済みなら、説明を出さずに完了する
+	isCompleted_ = ctx->enemyDead;
+	if (isCompleted_) return;
 
 	RequestScreen(ctx, data_.goalScreen, true);
 	StartGuide(ctx, data_.guideScreen);
 }
 
 void StateParry::Update(TutorialContext* ctx, float deltaTime) {
-	// 説明が閉じてから敵を出す
+	// 完了後はUpdateが呼ばれないので、停止などはここで解除する
+	if (ctx->enemyDead) {
+		EndPrompt(ctx);
+		isCompleted_ = true;
+		return;
+	}
+
+	// 説明が閉じてから課題を始める
 	if (phase_ == Phase::Intro) {
 		if (IsGuideRunning(ctx)) return;
 		BeginBattle(ctx);
 		return;
 	}
+
+	UpdateAttackUnlock(ctx, deltaTime, data_.attackDelay);
 
 	// パリィ成功はどのフェーズでも数える
 	if (parried_) {
@@ -209,28 +178,17 @@ void StateParry::Update(TutorialContext* ctx, float deltaTime) {
 
 void StateParry::Exit(TutorialContext* ctx) {
 	// 停止したまま抜けても敵の時間とプレイヤーの移動が戻るようにする
-	ReleasePause(ctx);
-	SetPromptInputLock(false);
+	EndPrompt(ctx);
 	imminentSub_.reset();
 	deflectedSub_.reset();
 	guardSub_.reset();
 
-	RequestScreen(ctx, data_.promptScreen, false);
 	RequestScreen(ctx, data_.goalScreen, false);
-	if (ctx->playerStatus) ctx->playerStatus->ClearLockOn();
-	ctx->prefabSpawner->Despawn(enemy_);
-	enemy_ = Handle<GameObject>();
 }
 
 void StateParry::BeginBattle(TutorialContext* ctx) {
-	enemy_ = ctx->prefabSpawner->Spawn(data_.enemy.prefabId, data_.enemy.position);
-	GameObject* enemy = enemy_.Resolve();
-	if (!enemy) {
-		// 敵を作れないと進行できないため、この課題は飛ばす
-		OutputDebugStringA(("Tutorial: failed to spawn " + data_.enemy.prefabId + "\n").c_str());
-		isCompleted_ = true;
-		return;
-	}
+	GameObject* enemy = ctx->enemy.Resolve();
+	if (!enemy) return; // 破棄済みは次のUpdateで完了になる
 
 	// 敵側: 攻撃の予告とパリィ成功。プレイヤー側: 通常ガード(パリィ失敗)
 	EventBus& enemyBus = enemy->GetLocalEventBus();
@@ -271,9 +229,7 @@ void StateParry::UpdatePrompt(TutorialContext* ctx) {
 	// パリィ窓はガード開始から開くので、ガードを押した時点で再開する
 	if (!ctx->playerStatus || !ctx->playerStatus->IsInParryWindow()) return;
 
-	ReleasePause(ctx);
-	SetPromptInputLock(false);
-	RequestScreen(ctx, data_.promptScreen, false);
+	EndPrompt(ctx);
 	BeginResolve();
 }
 
@@ -298,7 +254,7 @@ void StateParry::BeginPrompt(TutorialContext* ctx) {
 	SetPromptInputLock(true);
 
 	// 敵だけを止める(プレイヤーは動けるので、ガード入力が通る)
-	if (ctx->sceneBus) Events::PublishObjectPause(*ctx->sceneBus, enemy_, pauseId_);
+	if (ctx->sceneBus) Events::PublishObjectPause(*ctx->sceneBus, ctx->enemy, pauseId_);
 	RequestScreen(ctx, data_.promptScreen, true);
 	phase_ = Phase::Prompt;
 }
@@ -326,9 +282,11 @@ void StateParry::SetPromptInputLock(bool locked) {
 	GLOBALEVENT->Publish(e);
 }
 
-void StateParry::ReleasePause(TutorialContext* ctx) {
+void StateParry::EndPrompt(TutorialContext* ctx) {
 	if (pauseId_ != 0 && ctx->sceneBus) Events::PublishPauseCancel(*ctx->sceneBus, pauseId_);
 	pauseId_ = 0;
+	SetPromptInputLock(false);
+	RequestScreen(ctx, data_.promptScreen, false);
 }
 
 bool StateParry::ShouldPause() const {

@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 // EnemyAIController::GetBlackboard()に書き込まれる、Enemyの動的な
 // 実行時状態のキー名一覧。EnemyAIData.h(敵の静的パラメータのスキーマ)
@@ -19,6 +19,9 @@ namespace EnemyBlackboardKeys
 	// 新たな攻撃を選択できない状態かどうか。EnemyAIController::Update()が
 	// 毎フレーム書き込む。
 	constexpr const char* IsAttackOnCooldown = "IsAttackOnCooldown";
+
+	// bool。新たな攻撃を始めてよいか(初期値true)。AttackPermissionChangedで切り替わる。
+	constexpr const char* IsAttackAllowed = "IsAttackAllowed";
 
 	// bool。現在のターゲットが、いずれかの攻撃(EnemyAIData::attacks)の
 	// maxRange以内にいるか。EnemyAIController::Update()が

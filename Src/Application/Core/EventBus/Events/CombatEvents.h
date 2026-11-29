@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "Event.h"
 #include "Application/Definitions/Character/Common/CombatData.h"
@@ -51,6 +51,13 @@ namespace Events
 	};
 
 	struct ParrySucceeded : public Event {};
+
+	struct DamageTaken : public Event {};
+
+	// 敵の攻撃許可の切り替え。敵のローカルバスへ発行する。
+	struct AttackPermissionChanged : public Event {
+		bool allowed = true;
+	};
 
 	// 敵の攻撃判定が出る直前(予備動作の開始時)。敵のローカルバスへ発行する。
 	struct AttackImminent : public Event {

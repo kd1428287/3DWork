@@ -1,4 +1,4 @@
-﻿//#include <algorithm>
+//#include <algorithm>
 //#include <cassert>
 //#include <cfloat>
 //#include <cmath>
@@ -118,6 +118,13 @@ void EnemyAIController::Awake()
 		[this](const Events::Down&) { EnterBroken(true); });
 	resurrectSubscriber_ = localBus.SubscribeScoped<Events::Resurrect>(
 		[this](const Events::Resurrect&) { OnResurrected(); });
+
+	// 未設定だと条件がFailureになるため、許可を初期値にする
+	blackboard_.SetBool(EnemyBlackboardKeys::IsAttackAllowed, true);
+	attackPermissionSubscriber_ = localBus.SubscribeScoped<Events::AttackPermissionChanged>(
+		[this](const Events::AttackPermissionChanged& e) {
+			blackboard_.SetBool(EnemyBlackboardKeys::IsAttackAllowed, e.allowed);
+		});
 
 	// 演出を挟まず即死させる(残機も無視)
 	enemyKillSubscriber_ = GLOBALEVENT->SubscribeScoped<Events::EnemyKill>(

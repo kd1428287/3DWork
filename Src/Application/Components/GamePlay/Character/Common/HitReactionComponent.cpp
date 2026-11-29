@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <random>
 #include "Application/Core/EventBus/Events/AudioEvents.h"
+#include "Application/Core/EventBus/Events/CombatEvents.h"
 #include "../../../Tags/IHitReactionQuery.h"
 
 
@@ -48,6 +49,11 @@ void HitReactionComponent::OnHit(const Events::AttackHit& ctx)
 	NotifyAttacker(outcome, resolved);
 	PlayFeedback(resolved);
 	Dispatch(outcome, result);
+
+	// パリィ以外は被弾として自分のバスへ通知する
+	if (outcome.type != HitType::Parry) {
+		GetOwner()->GetLocalEventBus().Publish(Events::DamageTaken{});
+	}
 }
 
 void HitReactionComponent::OnDeflected(const Events::AttackDeflected& /*e*/)

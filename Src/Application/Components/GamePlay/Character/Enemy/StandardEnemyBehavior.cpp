@@ -1,4 +1,4 @@
-﻿#include "StandardEnemyBehavior.h"
+#include "StandardEnemyBehavior.h"
 #include "EnemyAIController.h"
 #include "Application/Definitions/Character/Enemy/EnemyBlackboardKeys.h"
 #include "Application/Definitions/Character/Common/BehaviorTree/BTComposite.h"
@@ -22,9 +22,11 @@ std::unique_ptr<IBTNode<EnemyAIController>> StandardEnemyBehavior::BuildReaction
 std::unique_ptr<IBTNode<EnemyAIController>> StandardEnemyBehavior::BuildAttackSeq(
 	const std::string& rangeKey, std::function<const EnemyAttackDefinition*(EnemyAIController*)> chooser)
 {
-	// Sequenceは全子がSuccessで成功するため、Condition2本を並べるだけでAND条件になる
+	// Sequenceは全子がSuccessで成功するため、Conditionを並べるだけでAND条件になる
 	auto seq = std::make_unique<BTSequence<EnemyAIController>>();
 	seq->AddChild(std::make_unique<BTCompareBoolCondition<EnemyAIController>>(rangeKey, true));
+	seq->AddChild(std::make_unique<BTCompareBoolCondition<EnemyAIController>>(
+		EnemyBlackboardKeys::IsAttackAllowed, true));
 	seq->AddChild(std::make_unique<BTCompareBoolCondition<EnemyAIController>>(
 		EnemyBlackboardKeys::IsAttackOnCooldown, false));
 	seq->AddChild(std::make_unique<BTWeightedAttackAction<EnemyAIController>>(std::move(chooser)));

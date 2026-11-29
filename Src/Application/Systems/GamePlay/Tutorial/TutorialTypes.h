@@ -20,11 +20,11 @@ struct ReachAreaData
 	Math::Vector3 targetPosition;
 };
 
-struct DefeatEnemiesData
+struct BattleData
 {
 	std::string guideScreen;
 	std::string goalScreen;
-	std::vector<EnemySpawnData> enemies;
+	float attackDelay = -1.0f; // 説明が閉じてから敵の攻撃を解禁するまでの秒数(負なら解禁しない)
 };
 
 struct ParryData
@@ -32,7 +32,7 @@ struct ParryData
 	std::string guideScreen;
 	std::string goalScreen;
 	std::string promptScreen; // 敵の攻撃直前に出す合図(暗幕なし。敵だけ止めるので全体停止の説明は使えない)
-	EnemySpawnData enemy;
+	float attackDelay = -1.0f; // 説明が閉じてから敵の攻撃を解禁するまでの秒数(負なら解禁しない)
 	int requiredCount = 0;
 	bool pauseOnPrompt = true; // 合図の間に敵を止めるか
 	float promptLeadTime = 0.2f; // 判定発生の何秒前に敵を止めて合図を出すか(小さいほど遅い。ガード押下から命中までの時間になる)
@@ -45,9 +45,10 @@ struct TutorialConfig
 	float transitionDelay = 1.5f; // 完了から次のStateへ進むまでの待ち時間(秒)
 
 	ReachAreaData move;
-	DefeatEnemiesData attack;
+	EnemySpawnData enemy; // 攻撃練習から総合練習まで通して相手にする敵
+	BattleData attack;
 	ParryData parry;
-	DefeatEnemiesData finalBattle;
+	BattleData finalBattle;
 
 	// 読み込む画面名を描画順(奥→手前)で返す。説明を最前面に描くため、達成条件→合図→説明の順
 	std::vector<std::string> CollectUIScreens() const

@@ -143,7 +143,7 @@
         {
           "type": "Text",
           "params": {
-            "text": "ここまでの操作を使って、複数の敵を倒そう。",
+            "text": "ここまでの操作を使って、目の前の敵を倒そう。",
             "fontNo": 0,
             "antiAliasing": 3,
             "align": "Center",
