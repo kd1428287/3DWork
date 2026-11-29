@@ -1,0 +1,205 @@
+{
+  "elements": [
+    {
+      "components": [
+        {
+          "params": {
+            "anchor": [
+              0.5,
+              0.5
+            ],
+            "pivot": [
+              0.0,
+              0.0
+            ],
+            "position": [
+              -600,
+              -300
+            ],
+            "size": [
+              200,
+              20
+            ]
+          },
+          "type": "UITransform"
+        },
+        {
+          "params": {
+            "color": [
+              1.0,
+              0.4,
+              0.4,
+              1.0
+            ],
+            "target": "Player",
+            "type": "Health"
+          },
+          "type": "Gauge"
+        }
+      ],
+      "id": 1,
+      "name": "PlayerHealth",
+      "parent": 0,
+      "visible": true
+    },
+    {
+      "components": [
+        {
+          "params": {
+            "anchor": [
+              0.5,
+              0.5
+            ],
+            "pivot": [
+              0.0,
+              0.0
+            ],
+            "position": [
+              -600,
+              -276
+            ],
+            "size": [
+              200,
+              8
+            ]
+          },
+          "type": "UITransform"
+        },
+        {
+          "params": {
+            "color": [],
+            "target": "Player",
+            "type": "Ink"
+          },
+          "type": "Gauge"
+        }
+      ],
+      "id": 2,
+      "name": "PlayerInk",
+      "parent": 0,
+      "visible": true
+    },
+    {
+      "components": [
+        {
+          "params": {
+            "anchor": [
+              0.5,
+              0.5
+            ],
+            "pivot": [
+              0.0,
+              0.0
+            ],
+            "position": [
+              -250,
+              -300
+            ],
+            "size": [
+              500,
+              10
+            ]
+          },
+          "type": "UITransform"
+        },
+        {
+          "params": {
+            "color": [],
+            "target": "Player",
+            "type": "Posture"
+          },
+          "type": "Gauge"
+        }
+      ],
+      "id": 3,
+      "name": "PlayerPosture",
+      "parent": 0,
+      "visible": true
+    },
+    {
+      "components": [
+        {
+          "params": {
+            "anchor": [
+              0.5,
+              0.5
+            ],
+            "pivot": [
+              0.0,
+              0.0
+            ],
+            "position": [
+              -600,
+              300
+            ],
+            "size": [
+              300,
+              14
+            ]
+          },
+          "type": "UITransform"
+        },
+        {
+          "params": {
+            "color": [
+              0.55,
+              0.05,
+              0.08,
+              1.0
+            ],
+            "target": "Boss",
+            "type": "Health"
+          },
+          "type": "Gauge"
+        }
+      ],
+      "id": 4,
+      "name": "BossHealth",
+      "parent": 0,
+      "visible": true
+    },
+    {
+      "components": [
+        {
+          "params": {
+            "anchor": [
+              0.5,
+              0.5
+            ],
+            "pivot": [
+              0.0,
+              0.0
+            ],
+            "position": [
+              -250,
+              300
+            ],
+            "size": [
+              500,
+              10
+            ]
+          },
+          "type": "UITransform"
+        },
+        {
+          "params": {
+            "color": [],
+            "target": "Boss",
+            "type": "Posture"
+          },
+          "type": "Gauge"
+        }
+      ],
+      "id": 5,
+      "name": "BossPosture",
+      "parent": 0,
+      "visible": true
+    }
+  ],
+  "nextId": 6,
+  "refSize": [
+    1280.0,
+    720.0
+  ],
+  "version": 2
+}

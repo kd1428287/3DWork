@@ -52,6 +52,11 @@ namespace Events
 
 	struct ParrySucceeded : public Event {};
 
+	// 敵の攻撃判定が出る直前(予備動作の開始時)。敵のローカルバスへ発行する。
+	struct AttackImminent : public Event {
+		float timeUntilActive = 0.0f; // 判定発生までの残り時間(秒)
+	};
+
 	struct HitReaction : public Event
 	{
 		enum class HitReactionType

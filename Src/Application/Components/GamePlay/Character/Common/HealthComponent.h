@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include <algorithm>
 #include "Application/Core/EventBus/Events/CombatEvents.h"
 
@@ -30,7 +30,9 @@ public:
 	{
 		if (amount <= 0.0f || died_) return;
 
-		current_ = std::max(0.0f, current_ - amount);
+		// 下限が設定されていれば、それ以下には減らさない(0なら従来どおり)
+		const float floor = std::min(current_, minHealth_);
+		current_ = std::max(floor, current_ - amount);
 		PublishChanged();
 
 		if (current_ <= 0.0f) {
@@ -67,6 +69,9 @@ public:
 		PublishChanged();
 	}
 
+	// ダメージで下回らないHP。0なら制限なし(チュートリアル中の死亡防止用)。
+	void SetMinHealth(float value) { minHealth_ = std::max(0.0f, value); }
+
 	float GetCurrent() const { return current_; }
 	float GetMax() const { return max_; }
 	float GetRatio() const { return max_ > 0.0f ? current_ / max_ : 0.0f; }
@@ -97,6 +102,7 @@ private:
 
 	float max_;
 	float current_;
+	float minHealth_ = 0.0f;
 	bool died_ = false;
 
 	ScopedSubscriber sub_;

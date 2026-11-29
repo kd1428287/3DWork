@@ -351,6 +351,19 @@
         },
         {
           "params": {
+            "absorb": 4.0,
+            "floorBand": 0.800000011920929,
+            "floorY": 2.799999952316284,
+            "originX": -15.0,
+            "originZ": -15.0,
+            "simWidth": 256,
+            "sizeX": 30.0,
+            "sizeZ": 30.0
+          },
+          "type": "FluidFloor"
+        },
+        {
+          "params": {
             "preset": "Bright"
           },
           "type": "InkStyle"
@@ -390,7 +403,7 @@
       "pos": [
         0.0,
         2.8842222690582275,
-        30.80292510986328
+        13.318191528320313
       ],
       "rotation": [
         -0.0,

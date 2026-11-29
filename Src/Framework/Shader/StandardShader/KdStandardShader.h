@@ -169,9 +169,16 @@ public:
 		Math::Vector2	MapSize = { 1.0f, 1.0f };	// 流体マップのワールドXZの大きさ
 
 		float			Absorb = 3.5f;				// 墨の濃さ
-		float			FloorY = 2.0f;				// 床の高さ
-		float			FloorBand = 0.15f;			// 床とみなす高さの幅
+		float			FloorY = 0.0f;				// 床の高さ
+		float			FloorBand = 0.05f;			// 床とみなす高さの幅
+		float			Time = 0.0f;				// 経過時間(秒。波紋の開始時刻と同じ基準)
+
+		float			RingSpeed = 2.5f;			// 波紋の広がる速さ(m/秒)
+		float			RingLife = 1.2f;			// 波紋の寿命(秒)
+		float			RingWidth = 0.3f;			// 波紋の山の幅(m)
 		float			_blank = 0.0f;
+
+		Math::Vector4	Rings[8];					// 波紋。xy=中心のワールドXZ、z=開始時刻、w=強さ(0で未使用)
 	};
 
 	// HLSL側のregister(bN)と一致させること(他のcbufferと重ならない番号にする)

@@ -274,7 +274,7 @@ float4 main(VSOutputLit InLit, out float4 outVelocity : SV_Target2) : SV_Target0
 
 #ifdef USE_FLUID_FLOOR
 	// 床の墨(輪郭パスは墨一色のため除く)
-	if (g_OutlineWidth <= 0) { outColor = ApplyFluidFloor(outColor, In.wPos, In.wN); }
+	if (g_OutlineWidth <= 0) { outColor = ApplyFluidFloor(outColor, In.wPos, In.wN, g_ss); }
 #endif
 
 	// 輪郭パスは墨一色(以降のフォグで遠景ほど霞む)

@@ -11,9 +11,6 @@ public:
 		subscriptions_.emplace_back(bus.SubscribeScoped<Events::ChangeGlobalTimeScale>(
 			[this](const Events::ChangeGlobalTimeScale& e) { OnChangeGlobalTimeScale(e); }));
 
-		subscriptions_.emplace_back(bus.SubscribeScoped<Events::ChangeGlobalTimeScale>(
-			[this](const Events::ChangeGlobalTimeScale& e) { OnChangeGlobalTimeScale(e); }));
-
 		subscriptions_.emplace_back(bus.SubscribeScoped<Events::ChangeMaskTimeScale>(
 			[this](const Events::ChangeMaskTimeScale& e) { OnChangeMaskTimeScale(e); }));
 
@@ -101,6 +98,7 @@ private:
 		requestLocations_[id] = RequestLocation{ RequestCategory::Object, 0, e.target };
 		ApplyObject(e.target);
 		NotifyIssued(id);
+		e.issuedRequestId = id;
 	}
 
 	void OnCancelRequest(const Events::CancelTimeScaleRequest& e)

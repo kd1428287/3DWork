@@ -314,48 +314,6 @@
         0.5,
         0.5
       ]
-    },
-    {
-      "components": [
-        {
-          "params": {
-            "healthBarPos": [
-              -600.0,
-              300.0
-            ],
-            "healthBarSize": [
-              300.0,
-              14.0
-            ],
-            "postureBarPos": [
-              -250.0,
-              300.0
-            ],
-            "postureBarSize": [
-              500.0,
-              10.0
-            ]
-          },
-          "type": "EnemyHudGauge"
-        }
-      ],
-      "name": "HudGauge",
-      "pos": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0,
-        1.0
-      ],
-      "scale": [
-        1.0,
-        1.0,
-        1.0
-      ]
     }
   ],
   "components": [
@@ -652,6 +610,9 @@
         "maxLife": 1
       },
       "type": "HP"
+    },
+    {
+      "type": "Boss"
     }
   ],
   "name": "enemy_warrock",

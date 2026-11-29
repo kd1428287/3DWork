@@ -22,7 +22,7 @@ static const std::string kTextureRoot = "Asset/Textures/UI/";
 
 // 画面のJSONの置き場と、画面一覧(マニフェスト)
 static const std::string kUIDirectory = "Asset/Data/UI/";
-static const std::string kManifestPath = kUIDirectory + "UIScreens.json";
+static const std::string kManifestPath = kUIManifestPath;
 // マニフェストが無い時、従来の単一ファイルを1画面として登録するための旧パス
 static const std::string kLegacyUIPath = kUIDirectory + "UIData.json";
 
@@ -136,14 +136,9 @@ bool UIEditor::IsDescendant(UIId id, UIId ancestorId) const
 
 void UIEditor::CollectVisibleOrder(UIId parentId, std::vector<UIId>& out, int depth) const
 {
-	if (depth > 32) return;
-
-	for (auto& e : m_elements)
-	{
-		if (e.parentId != parentId || !e.visible) continue;
-		out.push_back(e.id);
-		CollectVisibleOrder(e.id, out, depth + 1);
-	}
+	std::vector<const UIElement*> order;
+	CollectUIDrawOrder(m_elements, true, order, parentId, depth);
+	for (const UIElement* e : order) { out.push_back(e->id); }
 }
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
@@ -1198,7 +1193,7 @@ std::string UIEditor::CurrentPath() const
 void UIEditor::ResetToEmpty()
 {
 	m_elements.clear();
-	m_refSize = { 1920.0f, 1080.0f };
+	m_refSize = { 1280.0f, 720.0f };
 	m_nextId = 1;
 	m_selectedId = kInvalidUIId;
 

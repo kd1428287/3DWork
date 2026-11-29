@@ -1,4 +1,4 @@
-﻿#include "UIData.h"
+#include "UIData.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -160,6 +160,20 @@ bool SaveUIFile(const std::string& path, const UIFile& file)
 
 	EnsureParentDirectory(path);
 	return JsonLoader::Save(path, root);
+}
+
+void CollectUIDrawOrder(const std::vector<UIElement>& elements, bool visibleOnly,
+	std::vector<const UIElement*>& out, UIId parentId, int depth)
+{
+	// 読み込み時に循環は直るので、段数制限は編集中データへの保険
+	if (depth > 32) return;
+
+	for (auto& e : elements)
+	{
+		if (e.parentId != parentId || (visibleOnly && !e.visible)) continue;
+		out.push_back(&e);
+		CollectUIDrawOrder(elements, visibleOnly, out, e.id, depth + 1);
+	}
 }
 
 bool LoadUIManifest(const std::string& path, UIManifest& out)

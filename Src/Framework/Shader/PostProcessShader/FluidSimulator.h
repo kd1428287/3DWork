@@ -35,8 +35,15 @@ class FluidSimulator
 public:
 	~FluidSimulator() { Release(); }
 
-	// simWidth：シミュレーション格子の幅 / aspect：格子の幅÷高さ(0以下なら画面の縦横比)
-	bool Init(int simWidth = 384, float aspect = 0.0f);
+	// 床(水面)モードの設定。Initへ渡すと、上端の入口や重力のない、漂う墨になる
+	struct FloorSettings
+	{
+		float worldWidth = 100.0f;	// 格子が覆うワールドの幅(m)
+		int   sourceCount = 6;		// 墨の湧き点の数
+	};
+
+	// simWidth：格子の幅 / aspect：格子の幅÷高さ(0以下なら画面の縦横比) / floorSettings：nullptrなら画面全体用
+	bool Init(int simWidth = 384, float aspect = 0.0f, const FloorSettings* floorSettings = nullptr);
 	void Release();
 
 	// 描画フェーズから毎フレーム1回呼ぶ(GPUへ描画するのでUpdateスレッド側からは呼ばない)
@@ -92,10 +99,10 @@ private:
 
 		Math::Vector2 SplatPos = { 0.0f, 0.0f };	// 0〜1の画面座標
 		float SplatRadius = 0.05f;					// 画面の高さに対する比率
-		float _blank2 = 0.0f;
+		float AmbientScale = 1.5f;					// 水流のノイズの格子数(画面の高さあたり)
 
 		Math::Vector3 SplatValue = { 0.0f, 0.0f, 0.0f };	// 速度ならxy、濃度ならx
-		float _blank3 = 0.0f;
+		float DissipationGain = 0.0f;				// 濃いほど消えやすくする強さ(濃度の移流だけ)
 
 		Math::Vector2 DstSize = { 1.0f, 1.0f };		// 占有率の計測グリッドの解像度
 		float _blank4[2] = { 0.0f, 0.0f };
@@ -119,8 +126,8 @@ private:
 		float Density = 0.0f;
 	};
 
-	// fieldをvelocityで移流する(velocity==fieldなら自己移流)
-	void Advect(FluidDoubleRT& velocity, FluidDoubleRT& field, float dissipation);
+	// fieldをvelocityで移流する(velocity==fieldなら自己移流)。dissipationGainは濃度の移流だけで使う
+	void Advect(FluidDoubleRT& velocity, FluidDoubleRT& field, float dissipation, float dissipationGain = 0.0f);
 
 	// 速度場の発散を取り除く(発散 → ヤコビ反復で圧力 → 圧力の勾配を引く)
 	void Project();
@@ -145,6 +152,9 @@ private:
 
 	// ときどき、墨を加えない小さな力(水の乱れ)を、ランダムな位置と向きへ加える
 	void UpdateDisturbance(float dt);
+
+	// 床モード：ノイズでゆっくり漂い、湧いては薄れる湧き点から、濃度だけを加える
+	void UpdateSources(float dt);
 
 	// 墨の占有率を計測する(GPUで縮小してから、数フレーム遅れでCPUへ読み戻す)
 	void MeasureCoverage();
@@ -207,6 +217,18 @@ private:
 	static constexpr float kDisturbRadiusMax = 0.12f;
 
 	static constexpr float kGravity = 60.0f;				// 濃度1の墨が下へ引かれる力(texel/秒²)
+	static constexpr float kAmbientScale = 1.5f;			// 水流のノイズの格子数(画面の高さあたり。小さいほどゆったり)
+
+	// 床(水面)モード。長さはワールドのm
+	static constexpr float kFloorAmbientSpeed = 1.3f;			// ゆるやかな水流の速さ(m/秒)
+	static constexpr float kFloorNoiseCell = 12.0f;			// 水流のノイズ1マスの大きさ(m)
+	static constexpr float kFloorDensityDissipation = 0.08f;	// 濃度の毎秒の減衰率
+	static constexpr float kFloorDissipationGain = 0.6f;		// 濃いほど消えやすくする強さ(飽和を防ぐ)
+	static constexpr float kFloorSourceRadius = 2.5f;			// 湧き点の半径(m)
+	static constexpr float kFloorSourceRate = 1.2f;			// 湧き点が墨を注ぐ勢い(1/秒)
+	static constexpr float kFloorSourceSwing = 6.0f;			// 湧き点の漂う幅(m)
+	static constexpr float kFloorSourceDriftSpeed = 0.05f;		// 湧き点が動く速さ(ノイズの変化/秒)
+	static constexpr float kFloorSourcePulseSpeed = 0.1f;		// 湧き具合が変わる速さ(ノイズの変化/秒)
 
 	ID3D11VertexShader*	m_VS = nullptr;
 	ID3D11InputLayout*	m_inputLayout = nullptr;
@@ -245,6 +267,11 @@ private:
 
 	int		m_simWidth = 0;
 	int		m_simHeight = 0;
+
+	bool			m_floorMode = false;
+	FloorSettings	m_floor;
+	float			m_worldHeight = 1.0f;		// 格子が覆うワールドの高さ(m)
+	float			m_texelsPerMeter = 1.0f;	// 1mあたりの格子数
 
 	Vertex	m_screenVert[4];
 };

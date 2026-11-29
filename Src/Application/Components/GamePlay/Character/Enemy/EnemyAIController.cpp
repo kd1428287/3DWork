@@ -509,6 +509,11 @@ void EnemyAIController::SetVulnerable(bool vulnerable)
 // --- 予備動作エフェクト ---------------------------------------------------
 void EnemyAIController::PlayTelegraphEffect(const EnemyAttackTelegraphData& data, float convergeDuration)
 {
+	// 判定発生までの残り時間を通知する(エフェクトの有無によらず発行する)
+	Events::AttackImminent imminent;
+	imminent.timeUntilActive = convergeDuration;
+	GetOwner()->GetLocalEventBus().Publish(imminent);
+
 	if (data.effectName.empty() || transform_ == nullptr) return;
 
 	StopTelegraphEffect();	// 二重再生防止

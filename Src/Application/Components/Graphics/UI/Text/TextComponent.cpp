@@ -75,6 +75,14 @@ void TextComponent::DrawSprite()
 		return;
 	}
 
+	// 透明なら描画しない。alphaは本体色と縁の色の両方に掛ける
+	const float alpha = ui_->GetAlpha();
+	if (alpha <= 0.0f) return;
+	Math::Color color = m_color;
+	Math::Color outlineColor = m_outlineColor;
+	color.w *= alpha;
+	outlineColor.w *= alpha;
+
 	if (m_dirty) Rebuild();
 	if (m_lines.empty()) return;
 
@@ -124,13 +132,13 @@ void TextComponent::DrawSprite()
 					{
 						const float ox = m_outlineWidth * scale.x;
 						const float oy = m_outlineWidth * scale.y;
-						shader.DrawTex(o.get(), (int)(x - ox), (int)(py - oy), (int)(w + ox * 2.0f + 0.5f), (int)(h + oy * 2.0f + 0.5f), nullptr, &m_outlineColor, Math::Vector2(0.0f, 0.0f));
+						shader.DrawTex(o.get(), (int)(x - ox), (int)(py - oy), (int)(w + ox * 2.0f + 0.5f), (int)(h + oy * 2.0f + 0.5f), nullptr, &outlineColor, Math::Vector2(0.0f, 0.0f));
 					}
 				}
 				else
 				{
 					// pivot(0,0)で左下基準になる
-					shader.DrawTex(ch->FontTex.get(), (int)x, (int)py, (int)(w + 0.5f), (int)(h + 0.5f), nullptr, &m_color, Math::Vector2(0.0f, 0.0f));
+					shader.DrawTex(ch->FontTex.get(), (int)x, (int)py, (int)(w + 0.5f), (int)(h + 0.5f), nullptr, &color, Math::Vector2(0.0f, 0.0f));
 				}
 				x += w;
 			}

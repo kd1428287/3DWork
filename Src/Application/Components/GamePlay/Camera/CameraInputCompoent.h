@@ -19,12 +19,16 @@ public:
 
 	void PreUpdate(float deltaTime) override
 	{
-		if (orbit_ != nullptr && deltaTime != 0) {
-			// --- マウス視点回転 -----------------------------------------
-			// ロック中は0を渡し続け、視点を動かさない
-			const Math::Vector2 look = inputLocked_ ? Math::Vector2::Zero : KdInputManager::Instance().GetAxisState("Look");
-			orbit_->SetLookDelta(look);
+		if (orbit_ == nullptr) return;
+
+		// ロック中は、停止中(deltaTimeが0)でも0を渡して視点を動かさない
+		if (inputLocked_) {
+			orbit_->SetLookDelta(Math::Vector2::Zero);
+			return;
 		}
+
+		// --- マウス視点回転 -----------------------------------------
+		if (deltaTime != 0) orbit_->SetLookDelta(KdInputManager::Instance().GetAxisState("Look"));
 	}
 
 private:

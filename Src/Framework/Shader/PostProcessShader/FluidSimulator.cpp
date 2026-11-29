@@ -56,7 +56,7 @@ namespace
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // シェーダーとRTの生成
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
-bool FluidSimulator::Init(int simWidth, float aspect)
+bool FluidSimulator::Init(int simWidth, float aspect, const FloorSettings* floorSettings)
 {
 	// 全画面描画用のVSとInputLayout(KdPostProcessShaderと同じVSを使う)
 	{
@@ -106,35 +106,46 @@ bool FluidSimulator::Init(int simWidth, float aspect)
 	m_simWidth = simWidth;
 	m_simHeight = (std::max)(1, static_cast<int>(simWidth / aspect + 0.5f));
 
+	m_floorMode = (floorSettings != nullptr);
+	if (m_floorMode)
+	{
+		m_floor = *floorSettings;
+		m_worldHeight = m_floor.worldWidth / aspect;
+		m_texelsPerMeter = m_simWidth / m_floor.worldWidth;
+	}
+
 	m_velocity.Create(m_simWidth, m_simHeight, DXGI_FORMAT_R16G16_FLOAT);
 	m_density.Create(m_simWidth, m_simHeight, DXGI_FORMAT_R16_FLOAT);
 	m_pressure.Create(m_simWidth, m_simHeight, DXGI_FORMAT_R16_FLOAT);
 	m_divergence.CreateRenderTarget(m_simWidth, m_simHeight, false, DXGI_FORMAT_R16_FLOAT);
 	m_curl.CreateRenderTarget(m_simWidth, m_simHeight, false, DXGI_FORMAT_R16_FLOAT);
 
-	// 占有率の計測用：縮小グリッドと、CPUへ読み戻すためのステージング
-	m_gridWidth = kCoverageGridWidth;
-	m_gridHeight = (std::max)(1, static_cast<int>(kCoverageGridWidth / aspect + 0.5f));
-	m_coverageGrid.CreateRenderTarget(m_gridWidth, m_gridHeight, false, DXGI_FORMAT_R16_FLOAT);
-
-	Microsoft::WRL::ComPtr<ID3D11Resource> gridResource;
-	m_coverageGrid.m_RTTexture->WorkRTView()->GetResource(gridResource.GetAddressOf());
-	gridResource.As(&m_coverageTexture);
-
-	D3D11_TEXTURE2D_DESC stagingDesc;
-	m_coverageTexture->GetDesc(&stagingDesc);
-	stagingDesc.Usage = D3D11_USAGE_STAGING;
-	stagingDesc.BindFlags = 0;
-	stagingDesc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
-	stagingDesc.MiscFlags = 0;
-
-	for (int i = 0; i < kStagingCount; ++i)
+	if (!m_floorMode)
 	{
-		if (FAILED(KdDirect3D::Instance().WorkDev()->CreateTexture2D(&stagingDesc, nullptr, m_staging[i].GetAddressOf())))
+		// 占有率の計測用：縮小グリッドと、CPUへ読み戻すためのステージング
+		m_gridWidth = kCoverageGridWidth;
+		m_gridHeight = (std::max)(1, static_cast<int>(kCoverageGridWidth / aspect + 0.5f));
+		m_coverageGrid.CreateRenderTarget(m_gridWidth, m_gridHeight, false, DXGI_FORMAT_R16_FLOAT);
+
+		Microsoft::WRL::ComPtr<ID3D11Resource> gridResource;
+		m_coverageGrid.m_RTTexture->WorkRTView()->GetResource(gridResource.GetAddressOf());
+		gridResource.As(&m_coverageTexture);
+
+		D3D11_TEXTURE2D_DESC stagingDesc;
+		m_coverageTexture->GetDesc(&stagingDesc);
+		stagingDesc.Usage = D3D11_USAGE_STAGING;
+		stagingDesc.BindFlags = 0;
+		stagingDesc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+		stagingDesc.MiscFlags = 0;
+
+		for (int i = 0; i < kStagingCount; ++i)
 		{
-			assert(0 && "ステージングテクスチャ作成失敗(Fluid)");
-			Release();
-			return false;
+			if (FAILED(KdDirect3D::Instance().WorkDev()->CreateTexture2D(&stagingDesc, nullptr, m_staging[i].GetAddressOf())))
+			{
+				assert(0 && "ステージングテクスチャ作成失敗(Fluid)");
+				Release();
+				return false;
+			}
 		}
 	}
 
@@ -145,6 +156,15 @@ bool FluidSimulator::Init(int simWidth, float aspect)
 	cb.Vorticity = kVorticity;
 	cb.Gravity = kGravity;
 	cb.AmbientForce = kAmbientForce;
+	cb.AmbientScale = kAmbientScale;
+
+	if (m_floorMode)
+	{
+		// 長さはワールドのmで決め、格子の単位(texel)へ換算する。水流の速さは、速度の減衰とつり合う力から求める
+		cb.Gravity = 0.0f;
+		cb.AmbientForce = kFloorAmbientSpeed * kVelocityDissipation * m_texelsPerMeter;
+		cb.AmbientScale = m_worldHeight / kFloorNoiseCell;
+	}
 
 	// 画面全体に書き込む用の頂点
 	m_screenVert[0] = { {-1,-1,0}, {0, 1} };
@@ -247,25 +267,38 @@ void FluidSimulator::Step(float deltaTime)
 	float dt = std::clamp(deltaTime, kMinDeltaTime, kMaxDeltaTime);
 	m_cb.Work().DeltaTime = dt;
 
-	UpdateStream(dt);
-	UpdateDisturbance(dt);
+	// 床は湧き点だけ(入口・重力・乱れ・占有率の制御は使わない)
+	if (m_floorMode)
+	{
+		UpdateSources(dt);
+	}
+	else
+	{
+		UpdateStream(dt);
+		UpdateDisturbance(dt);
+	}
 	ApplySplats(dt);
-	AddBuoyancy();
+	if (!m_floorMode) { AddBuoyancy(); }
 	AddAmbientFlow();
 
 	// 速度の自己移流 → 渦度強調 → 圧力投影で非圧縮にする → 入口から速度を流し込む
 	Advect(m_velocity, m_velocity, kVelocityDissipation);
 	AddVorticity();
 	Project();
-	Emit(Pass::EmitVelocity, m_velocity);
+	if (!m_floorMode) { Emit(Pass::EmitVelocity, m_velocity); }
 
-	// 密度を移流して滲ませる → 入口から墨を流し込む
-	Advect(m_velocity, m_density, kDensityDissipation);
+	// 密度を移流して滲ませる → 入口から墨を流し込む(床は濃いほど消えやすくして、飽和を防ぐ)
+	if (m_floorMode) { Advect(m_velocity, m_density, kFloorDensityDissipation, kFloorDissipationGain); }
+	else { Advect(m_velocity, m_density, kDensityDissipation); }
 	Diffuse(m_density);
-	Emit(Pass::EmitDensity, m_density);
 
-	// 次の制御に使う、墨の占有率を計測する
-	MeasureCoverage();
+	if (!m_floorMode)
+	{
+		Emit(Pass::EmitDensity, m_density);
+
+		// 次の制御に使う、墨の占有率を計測する
+		MeasureCoverage();
+	}
 
 	shaderMgr.UndoSamplerState();
 }
@@ -273,9 +306,10 @@ void FluidSimulator::Step(float deltaTime)
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // 移流：velocityで逆向きにたどった位置の値をfieldへ書き、fieldを入れ替える
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
-void FluidSimulator::Advect(FluidDoubleRT& velocity, FluidDoubleRT& field, float dissipation)
+void FluidSimulator::Advect(FluidDoubleRT& velocity, FluidDoubleRT& field, float dissipation, float dissipationGain)
 {
 	m_cb.Work().Dissipation = dissipation;
+	m_cb.Work().DissipationGain = dissipationGain;
 
 	DrawPass(Pass::Advect, velocity.Read().m_RTTexture.get(), field.Read().m_RTTexture.get(), field.Write());
 
@@ -394,6 +428,34 @@ void FluidSimulator::UpdateDisturbance(float dt)
 	m_splats.push_back({ pos, delta, radius, 0.0f });
 
 	++m_disturbCount;
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// 床モードの湧き点：ノイズで漂い、湧いては薄れる。濃度だけを加える
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+void FluidSimulator::UpdateSources(float dt)
+{
+	m_streamTime += dt;
+	m_cb.Work().Time = m_streamTime;
+
+	const float radius = kFloorSourceRadius / m_worldHeight;
+	const float driftTime = m_streamTime * kFloorSourceDriftSpeed;
+
+	for (int i = 0; i < m_floor.sourceCount; ++i)
+	{
+		// 湧き具合のノイズが負の間は止まる
+		float pulse = std::clamp(0.2f + Fbm1D(m_streamTime * kFloorSourcePulseSpeed, 100 + i), 0.0f, 1.0f);
+		if (pulse < 0.01f) { continue; }
+
+		// 基準位置は番号から決め、そこを中心にゆっくり漂わせる
+		Math::Vector2 pos = {
+			0.5f + 0.45f * Hash1(i, 11) + kFloorSourceSwing / m_floor.worldWidth * Fbm1D(driftTime, 200 + i * 2),
+			0.5f + 0.45f * Hash1(i, 12) + kFloorSourceSwing / m_worldHeight * Fbm1D(driftTime, 201 + i * 2) };
+		pos.x = std::clamp(pos.x, 0.05f, 0.95f);
+		pos.y = std::clamp(pos.y, 0.05f, 0.95f);
+
+		Splat(m_density, Pass::SplatDensity, pos, radius, { kFloorSourceRate * pulse * dt, 0.0f, 0.0f });
+	}
 }
 
 void FluidSimulator::Emit(Pass pass, FluidDoubleRT& field)

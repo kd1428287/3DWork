@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "GameObject.h"
 
 class ColliderRegistry;
@@ -179,6 +179,7 @@ public:
 
 	// SceneContextの状態メンバは、書き込みをここに集約する。
 	void SetPlayer(Handle<GameObject> player) { context_.player = player; }
+	void SetBoss(Handle<GameObject> boss) { context_.boss = boss; }
 	void SetLockedTarget(Handle<GameObject> target) { context_.lockedTarget = target; }
 
 	void SetActiveCamera(CameraComponent* camera)

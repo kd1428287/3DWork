@@ -35,7 +35,7 @@ struct UIElement : PrefabDefinition	// name・componentsはPrefabDefinition側�
 // 1画面分(HUD・タイトル・メニューなど)。画面ごとに1つのJSONファイルにする
 struct UIFile
 {
-	DirectX::SimpleMath::Vector2	refSize = { 1920.0f, 1080.0f };	// 基準解像度(実行時のビューポート想定)
+	DirectX::SimpleMath::Vector2	refSize = { 1280.0f, 720.0f };	// 基準解像度(ゲームのビューポートと同じ)
 	UIId							nextId = 1;
 	std::vector<UIElement>			elements;
 };
@@ -176,6 +176,10 @@ bool SaveUIFile(const std::string& path, const UIFile& file);
 // 保存するJSONそのもの。未保存の変更の検出(保存済みとの比較)にも使う
 nlohmann::json UIFileToJson(const UIFile& file);
 
+// parentId以下の要素を描画順(親→子、兄弟は配列順)で集める。visibleOnlyなら非表示の要素と子孫を除く
+void CollectUIDrawOrder(const std::vector<UIElement>& elements, bool visibleOnly,
+	std::vector<const UIElement*>& out, UIId parentId = kInvalidUIId, int depth = 0);
+
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // 画面マニフェスト(画面名 → UIのJSONパス)
 //	ゲーム側は画面名で呼び出し、エディタはこの一覧から編集する画面を選ぶ。
@@ -198,6 +202,9 @@ struct UIManifest
 		return -1;
 	}
 };
+
+// 画面一覧のパス(エディタとゲームで共有)
+inline constexpr const char* kUIManifestPath = "Asset/Data/UI/UIScreens.json";
 
 // 読めない・形式が違う場合はfalse。名前かパスが空の項目と、名前が重複する項目は読み飛ばす
 bool LoadUIManifest(const std::string& path, UIManifest& out);

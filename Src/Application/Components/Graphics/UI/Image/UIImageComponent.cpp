@@ -36,6 +36,12 @@ void UIImageComponent::DrawSprite()
 		return;
 	}
 
+	// 透明なら描画しない。alphaは色に掛ける
+	const float alpha = ui_->GetAlpha();
+	if (alpha <= 0.0f) return;
+	Math::Color color = m_color;
+	color.w *= alpha;
+
 	Math::Vector2 base;
 	if (!ui_->Resolve(base)) return;
 
@@ -62,12 +68,12 @@ void UIImageComponent::DrawSprite()
 	if (m_texture)
 	{
 		// pivot(0,0)で左下基準になる
-		shader.DrawTex(m_texture.get(), (int)min.x, (int)min.y, (int)(size.x + 0.5f), (int)(size.y + 0.5f), nullptr, &m_color, Math::Vector2(0.0f, 0.0f));
+		shader.DrawTex(m_texture.get(), (int)min.x, (int)min.y, (int)(size.x + 0.5f), (int)(size.y + 0.5f), nullptr, &color, Math::Vector2(0.0f, 0.0f));
 	}
 	else
 	{
 		shader.DrawBox((int)(min.x + size.x * 0.5f), (int)(min.y + size.y * 0.5f),
-			(int)(size.x * 0.5f), (int)(size.y * 0.5f), &m_color, true);
+			(int)(size.x * 0.5f), (int)(size.y * 0.5f), &color, true);
 	}
 
 	if (rotated) shader.SetMatrix(Math::Matrix::Identity);

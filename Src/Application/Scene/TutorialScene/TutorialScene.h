@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "../BaseScene/BaseScene.h"
 #include "Application/Core/EventBus/Events/AudioEvents.h"
@@ -14,6 +14,9 @@ class CameraSystem;
 class ColliderRegistry;
 class CollisionSystem;
 
+class GameObject;
+class PrefabCatalog;
+class PrefabSpawner;
 class TutorialManager;
 
 class TutorialScene : public BaseScene
@@ -38,7 +41,7 @@ private:
 
 	// OnEnter()の内訳。呼び出し順に依存があるので順番を変えない
 	void BuildWorld();
-	void SetupSlashTrail();	// BuildWorld()内で呼ぶ
+	void SetupSlashTrail();	// BuildWorld()内で、プレイヤー生成より先に呼ぶ
 	void BuildSystems();
 	void SetupEnvironment();
 	void SetupTutorial();
@@ -55,6 +58,12 @@ private:
 	std::unique_ptr<CameraSystem> cameraSystem_ = nullptr;
 	std::unique_ptr<ColliderRegistry> colliderRegistry_ = nullptr;
 	std::unique_ptr<CollisionSystem> collisionSystem_ = nullptr;
+
+	GameObject* player_ = nullptr;	// 所有はobjManager_。チュートリアルの依存として渡す
+
+	// 宣言順の逆に破棄される。カタログ→スポナー→マネージャの順に並べる
+	std::unique_ptr<PrefabCatalog> prefabCatalog_ = nullptr;
+	std::unique_ptr<PrefabSpawner> prefabSpawner_ = nullptr;
 
 	// 他のメンバを参照するので末尾に置く(最初に破棄される)
 	std::unique_ptr<TutorialManager> tutorialManager_ = nullptr;

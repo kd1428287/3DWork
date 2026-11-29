@@ -1,4 +1,4 @@
-﻿#include "TitleScene.h"
+#include "TitleScene.h"
 #include "Application/main.h"
 
 #include "Application/Components/Core/TransformComponent.h"
@@ -22,7 +22,7 @@ namespace
 
 void TitleScene::OnEnter()
 {
-	LoadUI("Asset/Data/UI/TitleUI.json");
+	LoadUI("TitleUI");
 
 	fluid_.Init();
 

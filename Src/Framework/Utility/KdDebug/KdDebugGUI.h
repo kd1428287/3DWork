@@ -1,150 +1,39 @@
 ﻿#pragma once
 
-struct ImGuiAppLog
-{
-	ImGuiTextBuffer     Buf;
-	ImGuiTextFilter     Filter;
-	ImVector<int>       LineOffsets;        // Index to lines offset. We maintain this with AddLog() calls, allowing us to have a random access on lines
-	bool                AutoScroll;
-	bool                ScrollToBottom;
-
-	ImGuiAppLog()
-	{
-		AutoScroll = true;
-		ScrollToBottom = false;
-		Clear();
-	}
-
-	void    Clear()
-	{
-		Buf.clear();
-		LineOffsets.clear();
-		LineOffsets.push_back(0);
-	}
-
-	void    AddLog(const char* fmt, ...) IM_FMTARGS(2)
-	{
-		int old_size = Buf.size();
-		va_list args;
-		va_start(args, fmt);
-		Buf.appendfv(fmt, args);
-		va_end(args);
-		for (int new_size = Buf.size(); old_size < new_size; old_size++)
-			if (Buf[old_size] == '\n')
-				LineOffsets.push_back(old_size + 1);
-		if (AutoScroll)
-			ScrollToBottom = true;
-	}
-
-	void    Draw(const char* title, bool* p_open = NULL)
-	{
-		if (!ImGui::Begin(title, p_open))
-		{
-			ImGui::End();
-			return;
-		}
-
-		// Options menu
-		if (ImGui::BeginPopup("Options"))
-		{
-			if (ImGui::Checkbox("Auto-scroll", &AutoScroll))
-				if (AutoScroll)
-					ScrollToBottom = true;
-			ImGui::EndPopup();
-		}
-
-		// Main window
-		if (ImGui::Button("Options"))
-			ImGui::OpenPopup("Options");
-		ImGui::SameLine();
-		bool clear = ImGui::Button("Clear");
-		ImGui::SameLine();
-		bool copy = ImGui::Button("Copy");
-		ImGui::SameLine();
-		Filter.Draw("Filter", -100.0f);
-
-		ImGui::Separator();
-		ImGui::BeginChild("scrolling", ImVec2(0, 0), false, ImGuiWindowFlags_HorizontalScrollbar);
-
-		if (clear)
-			Clear();
-		if (copy)
-			ImGui::LogToClipboard();
-
-		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
-		const char* buf = Buf.begin();
-		const char* buf_end = Buf.end();
-		if (Filter.IsActive())
-		{
-			for (int line_no = 0; line_no < LineOffsets.Size; line_no++)
-			{
-				const char* line_start = buf + LineOffsets[line_no];
-				const char* line_end = (line_no + 1 < LineOffsets.Size) ? (buf + LineOffsets[line_no + 1] - 1) : buf_end;
-				if (Filter.PassFilter(line_start, line_end))
-					ImGui::TextUnformatted(line_start, line_end);
-			}
-		}
-		else
-		{
-			ImGuiListClipper clipper;
-			clipper.Begin(LineOffsets.Size);
-			while (clipper.Step())
-			{
-				for (int line_no = clipper.DisplayStart; line_no < clipper.DisplayEnd; line_no++)
-				{
-					const char* line_start = buf + LineOffsets[line_no];
-					const char* line_end = (line_no + 1 < LineOffsets.Size) ? (buf + LineOffsets[line_no + 1] - 1) : buf_end;
-					ImGui::TextUnformatted(line_start, line_end);
-				}
-			}
-			clipper.End();
-		}
-		ImGui::PopStyleVar();
-
-		if (ScrollToBottom)
-			ImGui::SetScrollHereY(1.0f);
-		ScrollToBottom = false;
-		ImGui::EndChild();
-		ImGui::End();
-	}
-};
-
 //============================================================
 // KdDebugGUI
-//	・ImGuiのインフラ(Context生成/破棄、フレーム境界)のみを担当する。
-//	・ドッキングレイアウトや各エディタツールのUpdate呼び出しは持たない(EditorHostの責務)。
-//	・EditorHostや各エディタツールのヘッダを一切includeしない
-//	  → 将来ImGuiだけで完結する軽量デバッグHUDとして他プロジェクトに転用しやすい。
+//	・ログウィンドウ(Log Window)を提供するエディタツールの一つ。
+//	  MapEditorなどと同様に、EditorHostから Init / Update / Release が呼ばれる。
+//	・ImGuiのContext生成/破棄やフレーム境界はEditorHostの責務。このクラスは関知しない。
+//	・AddLog/ClearLogはどこからでも呼べる(エディタ非搭載ビルドでは何もしない)。
 //============================================================
+
+struct ImGuiAppLog;	// 実体はKdDebugGUI.cpp
+
 class KdDebugGUI
 {
 public:
-	// ImGui Context生成、フォント読み込みなど(1度だけ呼ぶ)
-	void GuiInit(int w, int h);
+	// EditorHost::Init()から、ImGui Context生成後に呼ばれる
+	void Init();
 
-	// フレーム開始(NewFrame三点セット)。何を描くかはこのクラスの関知するところではない
-	void BeginFrame();
+	// EditorHost::Draw()から毎フレーム呼ばれる(Log Windowを描画する)
+	void Update();
 
-	// フレーム終了(Render〜マルチビューポート処理)。Present直前に呼ぶこと
-	void EndFrame();
-
-	// ImGui Context破棄。Application::Release()などから明示的に呼ぶ想定
-	// (静的破棄順に依存しないよう、デストラクタ任せにしない)
-	void GuiRelease();
+	// EditorHost::Release()から、ImGui破棄より前に呼ばれる
+	void Release();
 
 	void AddLog(const char* fmt, ...);
 	void ClearLog();
 
 private:
-	// ImGui
-	std::unique_ptr<ImGuiAppLog> m_uqLog = nullptr;
+	std::unique_ptr<ImGuiAppLog> m_uqLog;
 
 	//=====================================================
 	// シングルトンパターン
 	//=====================================================
 private:
 	KdDebugGUI();
-	~KdDebugGUI();
+	~KdDebugGUI();	// unique_ptr<ImGuiAppLog>が不完全型のためcpp側で定義
 
 public:
 	static KdDebugGUI& Instance() {

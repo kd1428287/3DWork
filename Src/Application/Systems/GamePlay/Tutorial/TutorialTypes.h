@@ -1,40 +1,68 @@
-﻿#pragma once
+#pragma once
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 // チュートリアル用の設定データ。値はTutorialDataTableで生成する。
+// guideScreen: 開始時に全体停止で表示する説明 / goalScreen: 課題の間ずっと出す達成条件。空なら出さない。
 
 struct EnemySpawnData
 {
-	std::string prefabName;
+	std::string prefabId; // PrefabCatalogに登録したid
 	Math::Vector3 position;
 };
 
 struct ReachAreaData
 {
-	std::string messageId;
+	std::string guideScreen;
+	std::string goalScreen;
+	std::string triggerPrefabId; // 到達判定用トリガーのPrefab id(範囲はPrefab側で決める)
 	Math::Vector3 targetPosition;
-	float radius = 0.0f;
 };
 
 struct DefeatEnemiesData
 {
-	std::string messageId;
+	std::string guideScreen;
+	std::string goalScreen;
 	std::vector<EnemySpawnData> enemies;
 };
 
 struct ParryData
 {
-	std::string messageId;
+	std::string guideScreen;
+	std::string goalScreen;
+	std::string promptScreen; // 敵の攻撃直前に出す合図(暗幕なし。敵だけ止めるので全体停止の説明は使えない)
 	EnemySpawnData enemy;
 	int requiredCount = 0;
-	bool pauseOnPrompt = true; // 説明表示中に時間を止めるか
+	bool pauseOnPrompt = true; // 合図の間に敵を止めるか
 };
 
 struct TutorialConfig
 {
+	// Prefab id → JSONパス。TutorialSceneがPrefabCatalogへ渡す
+	std::unordered_map<std::string, std::string> prefabPaths;
+	float transitionDelay = 1.5f; // 完了から次のStateへ進むまでの待ち時間(秒)
+
 	ReachAreaData move;
 	DefeatEnemiesData attack;
 	ParryData parry;
 	DefeatEnemiesData finalBattle;
+
+	// 読み込む画面名を描画順(奥→手前)で返す。説明を最前面に描くため、達成条件→合図→説明の順
+	std::vector<std::string> CollectUIScreens() const
+	{
+		std::vector<std::string> screens;
+		auto add = [&screens](const std::string& name) { if (!name.empty()) screens.push_back(name); };
+
+		add(move.goalScreen);
+		add(attack.goalScreen);
+		add(parry.goalScreen);
+		add(finalBattle.goalScreen);
+		add(parry.promptScreen);
+		add(move.guideScreen);
+		add(attack.guideScreen);
+		add(parry.guideScreen);
+		add(finalBattle.guideScreen);
+		return screens;
+	}
 };

@@ -1,4 +1,4 @@
-﻿// UI(HUD・ワールドゲージ・テキスト・画像・ボタン)のコンポーネント登録。
+// UI(ゲージ・テキスト・画像・ボタン)とボス識別のコンポーネント登録。
 
 #include <sstream>
 
@@ -16,10 +16,9 @@
 #include "Application/Systems/SelectableManager.h"
 
 // UI(配置フォルダは実際の場所に合わせて調整)
-#include "Application/Components/Graphics/UI/Gauge/PlayerHudGaugeComponent.h"
-#include "Application/Components/Graphics/UI/Gauge/EnemyWorldGaugeComponent.h"
+#include "Application/Components/Graphics/UI/Gauge/GaugeComponent.h"
 #include "Application/Components/Graphics/UI/Gauge/EnemyOverheadGaugeComponent.h"
-#include "Application/Components/Graphics/UI/Gauge/EnemyHudGaugeComponent.h"
+#include "Application/Components/Tags/BossTagComponent.h"
 #include "Application/Components/Graphics/UI/UITransformComponent.h"
 #include "Application/Components/Graphics/UI/Text/TextComponent.h"
 #include "Application/Components/Graphics/UI/Image/UIImageComponent.h"
@@ -34,6 +33,18 @@ NLOHMANN_JSON_SERIALIZE_ENUM(UITrigger, {
 	{ UITrigger::HoverExit, "HoverExit" },
 	{ UITrigger::Select, "Select" },
 	{ UITrigger::Deselect, "Deselect" },
+	})
+
+// 不明な文字列は先頭の値になる
+NLOHMANN_JSON_SERIALIZE_ENUM(GaugeBarType, {
+	{ GaugeBarType::Health, "Health" },
+	{ GaugeBarType::Posture, "Posture" },
+	{ GaugeBarType::Ink, "Ink" },
+	})
+
+NLOHMANN_JSON_SERIALIZE_ENUM(GaugeRole, {
+	{ GaugeRole::Player, "Player" },
+	{ GaugeRole::Boss, "Boss" },
 	})
 
 	// 接続を伴う型のparams。ODR違反を避けるため、マクロも含めて無名名前空間に入れる。
@@ -187,31 +198,21 @@ NLOHMANN_JSON_SERIALIZE_ENUM(UITrigger, {
 			Math::Vector2(p.postureBarSize[0], p.postureBarSize[1]));
 	}
 
-	// 敵Prefabの子として付け、親の敵をターゲットにした画面固定のHP/体幹ゲージ(ボス戦の画面上部など)を描く。
-	// 位置・サイズはピクセル(画面中心原点、PlayerHudGaugeと同じ座標系)。
-	struct EnemyHudGaugeParams
+	// 画面固定のゲージ1本。位置と大きさは、同じオブジェクトのUITransformで指定する(必須)。
+	// colorはRGBA。空ならゲージの種類ごとの既定色
+	struct GaugeParams
 	{
-		std::array<float, 2> healthBarPos = { -600.0f, 300.0f };
-		std::array<float, 2> healthBarSize = { 300.0f, 14.0f };
-		std::array<float, 2> postureBarPos = { -250.0f, 300.0f };
-		std::array<float, 2> postureBarSize = { 500.0f, 10.0f };
+		GaugeBarType       type = GaugeBarType::Health;
+		GaugeRole          target = GaugeRole::Player;
+		std::vector<float> color;
 	};
-	COMPONENT_PARAMS_DEFINE_TYPE(EnemyHudGaugeParams, healthBarPos, healthBarSize, postureBarPos, postureBarSize)
+	COMPONENT_PARAMS_DEFINE_TYPE(GaugeParams, type, target, color)
 
-		void BuildEnemyHudGauge(BuildContext& ctx, const EnemyHudGaugeParams& p)
+		void BuildGauge(BuildContext& ctx, const GaugeParams& p)
 	{
-		auto* gauge = ctx.Add<EnemyHudGaugeComponent>();
-		gauge->SetTarget(Handle<GameObject>(RequireParent(ctx, "EnemyHudGauge")));
-		gauge->SetHealthRect(Math::Vector2(p.healthBarPos[0], p.healthBarPos[1]),
-			Math::Vector2(p.healthBarSize[0], p.healthBarSize[1]));
-		gauge->SetPostureRect(Math::Vector2(p.postureBarPos[0], p.postureBarPos[1]),
-			Math::Vector2(p.postureBarSize[0], p.postureBarSize[1]));
-	}
-
-	// 親の敵をターゲットにした頭上ゲージUIを組み立てる。
-	void BuildEnemyWorldGauge(BuildContext& ctx, const nlohmann::json&)
-	{
-		ctx.Add<EnemyWorldGaugeComponent>()->SetTarget(Handle<GameObject>(RequireParent(ctx, "EnemyWorldGauge")));
+		std::optional<Math::Color> color;
+		if (p.color.size() >= 4) color = Math::Color(p.color[0], p.color[1], p.color[2], p.color[3]);
+		ctx.Add<GaugeComponent>()->Configure(p.type, p.target, color);
 	}
 
 	// paramは遷移先のシーン名(Title / Tutorial / Game / Result)
@@ -278,10 +279,9 @@ NLOHMANN_JSON_SERIALIZE_ENUM(UITrigger, {
 
 void RegisterUIComponents(ComponentRegistry& registry)
 {
-	// PlayerHudGaugeは独立Prefab(Hud.json)で生成し、ctx->playerを追う。EnemyWorldGaugeは敵Prefabの子として使う。
-	registry.Add<PlayerHudGaugeComponent>("PlayerHudGauge");
-	registry.AddRaw("EnemyWorldGauge", BuildEnemyWorldGauge);
-	registry.AddWithParams<EnemyHudGaugeParams>("EnemyHudGauge", BuildEnemyHudGauge);
+	// Gaugeは画面固定(UI画面の要素)、EnemyOverheadGaugeは敵に直接付ける
+	registry.Add<BossTagComponent>("Boss");
+	registry.AddWithParams<GaugeParams>("Gauge", BuildGauge);
 	registry.AddWithParams<EnemyOverheadGaugeParams>("EnemyOverheadGauge", BuildEnemyOverheadGauge);
 	registry.AddWithParams<UITransformParams>("UITransform", BuildUITransform);
 	registry.AddWithParams<TextParams>("Text", BuildText);

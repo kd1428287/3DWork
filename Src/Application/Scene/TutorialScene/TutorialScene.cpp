@@ -1,4 +1,4 @@
-﻿#include "TutorialScene.h"
+#include "TutorialScene.h"
 #include <algorithm>
 #include "Application/main.h"
 #include "Application/Core/Scene/SceneManager.h"
@@ -16,11 +16,16 @@
 
 // factory
 #include "Application/Factories/Prefab/PrefabFactory.h"
+#include "Application/Factories/Prefab/PrefabCatalog.h"
+#include "Application/Factories/Prefab/PrefabSpawner.h"
 #include "Application/Factories/GamePlay/Map/TerrainFactory.h"
 #include "Application/Factories/Common/CameraFactory.h"
 
 // definitions
 #include "Application/Definitions/Loaders/MapLoader.h"
+
+// component
+#include "Application/Components/GamePlay/Character/Player/PlayerStatusController.h"
 
 // tutorial
 #include "Application/Systems/GamePlay/Tutorial/TutorialManager.h"
@@ -112,7 +117,9 @@ void TutorialScene::OnUpdate(float deltaTime)
 {
 	if (leaving_) return;
 
-	if (PollSkip()) { tutorialManager_->Skip(); }
+	// 押下状態を保つため毎フレーム呼び、説明の表示中は結果を捨てる(決定キーと共用のため)
+	const bool skip = PollSkip();
+	if (skip && !tutorialManager_->IsGuideRunning()) { tutorialManager_->Skip(); }
 
 	tutorialManager_->Update(deltaTime);
 
@@ -154,16 +161,22 @@ void TutorialScene::BuildWorld()
 
 	// プレイヤーがバスを購読できるよう、生成より先に準備する
 	SetupSlashTrail();
-	GameObject* player = SpawnPlayer(*objManager_, markers);
+	player_ = SpawnPlayer(*objManager_, markers);
 
 	CameraFactory cameraFactory;
-	cameraFactory.CreateCamera(*objManager_, player);
+	cameraFactory.CreateCamera(*objManager_, player_);
 
-	LoadUI("Asset/Data/UI/Hud.json");
+	LoadUI("GameHud");
 }
 
 void TutorialScene::SetupSlashTrail()
 {
+	// GameSceneと同じ手順。プレイヤーの武器が参照するので生成より先に行う
+	slashTrailDispatcher_ = std::make_unique<SlashTrailDispatcher>();
+	slashTrailDispatcher_->Init();
+	SlashTrailParams params;
+	slashTrailDispatcher_->RegisterDefinition("Sword", params);
+	objManager_->SetDispatcher(slashTrailDispatcher_.get());
 }
 
 void TutorialScene::BuildSystems()
@@ -182,9 +195,6 @@ void TutorialScene::BuildSystems()
 
 	shapeEffectDispatcher_ = std::make_unique<ShapeEffectDispatcher>();
 	shapeEffectDispatcher_->Init(*localBus_);
-
-	slashTrailDispatcher_ = std::make_unique<SlashTrailDispatcher>();
-	slashTrailDispatcher_->Init();
 
 	windShellDispatcher_ = std::make_unique<WindShellDispatcher>();
 	windShellDispatcher_->Init(*localBus_);
@@ -244,10 +254,21 @@ void TutorialScene::SetupEnvironment()
 
 void TutorialScene::SetupTutorial()
 {
-	TutorialContext context{};	// TODO: Stateが使う依存(ObjectManager、EventBus、プレイヤー等)を設定する
-	TutorialConfig config = TutorialDataTable::Create();	// TODO: 各フェーズの設定値(到達位置、敵の配置など)を設定する
+	// TODO: 各フェーズの設定値(座標、回数など)はTutorialDataTableで調整する
+	TutorialConfig config = TutorialDataTable::Create();
 
+	// カタログはスポナーより長く生きる必要がある
+	prefabCatalog_ = std::make_unique<PrefabCatalog>(config.prefabPaths);
+	prefabSpawner_ = std::make_unique<PrefabSpawner>(*prefabCatalog_, *objManager_);
 
+	// 画面は非表示で読み込み、Stateの要求で表示する
+	for (const std::string& screen : config.CollectUIScreens()) { LoadUI(screen, false); }
+
+	TutorialContext context{};
+	context.player = player_;
+	context.playerStatus = player_ ? player_->GetComponent<PlayerStatusController>() : nullptr;
+	context.prefabSpawner = prefabSpawner_.get();
+	context.sceneBus = localBus_.get();
 
 	tutorialManager_ = std::make_unique<TutorialManager>();
 	tutorialManager_->Initialize(context, config);

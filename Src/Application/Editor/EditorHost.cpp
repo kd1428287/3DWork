@@ -19,7 +19,7 @@
 #include "Application/Core/EventBus/Events/SceneEvents.h"
 
 // DockBuilder系APIを使うために必要(公式にも初期配置構築の定番として使われる内部ヘッダ)
-// ※旧KdDebugGUI.cppから移設。ドッキングレイアウトはエディタ固有の関心事のためこちらに置く
+// ※ドッキングレイアウトはエディタ固有の関心事のためこちらに置く
 #include "imgui_internal.h"
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
@@ -73,12 +73,45 @@ void EditorHost::Reload()
 
 void EditorHost::Init(int w, int h)
 {
-	KdDebugGUI::Instance().GuiInit(w, h);
+	// 初期化済みなら動作させない
+	if (imguiReady_) return;
+
+	// Setup Dear ImGui context
+	IMGUI_CHECKVERSION();
+	ImGui::CreateContext();
+
+	ImGuiIO& io = ImGui::GetIO();
+	io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;	// ドッキング機能を有効化(要 Dear ImGui docking ブランチ)
+	io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;	// マルチビューポート機能を有効化(ウィンドウを画面外に出すと別OSウィンドウになる)
+
+	// Setup Dear ImGui style
+	ImGui::StyleColorsClassic();
+
+	// Setup Platform/Renderer bindings
+	// ※ ImGui_ImplWin32_Init は hwnd 一つだけを引数に取る関数のため、サイズは渡さない
+	ImGui_ImplWin32_Init(Application::Instance().GetWindowHandle());
+	ImGui_ImplDX11_Init(KdDirect3D::Instance().WorkDev(), KdDirect3D::Instance().WorkDevContext());
+
+#include "imgui/ja_glyph_ranges.h"
+
+	ImFontConfig configDefault;
+	configDefault.SizePixels = 13.0f; // ← 明示的に指定(マージ側と揃える)
+	io.Fonts->AddFontDefault(&configDefault);
+
+	ImFontConfig config;
+	config.MergeMode = true;
+	// 日本語対応
+	io.Fonts->AddFontFromFileTTF("c:\\Windows\\Fonts\\msgothic.ttc", 13.0f, &config, glyphRangesJapanese);
+
+	imguiReady_ = true;
+
+	// ImGui Context生成後に各ツールを初期化
+	KdDebugGUI::Instance().Init();
 }
 
 void EditorHost::BeginSceneDraw()
 {
-	// EditorViewportは自分では有効/無効を持たない。EditorHostが一元管理するm_enabledを
+	// EditorViewportは自分では有効/無効を持たない。EditorHostが一元管理するenabled_を
 	// そのまま渡すことで、「今エディタ表示中かどうか」の情報源を一箇所に集約している
 	EditorViewport::Instance().BeginSceneDraw(enabled_);
 }
@@ -110,8 +143,15 @@ void EditorHost::RenderPreviewViewports()
 
 void EditorHost::Draw()
 {
-	// 初期化されてないなら動作させない(KdDebugGUI側で判定・無視される)
-	KdDebugGUI::Instance().BeginFrame();
+	// 初期化されてないなら動作させない
+	if (!imguiReady_) return;
+
+	//-----------------------------------------------------
+	// フレーム開始(NewFrame三点セット)
+	//-----------------------------------------------------
+	ImGui_ImplDX11_NewFrame();
+	ImGui_ImplWin32_NewFrame();
+	ImGui::NewFrame();
 
 	// エディタ表示中のみ、ドッキングUI一式(Hierarchy/Inspector/Assets/Scene/Log)を描画する
 	// (F1キーでのトグル。main.cpp Execute()内を参照)
@@ -131,6 +171,9 @@ void EditorHost::Draw()
 
 		// ゲーム画面を表示するSceneウィンドウ(中身はオフスクリーンに描画されたゲーム画面)
 		EditorViewport::Instance().DrawSceneWindow(enabled_);
+
+		// ログウィンドウ
+		KdDebugGUI::Instance().Update();
 
 		// マップエディタ
 		MapEditor::Instance().Update();
@@ -161,17 +204,35 @@ void EditorHost::Draw()
 		SlashTrailEditor::Instance().Update();
 	}
 
-	// ここより上にImGuiの描画はする事(EndFrame内でImGui::Render()を呼ぶため)
-	KdDebugGUI::Instance().EndFrame();
+	//-----------------------------------------------------
+	// フレーム終了(Render〜マルチビューポート処理)
+	//	ここより上にImGuiの描画はする事
+	//-----------------------------------------------------
+	ImGui::Render();
+	ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
+
+	// マルチビューポート：ドッキングウィンドウを画面外にドラッグして分離した「別ウィンドウ」の更新・描画
+	if (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
+	{
+		ImGui::UpdatePlatformWindows();
+		ImGui::RenderPlatformWindowsDefault();
+	}
 }
 
 void EditorHost::Release()
 {
-	// BTEditor::Shutdown()は「ImGui本体が破棄される前に明示的に呼ぶこと」という制約があるため
-	// (BTEditor.h参照)、ImGuiコンテキストを破棄するKdDebugGUI::GuiRelease()より必ず先に呼ぶ
-	BTEditor::Instance().Shutdown();
+	// 初期化されてない(または解放済み)なら何もしない
+	if (!imguiReady_) return;
+	imguiReady_ = false;
 
-	KdDebugGUI::Instance().GuiRelease();
+	// ツール側の後始末は、ImGui本体が破棄される前に行う
+	// (BTEditor::Shutdown()は「ImGui本体が破棄される前に明示的に呼ぶこと」という制約あり。BTEditor.h参照)
+	BTEditor::Instance().Shutdown();
+	KdDebugGUI::Instance().Release();
+
+	ImGui_ImplDX11_Shutdown();
+	ImGui_ImplWin32_Shutdown();
+	ImGui::DestroyContext();
 }
 
 #endif // EDITOR_ENABLED

@@ -28,6 +28,7 @@ namespace Events
 		Handle<GameObject> target;
 		float timeScale = 1.0f;
 		float duration = -1.0f;
+		mutable uint64_t issuedRequestId = 0; // TimeScaleSystemが発行直後に書き込む(無効なtargetなら0のまま)
 	};
 
 	// 無制限(duration <= 0)で適用したタイムスケール要求のキャンセル
@@ -55,6 +56,17 @@ namespace Events
 	inline void PublishPause(EventBus& bus, uint64_t& outRequestId)
 	{
 		ChangeGlobalTimeScale e;
+		e.timeScale = 0.0f;
+		e.duration = -1.0f;
+		bus.Publish(e);
+		outRequestId = e.issuedRequestId;
+	}
+
+	// 特定の1個体だけを止める。解除にはPublishPauseCancelへoutRequestIdを渡す
+	inline void PublishObjectPause(EventBus& bus, Handle<GameObject> target, uint64_t& outRequestId)
+	{
+		ChangeObjectTimeScale e;
+		e.target = target;
 		e.timeScale = 0.0f;
 		e.duration = -1.0f;
 		bus.Publish(e);

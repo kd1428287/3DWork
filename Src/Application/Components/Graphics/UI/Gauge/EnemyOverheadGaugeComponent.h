@@ -1,6 +1,6 @@
 #pragma once
 #include "GaugeBar.h"
-#include "GaugeWatcher.h"
+#include "GaugeBinding.h"
 #include "../../../Core/TransformComponent.h"
 
 // 敵オブジェクト自身に付ける、自分のHP/体幹バーをworldOffsetだけずらした位置に描くコンポーネント
@@ -29,24 +29,25 @@ public:
 		postureBar_.LoadWorld();
 	}
 
-	// 自分のHealth等が他コンポーネントのAwakeに依存しないよう、購読はStartで行う
 	void Start() override
 	{
-		watcher_.Init(&GetOwner()->GetSceneEventBus(), Handle<GameObject>(GetOwner()), [this]() { dead_ = true; });
+		binding_.Init(GetOwner()->GetSceneEventBus());
+		binding_.SetTarget(Handle<GameObject>(GetOwner()));
 	}
 
 	void Update(float) override
 	{
 		// UIの演出はヒットストップ等に影響されないよう、スケールなしの経過時間で進める
 		const float dt = GetOwner()->GetContext()->unscaledDeltaTime;
-		healthBar_.Update(dt, watcher_.GetHealthRatio());
-		postureBar_.Update(dt, watcher_.GetPostureRatio());
+		GameObject& self = *GetOwner();
+		healthBar_.Update(dt, ReadGaugeRatio(self, GaugeBarType::Health).value_or(1.0f));
+		postureBar_.Update(dt, ReadGaugeRatio(self, GaugeBarType::Posture).value_or(0.0f));
 	}
 
 	// 不透明物の描画後に走るエフェクトパスで描く(深度は読むだけで書かない)
 	void DrawEffect() override
 	{
-		if (dead_) return;
+		if (binding_.IsDied()) return;
 
 		if (!transform_) transform_ = GetOwner()->GetComponent<TransformComponent>();
 		if (!transform_) return;
@@ -77,7 +78,7 @@ public:
 
 private:
 	TransformComponent* transform_ = nullptr;
-	GaugeWatcher watcher_;
+	GaugeBinding binding_;
 
 	GaugeBar healthBar_{ GaugeBarType::Health };
 	GaugeBar postureBar_{ GaugeBarType::Posture };
@@ -87,6 +88,4 @@ private:
 	Math::Vector2 healthBarSize_ = { 80.0f, 10.0f };
 	Math::Vector2 postureBarSize_ = { 80.0f, 6.0f };
 	float pixelsPerMeter_ = 100.0f;
-
-	bool dead_ = false;
 };

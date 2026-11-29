@@ -115,6 +115,14 @@ public:
 		world_.Load(skin_);
 	}
 
+	// 対象を差し替えた時に呼び、前の値からの追従や発光を打ち切る
+	void Reset()
+	{
+		initialized_ = false;
+		flash_ = 0.0f;
+		alpha_ = preset_.hideWhenEmpty ? 0.0f : 1.0f;
+	}
+
 	// 毎フレーム呼ぶ。dtにはUIなのでスケールされていない経過時間を渡す
 	void Update(float dt, float targetRatio)
 	{

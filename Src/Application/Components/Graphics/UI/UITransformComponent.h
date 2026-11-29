@@ -37,6 +37,8 @@ public:
 	void SetScale(const Math::Vector2& scale) { scale_ = scale; }
 	// 度数法
 	void SetRotation(float degrees) { rotation_ = degrees; }
+	// 不透明度(0～1)。描画色のalphaに掛ける。0なら描画しない。親子では乗算しない
+	void SetAlpha(float alpha) { alpha_ = std::clamp(alpha, 0.0f, 1.0f); }
 	// Worldのみ有効。Transformの位置に足す(頭上に出す分など)
 	void SetWorldOffset(const Math::Vector3& offset) { worldOffset_ = offset; }
 
@@ -47,6 +49,7 @@ public:
 	const Math::Vector2& GetSize() const { return size_; }
 	const Math::Vector2& GetScale() const { return scale_; }
 	float					GetRotation() const { return rotation_; }
+	float					GetAlpha() const { return alpha_; }
 
 	//===========================================
 	// 共通処理(他のUIからも使える)
@@ -71,5 +74,6 @@ private:
 	Math::Vector2		size_ = { 0.0f, 0.0f };
 	Math::Vector2		scale_ = { 1.0f, 1.0f };
 	float				rotation_ = 0.0f;
+	float				alpha_ = 1.0f;
 	Math::Vector3		worldOffset_ = { 0.0f, 0.0f, 0.0f };
 };

@@ -1,4 +1,4 @@
-﻿#include "GameScene.h"
+#include "GameScene.h"
 #include "Application/main.h"
 #include "Application/Core/Scene/SceneManager.h"
 
@@ -260,7 +260,7 @@ void GameScene::BuildWorld()
 	cameraFactory.CreateCamera(*objManager_, player);
 
 	// UI
-	LoadUI("Asset/Data/UI/Hud.json");
+	LoadUI("GameHud");
 }
 
 void GameScene::BuildSystems()

@@ -1,7 +1,7 @@
-﻿#include "BaseScene.h"
+#include "BaseScene.h"
 #include "Application/main.h"
 #include "Application/Editor/Tools/MapEditor.h"
-#include "Application/Definitions/Loaders/UILoader.h"
+#include "UIScreenDirector.h"
 
 BaseScene::BaseScene() = default;
 BaseScene::~BaseScene() = default;
@@ -14,6 +14,7 @@ void BaseScene::Enter()
 	localBus_ = std::make_unique<EventBus>();
 	objManager_ = std::make_unique<ObjectManager>(localBus_.get());
 	systemManager_ = std::make_unique<SystemManager>();
+	uiDirector_ = std::make_unique<UIScreenDirector>(*objManager_, *localBus_);
 
 	// 最低限保証しておく(派生のOnEnter()で再設定されることがある)
 	systemManager_->SetExecutionOrder(
@@ -38,6 +39,9 @@ void BaseScene::Update(float deltaTime)
 {
 	// 各シーンで登録された実行順の通りに、システムをまとめて更新する
 	systemManager_->Update(deltaTime);
+
+	// UI画面の表示切り替えは生の経過時間で進める(停止やヒットストップの影響を受けない)
+	uiDirector_->Update(deltaTime);
 
 	// シーン固有の処理は派生クラスのOnUpdate()に任せる
 	OnUpdate(deltaTime);
@@ -135,11 +139,18 @@ void BaseScene::DrawDebug()
 	KdShaderManager::Instance().m_StandardShader.EndUnLit();
 }
 
-bool BaseScene::LoadUI(const std::string& path)
+bool BaseScene::LoadUI(const std::string& screenName, bool visible)
 {
-	// Enter()前はobjManager_が無いので生成できない
-	if (!objManager_) return false;
+	// Enter()前はuiDirector_が無いので読み込めない
+	return uiDirector_ && uiDirector_->Load(screenName, visible);
+}
 
-	UILoader loader;
-	return loader.LoadUIFromJson(path, *objManager_);
+void BaseScene::UnloadUI(const std::string& screenName)
+{
+	if (uiDirector_) uiDirector_->Unload(screenName);
+}
+
+Handle<GameObject> BaseScene::FindUI(const std::string& screenName, const std::string& elementName) const
+{
+	return uiDirector_ ? uiDirector_->Find(screenName, elementName) : Handle<GameObject>{};
 }

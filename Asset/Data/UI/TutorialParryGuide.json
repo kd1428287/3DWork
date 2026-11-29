@@ -1,0 +1,224 @@
+{
+  "version": 2,
+  "refSize": [
+    1280.0,
+    720.0
+  ],
+  "nextId": 5,
+  "elements": [
+    {
+      "id": 1,
+      "parent": 0,
+      "name": "Dim",
+      "visible": true,
+      "components": [
+        {
+          "type": "UITransform",
+          "params": {
+            "space": "Screen",
+            "anchor": [
+              0.5,
+              0.5
+            ],
+            "pivot": [
+              0.5,
+              0.5
+            ],
+            "position": [
+              0.0,
+              0.0
+            ],
+            "size": [
+              1280.0,
+              720.0
+            ],
+            "scale": [
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "UIImage",
+          "params": {
+            "texture": "",
+            "color": [
+              0.0,
+              0.0,
+              0.0,
+              0.6
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "parent": 0,
+      "name": "Title",
+      "visible": true,
+      "components": [
+        {
+          "type": "UITransform",
+          "params": {
+            "space": "Screen",
+            "anchor": [
+              0.5,
+              0.5
+            ],
+            "pivot": [
+              0.5,
+              0.5
+            ],
+            "position": [
+              0.0,
+              200.0
+            ],
+            "size": [
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.6,
+              1.6
+            ]
+          }
+        },
+        {
+          "type": "Text",
+          "params": {
+            "text": "パリィ",
+            "fontNo": 0,
+            "antiAliasing": 3,
+            "align": "Center",
+            "color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "outlineWidth": 2.0,
+            "outlineColor": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "parent": 0,
+      "name": "Body",
+      "visible": true,
+      "components": [
+        {
+          "type": "UITransform",
+          "params": {
+            "space": "Screen",
+            "anchor": [
+              0.5,
+              0.5
+            ],
+            "pivot": [
+              0.5,
+              0.5
+            ],
+            "position": [
+              0.0,
+              20.0
+            ],
+            "size": [
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "Text",
+          "params": {
+            "text": "敵の攻撃に合わせてガードすると、パリィで弾き返せる。\n攻撃の直前に入力しよう。",
+            "fontNo": 0,
+            "antiAliasing": 3,
+            "align": "Center",
+            "color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "outlineWidth": 2.0,
+            "outlineColor": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "parent": 0,
+      "name": "CloseHint",
+      "visible": true,
+      "components": [
+        {
+          "type": "UITransform",
+          "params": {
+            "space": "Screen",
+            "anchor": [
+              0.5,
+              0.5
+            ],
+            "pivot": [
+              0.5,
+              0.5
+            ],
+            "position": [
+              0.0,
+              -250.0
+            ],
+            "size": [
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "Text",
+          "params": {
+            "text": "決定ボタンで閉じる",
+            "fontNo": 0,
+            "antiAliasing": 3,
+            "align": "Center",
+            "color": [
+              0.85,
+              0.85,
+              0.85,
+              1.0
+            ],
+            "outlineWidth": 2.0,
+            "outlineColor": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

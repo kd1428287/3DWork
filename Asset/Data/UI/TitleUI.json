@@ -39,7 +39,7 @@
             "actions": [
               {
                 "id": "ChangeScene",
-                "param": "Game",
+                "param": "Tutorial",
                 "trigger": "Click"
               },
               {

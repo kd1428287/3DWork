@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "Handle.h"
 
 class EventBus;
@@ -48,8 +48,11 @@ struct SceneContext {
 	Handle<GameObject> lockedTarget;
 
 	// シーンに1つだけの「Player」への弱参照。書き込みはObjectManager::SetPlayer()経由。
-	// UI側(PlayerHudGaugeComponent等)がPlayerの具体クラスを知らずに参照するために使う。
+	// UI側(GaugeComponent等)がPlayerの具体クラスを知らずに参照するために使う。
 	Handle<GameObject> player;
+
+	// シーンに1つだけの「ボス」への弱参照。書き込みはObjectManager::SetBoss()経由。
+	Handle<GameObject> boss;
 
 	SlashTrailDispatcher* slashTrailDispatcher = nullptr;
 

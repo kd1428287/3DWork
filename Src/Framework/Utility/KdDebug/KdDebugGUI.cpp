@@ -2,114 +2,159 @@
 
 #include "KdDebugGUI.h"
 
-// ※EditorHost/EditorViewport/各エディタツールのincludeは不要になった
-//   (このクラスは「何を描くか」を一切知らないため)
+#include <cstdarg>
 
-KdDebugGUI::KdDebugGUI()
-{}
-KdDebugGUI::~KdDebugGUI()
+//============================================================
+// ImGuiAppLog(ImGui公式デモのLogをベースにしたログウィンドウ本体)
+//============================================================
+struct ImGuiAppLog
 {
-	// 静的破棄順に依存させないため、本来はApplication::Release()等から
-	// GuiRelease()を明示的に呼ぶこと。デストラクタでの呼び出しは保険(GuiReleaseは多重呼び出し安全)
-	GuiRelease();
-}
+	ImGuiTextBuffer     Buf;
+	ImGuiTextFilter     Filter;
+	ImVector<int>       LineOffsets;
+	bool                AutoScroll;
+	bool                ScrollToBottom;
 
-void KdDebugGUI::GuiInit(int w, int h)
+	ImGuiAppLog()
+	{
+		AutoScroll = true;
+		ScrollToBottom = false;
+		Clear();
+	}
+
+	void Clear()
+	{
+		Buf.clear();
+		LineOffsets.clear();
+		LineOffsets.push_back(0);
+	}
+
+	void AddLogV(const char* fmt, va_list args)
+	{
+		int old_size = Buf.size();
+		Buf.appendfv(fmt, args);
+		for (int new_size = Buf.size(); old_size < new_size; old_size++)
+			if (Buf[old_size] == '\n')
+				LineOffsets.push_back(old_size + 1);
+		if (AutoScroll)
+			ScrollToBottom = true;
+	}
+
+	void Draw(const char* title, bool* p_open = NULL)
+	{
+		if (!ImGui::Begin(title, p_open))
+		{
+			ImGui::End();
+			return;
+		}
+
+		// Options menu
+		if (ImGui::BeginPopup("Options"))
+		{
+			if (ImGui::Checkbox("Auto-scroll", &AutoScroll))
+				if (AutoScroll)
+					ScrollToBottom = true;
+			ImGui::EndPopup();
+		}
+
+		// Main window
+		if (ImGui::Button("Options"))
+			ImGui::OpenPopup("Options");
+		ImGui::SameLine();
+		bool clear = ImGui::Button("Clear");
+		ImGui::SameLine();
+		bool copy = ImGui::Button("Copy");
+		ImGui::SameLine();
+		Filter.Draw("Filter", -100.0f);
+
+		ImGui::Separator();
+		ImGui::BeginChild("scrolling", ImVec2(0, 0), false, ImGuiWindowFlags_HorizontalScrollbar);
+
+		if (clear)
+			Clear();
+		if (copy)
+			ImGui::LogToClipboard();
+
+		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
+		const char* buf = Buf.begin();
+		const char* buf_end = Buf.end();
+		if (Filter.IsActive())
+		{
+			for (int line_no = 0; line_no < LineOffsets.Size; line_no++)
+			{
+				const char* line_start = buf + LineOffsets[line_no];
+				const char* line_end = (line_no + 1 < LineOffsets.Size) ? (buf + LineOffsets[line_no + 1] - 1) : buf_end;
+				if (Filter.PassFilter(line_start, line_end))
+					ImGui::TextUnformatted(line_start, line_end);
+			}
+		}
+		else
+		{
+			ImGuiListClipper clipper;
+			clipper.Begin(LineOffsets.Size);
+			while (clipper.Step())
+			{
+				for (int line_no = clipper.DisplayStart; line_no < clipper.DisplayEnd; line_no++)
+				{
+					const char* line_start = buf + LineOffsets[line_no];
+					const char* line_end = (line_no + 1 < LineOffsets.Size) ? (buf + LineOffsets[line_no + 1] - 1) : buf_end;
+					ImGui::TextUnformatted(line_start, line_end);
+				}
+			}
+			clipper.End();
+		}
+		ImGui::PopStyleVar();
+
+		if (ScrollToBottom)
+			ImGui::SetScrollHereY(1.0f);
+		ScrollToBottom = false;
+		ImGui::EndChild();
+		ImGui::End();
+	}
+};
+
+//============================================================
+// KdDebugGUI
+//============================================================
+KdDebugGUI::KdDebugGUI() {}
+KdDebugGUI::~KdDebugGUI() {}
+
+void KdDebugGUI::Init()
 {
-	// 初期化済みなら動作させない
 	if (m_uqLog) return;
-
-	// Setup Dear ImGui context
-	IMGUI_CHECKVERSION();
-	ImGui::CreateContext();
-
-	ImGuiIO& io = ImGui::GetIO();
-	io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;	// ドッキング機能を有効化(要 Dear ImGui docking ブランチ)
-	io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;	// マルチビューポート機能を有効化(ウィンドウを画面外に出すと別OSウィンドウになる)
-
-	// Setup Dear ImGui style
-	// ImGui::StyleColorsDark();
-	ImGui::StyleColorsClassic();
-
-	// Setup Platform/Renderer bindings
-	// ※ ImGui_ImplWin32_Init は本来 hwnd 一つだけを引数に取る関数のため、
-	//    第二引数(サイズ)は渡さない
-	ImGui_ImplWin32_Init(Application::Instance().GetWindowHandle());
-	ImGui_ImplDX11_Init(KdDirect3D::Instance().WorkDev(), KdDirect3D::Instance().WorkDevContext());
-
-#include "imgui/ja_glyph_ranges.h"
-
-	ImFontConfig configDefault;
-	configDefault.SizePixels = 13.0f; // ← 明示的に指定(マージ側と揃える)
-	io.Fonts->AddFontDefault(&configDefault);
-
-	ImFontConfig config;
-	config.MergeMode = true;
-	//io.Fonts->AddFontDefault();
-	// 日本語対応
-	io.Fonts->AddFontFromFileTTF("c:\\Windows\\Fonts\\msgothic.ttc", 13.0f, &config, glyphRangesJapanese);
 	m_uqLog = std::make_unique<ImGuiAppLog>();
 }
 
-void KdDebugGUI::BeginFrame()
+void KdDebugGUI::Update()
 {
 	// 初期化されてないなら動作させない
 	if (!m_uqLog) return;
 
-	ImGui_ImplDX11_NewFrame();
-	ImGui_ImplWin32_NewFrame();
-	ImGui::NewFrame();
+	// 初期レイアウトでAssetsとタブ化される(EditorHost.cppのSetupDefaultDockLayout参照)
+	m_uqLog->Draw("Log Window");
 }
 
-void KdDebugGUI::EndFrame()
+void KdDebugGUI::Release()
 {
-	// 初期化されてないなら動作させない
-	if (!m_uqLog) return;
-
-	//===========================================================
-	// ここより上にImGuiの描画はする事
-	//===========================================================
-	ImGui::Render();
-	ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
-
-	// マルチビューポート：ドッキングウィンドウを画面外にドラッグして分離した「別ウィンドウ」の更新・描画
-	//	(メインウィンドウの描画とは別に、ここでまとめて処理する)
-	if (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
-	{
-		ImGui::UpdatePlatformWindows();
-		ImGui::RenderPlatformWindowsDefault();
-	}
+	m_uqLog = nullptr;
 }
 
 void KdDebugGUI::AddLog(const char* fmt, ...)
 {
-	// 初期化されてないなら動作させない
+#ifdef EDITOR_ENABLED
 	if (!m_uqLog) return;
 
-	char tmpStr[128] = {};
+	// va_listをそのままappendfvへ渡す(旧実装の128バイト固定バッファ経由の問題を回避)
 	va_list args;
 	va_start(args, fmt);
-	vsprintf_s(tmpStr, fmt, args);
-	m_uqLog->AddLog(tmpStr);
+	m_uqLog->AddLogV(fmt, args);
 	va_end(args);
+#endif
 }
 
 void KdDebugGUI::ClearLog()
 {
-	// 初期化されてないなら動作させない
 	if (!m_uqLog) return;
 
 	m_uqLog->Clear();
-}
-
-void KdDebugGUI::GuiRelease()
-{
-	// 初期化されてないなら動作させない
-	if (!m_uqLog) return;
-
-	m_uqLog = nullptr;
-
-	ImGui_ImplDX11_Shutdown();
-	ImGui_ImplWin32_Shutdown();
-	ImGui::DestroyContext();
 }

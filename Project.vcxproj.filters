@@ -954,16 +954,7 @@
     <ClInclude Include="Src\Application\Definitions\Character\Common\FootstepTypes.h">
       <Filter>Src\Application\Definitions\Character\Common</Filter>
     </ClInclude>
-    <ClInclude Include="Src\Application\Components\Graphics\UI\Gauge\EnemyWorldGaugeComponent.h">
-      <Filter>Src\Application\Components\Graphics\UI\Gauge</Filter>
-    </ClInclude>
     <ClInclude Include="Src\Application\Components\Graphics\UI\Gauge\GaugeBarRenderer.h">
-      <Filter>Src\Application\Components\Graphics\UI\Gauge</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\Components\Graphics\UI\Gauge\GaugeWatcher.h">
-      <Filter>Src\Application\Components\Graphics\UI\Gauge</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\Components\Graphics\UI\Gauge\PlayerHudGaugeComponent.h">
       <Filter>Src\Application\Components\Graphics\UI\Gauge</Filter>
     </ClInclude>
     <ClInclude Include="Src\Application\Components\Graphics\UI\Gauge\GaugeBar.h">
@@ -1073,9 +1064,6 @@
     </ClInclude>
     <ClInclude Include="Src\Application\Core\EventBus\Events\InputLockEvents.h">
       <Filter>Src\Application\Core\EventBus\Events</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\Components\Graphics\UI\Gauge\EnemyHudGaugeComponent.h">
-      <Filter>Src\Application\Components\Graphics\UI\Gauge</Filter>
     </ClInclude>
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\LifeComponent.h">
       <Filter>Src\Application\Components\GamePlay\Character\Common</Filter>
@@ -1322,6 +1310,30 @@
     </ClInclude>
     <ClInclude Include="Src\Application\Components\Graphics\Render\Mod\FluidFloorComponent.h">
       <Filter>Src\Application\Components\Graphics\Render\Mod</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\Graphics\UI\Gauge\GaugeBinding.h">
+      <Filter>Src\Application\Components\Graphics\UI\Gauge</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\Graphics\UI\Gauge\GaugeComponent.h">
+      <Filter>Src\Application\Components\Graphics\UI\Gauge</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\Graphics\UI\Gauge\GaugeBarWorldRenderer.h">
+      <Filter>Src\Application\Components\Graphics\UI\Gauge</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Core\EventBus\Events\UIScreenEvents.h">
+      <Filter>Src\Application\Core\EventBus\Events</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Scene\BaseScene\UIFadeEffect.h">
+      <Filter>Src\Application\Scene\BaseScene</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Scene\BaseScene\UIScreenDirector.h">
+      <Filter>Src\Application\Scene\BaseScene</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Scene\BaseScene\IUIScreenEffect.h">
+      <Filter>Src\Application\Scene\BaseScene</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Systems\GamePlay\Tutorial\TutorialGuide.h">
+      <Filter>Src\Application\Systems\GamePlay\Tutorial</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -1801,6 +1813,12 @@
     </ClCompile>
     <ClCompile Include="Src\Application\Factories\Prefab\PrefabSpawner.cpp">
       <Filter>Src\Application\Factories\Prefab</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Scene\BaseScene\UIScreenDirector.cpp">
+      <Filter>Src\Application\Scene\BaseScene</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Systems\GamePlay\Tutorial\TutorialGuide.cpp">
+      <Filter>Src\Application\Systems\GamePlay\Tutorial</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

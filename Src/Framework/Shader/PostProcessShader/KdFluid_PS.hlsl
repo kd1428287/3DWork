@@ -16,10 +16,10 @@ cbuffer cbFluid : register(b0)
 
 	float2	g_splatPos;		// 0〜1の画面座標
 	float	g_splatRadius;	// 画面の高さに対する比率
-	float	_blank2;
+	float	g_ambientScale;	// 水流のノイズの格子数(画面の高さあたり。小さいほどゆったり)
 
 	float3	g_splatValue;	// 速度ならxy、濃度ならx
-	float	_blank3;
+	float	g_dissipationGain;	// 濃いほど消えやすくする強さ(濃度の移流だけ)
 
 	float2	g_dstSize;		// 占有率の計測グリッドの解像度
 	float2	_blank4;
@@ -111,8 +111,6 @@ float StreamWeight(float2 uv)
 	return band * zone;
 }
 
-static const float AMBIENT_SCALE = 1.5;	// 画面の高さあたりのノイズの格子数(小さいほどゆったりした流れ)
-
 // ゆるやかな水流のもとになる、ゆっくり動くノイズ(大きさの違う2枚を重ねる)
 float AmbientPotential(float2 pA, float2 pB)
 {
@@ -136,7 +134,10 @@ float4 main(VSOutput In) : SV_Target0
 
 		float3 value = g_tex1.Sample(g_smp, prevUV).xyz;
 
-		return float4(value * exp(-g_dissipation * g_dt), 1.0);
+		// 濃度だけ、濃いほど消えやすくする(速度の移流ではg_dissipationGainが0)
+		float rate = g_dissipation + g_dissipationGain * value.x * value.x;
+
+		return float4(value * exp(-rate * g_dt), 1.0);
 	}
 
 	if (g_pass == PASS_SPLAT_VELOCITY)
@@ -298,7 +299,7 @@ float4 main(VSOutput In) : SV_Target0
 	if (g_pass == PASS_AMBIENT)
 	{
 		// t0 = 速度。ゆっくり変化する、渦状(発散のない)の弱い流れを足す
-		float2 p = uv * float2(g_aspect, 1.0) * AMBIENT_SCALE;
+		float2 p = uv * float2(g_aspect, 1.0) * g_ambientScale;
 		float2 pA = p + float2(0.05, 0.03) * g_time;
 		float2 pB = p * 2.1 + float2(-0.04, 0.06) * g_time + 17.3;
 

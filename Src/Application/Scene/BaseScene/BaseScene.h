@@ -1,6 +1,9 @@
 ﻿#pragma once
 
+#include <unordered_map>
 #include "Application/Systems/SystemManager.h"
+
+class UIScreenDirector;
 
 class BaseScene
 {
@@ -25,6 +28,10 @@ public:
 	void DrawSprite();
 	void DrawDebug();
 
+	// 読み込んだUI画面の破棄と、要素名での取得(無ければ無効なHandle)
+	void UnloadUI(const std::string& screenName);
+	Handle<GameObject> FindUI(const std::string& screenName, const std::string& elementName) const;
+
 protected:
 
 	// シーン固有の初期化はこちらに書く(基盤は構築済みの状態で呼ばれる)
@@ -46,7 +53,8 @@ protected:
 	// スプライト描画の最後(objManager_のUIより後、Begin/Endの間)に呼ばれる
 	virtual void OnDrawSprite() {}
 
-	bool LoadUI(const std::string& path);
+	// UIEditorで作った画面を画面名で読み込む。読み込み済みなら何もしない。visible=falseなら非表示で読み込む
+	bool LoadUI(const std::string& screenName, bool visible = true);
 
 	// 宣言順の逆に破棄される(派生メンバ → systemManager_ → objManager_ → localBus_)
 	std::unique_ptr<EventBus> localBus_ = nullptr;
@@ -54,6 +62,9 @@ protected:
 	std::unique_ptr<SystemManager> systemManager_ = nullptr;
 
 private:
+
+	// UI画面の読み込みと表示切り替え。Enter()で生成し、objManager_・localBus_より先に破棄される
+	std::unique_ptr<UIScreenDirector> uiDirector_;
 
 	bool entered_ = false;
 	bool exited_ = false;

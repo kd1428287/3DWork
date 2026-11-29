@@ -141,7 +141,7 @@ private:
 	std::vector<UIElement>			m_elements;
 	UIId							m_selectedId = kInvalidUIId;
 	UIId							m_nextId = 1;
-	DirectX::SimpleMath::Vector2	m_refSize = { 1920.0f, 1080.0f };
+	DirectX::SimpleMath::Vector2	m_refSize = { 1280.0f, 720.0f };
 
 	UIManifest	m_manifest;
 	int			m_currentScreen = -1;		// m_manifest.screensの添字(-1=画面なし)
