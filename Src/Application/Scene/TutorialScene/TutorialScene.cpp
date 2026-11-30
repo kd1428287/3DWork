@@ -1,4 +1,4 @@
-#include "TutorialScene.h"
+﻿#include "TutorialScene.h"
 #include <algorithm>
 #include "Application/main.h"
 #include "Application/Core/Scene/SceneManager.h"
@@ -37,7 +37,7 @@
 namespace
 {
 	constexpr const char* kDefaultPlayerPrefab = "Asset/Data/Game/Character/Player.json";
-	constexpr const char* kMapData = "Asset/Data/Map/MapData.json";	// TODO: チュートリアル用マップに差し替える
+	constexpr const char* kMapData = "Asset/Data/Map/TutorialMapData.json";	// TODO: チュートリアル用マップに差し替える
 	constexpr const char* kTutorialBgm = "Asset/Sounds/Game/Magatukami.wav";
 	constexpr float kBgmFadeIn = 2.0f;
 	constexpr float kBgmFadeOut = 1.0f;
@@ -119,16 +119,21 @@ void TutorialScene::OnUpdate(float deltaTime)
 
 	// 押下状態を保つため毎フレーム呼び、説明の表示中は結果を捨てる(決定キーと共用のため)
 	const bool skip = PollSkip();
-	if (skip && !tutorialManager_->IsGuideRunning()) { tutorialManager_->Skip(); }
+	if (skip && !tutorialManager_->IsGuideRunning())
+	{
+		skipped_ = true;
+		tutorialManager_->Skip();
+	}
 
 	tutorialManager_->Update(deltaTime);
+	if (!tutorialManager_->IsFinished()) return;
 
-	// 完了・スキップのどちらでもボス戦へ遷移する
-	if (tutorialManager_->IsFinished())
-	{
-		leaving_ = true;
-		GLOBALEVENT->Publish(Events::SceneChangeRequest(SceneType::Game, true));
-	}
+	// スキップは即遷移、通常完了は余韻の分だけ待つ
+	exitTimer_ += deltaTime;
+	if (!skipped_ && exitTimer_ < exitDelay_) return;
+
+	leaving_ = true;
+	GLOBALEVENT->Publish(Events::SceneChangeRequest(SceneType::Game, true));
 }
 
 void TutorialScene::OnPreDraw(float deltaTime)
@@ -272,6 +277,7 @@ void TutorialScene::SetupTutorial()
 
 	tutorialManager_ = std::make_unique<TutorialManager>();
 	tutorialManager_->Initialize(context, config);
+	exitDelay_ = config.exitDelay;
 }
 
 bool TutorialScene::PollSkip()

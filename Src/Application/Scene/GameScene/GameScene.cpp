@@ -1,4 +1,4 @@
-#include "GameScene.h"
+﻿#include "GameScene.h"
 #include "Application/main.h"
 #include "Application/Core/Scene/SceneManager.h"
 
@@ -30,6 +30,7 @@
 #include "Application/Core/EventBus/Events/SceneEvents.h"
 #include "Application/Core/EventBus/Events/TimeScaleEvents.h"
 #include "Application/Core/EventBus/Events/InputLockEvents.h"
+#include "Application/Core/EventBus/Events/UIScreenEvents.h"
 
 namespace
 {
@@ -44,6 +45,8 @@ namespace
 	constexpr int kResultFontNo = 0;                // 衡山毛筆のKdFontManager登録番号
 	constexpr float kResultTimeScale = 0.1f;        // 撃破後のスロー倍率
 	const Math::Vector2 kInkCenter = { 0.5f, 0.5f }; // 墨が広がる起点(画面中央)
+	constexpr const char* kHudScreen = "GameHud";   // 撃破時に消すHUDの画面名
+	constexpr float kHudFadeOut = 0.5f;             // HUDが消えるまでの秒数
 
 #ifdef _DEBUG
 	// ShapeEffect検証用(確認後に削除)
@@ -314,7 +317,7 @@ void GameScene::SetupEnvironment()
 	//ambient.AddPointLight(Math::Vector3(0.2f,0.2f,0.2f), 10.0f, Math::Vector3(0, 5, 0), true);
 	ambient.SetFogEnable(false, true);
 	ambient.SetheightFog({ 0.7f, 0.7f, 0.7f }, 80.f, -10.f, 100.f);
-	ambient.SetAmbientLight(Math::Vector4(0.28f,0.31f,0.36f,1.0f));
+	ambient.SetAmbientLight(Math::Vector4(0.28f, 0.31f, 0.36f, 1.0f));
 
 	// ポストプロセス
 	post.SetFarClippingDistance(50.f);
@@ -326,7 +329,7 @@ void GameScene::SetupEnvironment()
 	post.SetTint(-0.15f);
 
 	post.SetMotionBlurEnabled(true);
-	post.SetMotionBlurStrength(0.f);	
+	post.SetMotionBlurStrength(0.f);
 	post.SetMotionBlurMaxLength(0.08f);
 	post.SetMotionBlurObjectStrength(1.0f);
 
@@ -360,6 +363,15 @@ void GameScene::SetupResult()
 					Events::InputLockChanged lock;
 					lock.locked = true;
 					GLOBALEVENT->Publish(lock);
+				}
+				{
+					// HUDをフェードアウト(effectが空なら既定のフェード)
+					Events::UIScreenRequest hud;
+					hud.screen = kHudScreen;
+					hud.visible = false;
+					hud.duration = kHudFadeOut;
+					hud.effect = "";
+					localBus_->Publish(hud);
 				}
 				resultView_->Build(result_->GetPlayTime());
 				break;

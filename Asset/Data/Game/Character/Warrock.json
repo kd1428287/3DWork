@@ -606,13 +606,22 @@
     },
     {
       "params": {
-        "maxHealth": 100.0,
+        "maxHealth": 500.0,
         "maxLife": 1
       },
       "type": "HP"
     },
     {
       "type": "Boss"
+    },
+    {
+      "params": {
+        "clips": [],
+        "effectId": "FootDust",
+        "leftFootBone": "mixamorig:LeftFoot",
+        "rightFootBone": "mixamorig:RightFoot"
+      },
+      "type": "FootDust"
     }
   ],
   "name": "enemy_warrock",

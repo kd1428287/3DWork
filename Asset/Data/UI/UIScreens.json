@@ -1,45 +1,41 @@
 {
-	"screens": [
-		{
-			"name": "ResultUI",
-			"path": "Asset/Data/UI/ResultUI.json"
-		},
-		{
-			"name": "TitleUI",
-			"path": "Asset/Data/UI/TitleUI.json"
-		},
-		{
-			"name": "GameHud",
-			"path": "Asset/Data/UI/GameHUD.json"
-		},
-		{
-			"name": "TutorialAttackGuide",
-			"path": "Asset/Data/UI/TutorialAttackGuide.json"
-		},
-		{
-			"name": "TutorialAttackGoal",
-			"path": "Asset/Data/UI/TutorialAttackGoal.json"
-		},
-		{
-			"name": "TutorialParryGuide",
-			"path": "Asset/Data/UI/TutorialParryGuide.json"
-		},
-		{
-			"name": "TutorialParryGoal",
-			"path": "Asset/Data/UI/TutorialParryGoal.json"
-		},
-		{
-			"name": "TutorialParryPrompt",
-			"path": "Asset/Data/UI/TutorialParryPrompt.json"
-		},
-		{
-			"name": "TutorialFinalGuide",
-			"path": "Asset/Data/UI/TutorialFinalGuide.json"
-		},
-		{
-			"name": "TutorialFinalGoal",
-			"path": "Asset/Data/UI/TutorialFinalGoal.json"
-		}
-	],
-	"version": 1
+  "screens": [
+    {
+      "name": "TitleUI",
+      "path": "Asset/Data/UI/TitleUI.json"
+    },
+    {
+      "name": "GameHud",
+      "path": "Asset/Data/UI/GameHUD.json"
+    },
+    {
+      "name": "TutorialAttackGuide",
+      "path": "Asset/Data/UI/TutorialAttackGuide.json"
+    },
+    {
+      "name": "TutorialAttackGoal",
+      "path": "Asset/Data/UI/TutorialAttackGoal.json"
+    },
+    {
+      "name": "TutorialParryGuide",
+      "path": "Asset/Data/UI/TutorialParryGuide.json"
+    },
+    {
+      "name": "TutorialParryGoal",
+      "path": "Asset/Data/UI/TutorialParryGoal.json"
+    },
+    {
+      "name": "TutorialParryPrompt",
+      "path": "Asset/Data/UI/TutorialParryPrompt.json"
+    },
+    {
+      "name": "TutorialFinalGuide",
+      "path": "Asset/Data/UI/TutorialFinalGuide.json"
+    },
+    {
+      "name": "TutorialFinalGoal",
+      "path": "Asset/Data/UI/TutorialFinalGoal.json"
+    }
+  ],
+  "version": 1
 }

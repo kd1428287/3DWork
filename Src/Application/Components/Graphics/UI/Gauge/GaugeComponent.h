@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include <optional>
 #include "GaugeBar.h"
 #include "GaugeBinding.h"
@@ -54,7 +54,12 @@ public:
 		Math::Vector2 min, size;
 		if (!visible_ || !ui_ || !ui_->ResolveRect(min, size)) return;
 
-		bar_->Draw(KdShaderManager::Instance().m_spriteShader, min, size, { 0.0f, 0.0f });
+		// 画面演出のフェードを反映する(alpha 0なら描かない)
+		const float alpha = ui_->GetAlpha();
+		if (alpha <= 0.0f) return;
+
+		bar_->Draw(KdShaderManager::Instance().m_spriteShader, min, size, { 0.0f, 0.0f },
+			Math::Color(1.0f, 1.0f, 1.0f, alpha));
 	}
 
 private:

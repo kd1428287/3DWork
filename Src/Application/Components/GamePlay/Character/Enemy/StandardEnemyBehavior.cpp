@@ -80,6 +80,9 @@ void StandardEnemyBehavior::RequestReaction(EnemyAIController* owner, const std:
 	// 演出が定義されていない敵種は要求自体を捨てる(未再生の要求が、低優先の要求や攻撃を邪魔しないように)
 	if (owner != nullptr && owner->GetData().oneShotAnimations.count(oneShotAnimationKey) == 0) return;
 
+	// 攻撃のWindup/Active中は通常被弾で怯まない(大スタン・パリィされは通す)
+	if (priority == ReactionPriority::HitReaction && owner != nullptr && owner->IsAttackCommitted()) return;
+
 	if (pending_.oneShotAnimationKey.empty() || priority < pending_.priority) {
 		pending_ = { oneShotAnimationKey, priority };
 		if (owner != nullptr) {

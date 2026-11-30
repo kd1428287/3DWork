@@ -43,6 +43,7 @@ struct TutorialConfig
 	// Prefab id → JSONパス。TutorialSceneがPrefabCatalogへ渡す
 	std::unordered_map<std::string, std::string> prefabPaths;
 	float transitionDelay = 1.5f; // 完了から次のStateへ進むまでの待ち時間(秒)
+	float exitDelay = 2.0f; // 全完了からシーン遷移を要求するまでの待ち時間(スキップ時は待たない)
 
 	ReachAreaData move;
 	EnemySpawnData enemy; // 攻撃練習から総合練習まで通して相手にする敵

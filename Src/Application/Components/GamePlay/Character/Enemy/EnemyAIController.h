@@ -134,6 +134,9 @@ public:
 	void ApplyAttackVisualData(const std::vector<std::string>& slots, const AttackVisualData& visual);
 	// Recoveryフェーズ(隙)中はtrue。BTWeightedAttackAction::Tick()が書き換える。
 	void SetVulnerable(bool vulnerable);
+	// Windup/Active中はtrue。通常被弾の怯みを無視する判定に使う(BTWeightedAttackActionが書き換える)。
+	void SetAttackCommitted(bool committed) { isAttackCommitted_ = committed; }
+	bool IsAttackCommitted() const { return isAttackCommitted_; }
 
 	// --- 予備動作エフェクト ---
 	// convergeDuration秒後に収束しきる追従エフェクトを出す。
@@ -207,6 +210,7 @@ private:
 
 	float attackCooldownTimer_ = 0.0f;
 	bool isVulnerable_ = false;	// Recovery中。IsGuarding()が参照する
+	bool isAttackCommitted_ = false;	// Windup/Active中。通常被弾の怯み要求を捨てる
 	size_t patrolIndex_ = 0;
 
 	// 直前に選んだ技(連続選択の回避用)。const関数内で更新するためmutable。

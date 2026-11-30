@@ -21,6 +21,7 @@
 //   void ApplyAttackVisualData(const std::vector<std::string>&, const AttackVisualData&)
 //   void NotifyAttackCompleted(float)
 //   void SetVulnerable(bool)
+//   void SetAttackCommitted(bool)
 //   void PlayTelegraphEffect(const EnemyAttackTelegraphData&, float convergeDuration)
 //   void FinishTelegraphEffect()
 //   void StopTelegraphEffect()
@@ -33,6 +34,7 @@
 //       (Recoveryでは追従しない)。windupTurnSpeedが0以下の技は、開始時に一度だけ瞬時に正対する。
 //       追従の解除はフェーズ移行時とReset()で行う(解除し忘れると移動方向への自動追従が効かなくなる)。
 // 隙: SetVulnerable(true)はRecovery中だけ。完了・中断どちらでも抜ける時にfalseへ戻す。
+// 怯み無効: SetAttackCommitted(true)はWindup開始〜Active終了まで。Recovery移行とReset()でfalseへ戻す。
 // インターバル: Recovery完了時にNotifyAttackCompleted()を呼ぶ。中断(Reset)時は呼ばない。
 //
 // IBTNode::Reset()はcontextを受け取れないため、Tick()冒頭でlastContext_にキャッシュして
@@ -90,6 +92,7 @@ public:
 				context->SetWeaponTrailEmitting(current_->attackData.weaponSlots, false);
 				context->SetWeaponWindEmitting(current_->attackData.weaponSlots, false, "");
 				context->PlayAnimation(current_->attackData.phaseData.recovery);
+				context->SetAttackCommitted(false);	// 隙は怯み有効
 				context->SetVulnerable(true);	// ここから隙
 			}
 			break;
@@ -143,6 +146,9 @@ public:
 			lastContext_->StopFacingTarget();
 		}
 
+		// 完了・中断どちらでも怯み無効を解除する
+		if (lastContext_ != nullptr) lastContext_->SetAttackCommitted(false);
+
 		phase_ = Phase::NotStarted;
 		elapsed_ = 0.0f;
 		current_ = nullptr;
@@ -181,6 +187,7 @@ private:
 		}
 		context->PlayAnimation(def->attackData.phaseData.windup);
 		context->SetWeaponWindEmitting(def->attackData.weaponSlots, true, def->attackData.visualData.windPreset);
+		context->SetAttackCommitted(true);	// Windup開始から怯み無効
 	}
 
 	// キャンセル開始に達したら1回だけリンクを判定し、繋がれば次の段を始める

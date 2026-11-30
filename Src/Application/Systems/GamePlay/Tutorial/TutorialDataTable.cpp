@@ -1,4 +1,4 @@
-#include "TutorialDataTable.h"
+﻿#include "TutorialDataTable.h"
 
 namespace TutorialDataTable
 {
@@ -18,7 +18,7 @@ namespace TutorialDataTable
 		config.move.triggerPrefabId = reachTrigger;
 		config.move.targetPosition = Math::Vector3(0.0f, 0.0f, 10.0f);
 
-		config.enemy = { enemy, Math::Vector3(0.0f, 2.5f, 10.0f) };
+		config.enemy = { enemy, Math::Vector3(0.0f, 0.0f, 8.0f) };
 
 		config.attack.guideScreen = "TutorialAttackGuide";
 		config.attack.goalScreen = "TutorialAttackGoal";

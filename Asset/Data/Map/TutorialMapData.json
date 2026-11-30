@@ -1,0 +1,448 @@
+{
+  "entities": [
+    {
+      "components": [
+        {
+          "params": {
+            "bodyShapeName": "",
+            "ignoreParent": false,
+            "shapes": [
+              {
+                "capsuleEnd": [
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                "categoryMask": [
+                  "Ground"
+                ],
+                "collideMask": [],
+                "enabled": true,
+                "halfExtents": [
+                  500.0,
+                  0.5,
+                  500.0
+                ],
+                "isStatic": true,
+                "isTrigger": false,
+                "name": "Ground",
+                "offset": [
+                  0.0,
+                  -0.5,
+                  -3.5323691368103027
+                ],
+                "radius": 0.5,
+                "shape": "Box",
+                "useDefaultCollideMask": true,
+                "wantsStayEvent": false
+              }
+            ],
+            "wireFrame": false
+          },
+          "type": "Collider"
+        }
+      ],
+      "id": 1,
+      "name": "Ground",
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "components": [
+        {
+          "params": {
+            "skeleton": {
+              "animations": "",
+              "model": "Asset/Models/Terrains/Stage/Stage.gltf"
+            }
+          },
+          "type": "ModelRender"
+        },
+        {
+          "params": {
+            "bodyShapeName": "",
+            "ignoreParent": false,
+            "shapes": [
+              {
+                "capsuleEnd": [
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                "categoryMask": [
+                  "Bump",
+                  "Ground"
+                ],
+                "collideMask": [],
+                "enabled": true,
+                "halfExtents": [
+                  0.3199999928474426,
+                  1.0,
+                  0.3499999940395355
+                ],
+                "isStatic": true,
+                "isTrigger": false,
+                "name": "shape0",
+                "offset": [
+                  0.04999999329447746,
+                  -0.906000018119812,
+                  0.04999999329447746
+                ],
+                "radius": 0.5,
+                "shape": "Box",
+                "useDefaultCollideMask": true,
+                "wantsStayEvent": false
+              },
+              {
+                "capsuleEnd": [
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                "categoryMask": [
+                  "Bump",
+                  "CameraBump"
+                ],
+                "collideMask": [],
+                "enabled": true,
+                "halfExtents": [
+                  0.3499999940395355,
+                  0.5,
+                  0.009999999776482582
+                ],
+                "isStatic": true,
+                "isTrigger": false,
+                "name": "shape1",
+                "offset": [
+                  0.0,
+                  0.0,
+                  0.375
+                ],
+                "radius": 0.5,
+                "shape": "Box",
+                "useDefaultCollideMask": true,
+                "wantsStayEvent": false
+              },
+              {
+                "capsuleEnd": [
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                "categoryMask": [
+                  "Bump",
+                  "CameraBump"
+                ],
+                "collideMask": [],
+                "enabled": true,
+                "halfExtents": [
+                  0.01078187208622694,
+                  0.5,
+                  0.020001793280243874
+                ],
+                "isStatic": true,
+                "isTrigger": false,
+                "name": "Box",
+                "offset": [
+                  0.25710737705230713,
+                  0.0,
+                  -0.29458436369895935
+                ],
+                "radius": 0.5,
+                "shape": "Box",
+                "useDefaultCollideMask": true,
+                "wantsStayEvent": false
+              },
+              {
+                "capsuleEnd": [
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                "categoryMask": [
+                  "Bump",
+                  "CameraBump"
+                ],
+                "collideMask": [],
+                "enabled": true,
+                "halfExtents": [
+                  0.05000000074505806,
+                  0.5,
+                  0.07520167529582977
+                ],
+                "isStatic": true,
+                "isTrigger": false,
+                "name": "Box2",
+                "offset": [
+                  0.27841708064079285,
+                  0.0,
+                  0.326108455657959
+                ],
+                "radius": 0.5,
+                "shape": "Box",
+                "useDefaultCollideMask": true,
+                "wantsStayEvent": false
+              },
+              {
+                "capsuleEnd": [
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                "categoryMask": [
+                  "Ground",
+                  "Bump"
+                ],
+                "collideMask": [],
+                "enabled": true,
+                "halfExtents": [
+                  0.5,
+                  0.009999999776482582,
+                  0.10000000149011612
+                ],
+                "isStatic": true,
+                "isTrigger": false,
+                "name": "Box3",
+                "offset": [
+                  0.0,
+                  0.08699999749660492,
+                  0.4093819260597229
+                ],
+                "radius": 0.5,
+                "shape": "Box",
+                "useDefaultCollideMask": true,
+                "wantsStayEvent": false
+              },
+              {
+                "capsuleEnd": [
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                "categoryMask": [
+                  "Bump"
+                ],
+                "collideMask": [],
+                "enabled": true,
+                "halfExtents": [
+                  0.3499999940395355,
+                  0.5,
+                  0.009999999776482582
+                ],
+                "isStatic": true,
+                "isTrigger": false,
+                "name": "shape12",
+                "offset": [
+                  0.0,
+                  0.05631355196237564,
+                  -0.30893272161483765
+                ],
+                "radius": 0.5,
+                "shape": "Box",
+                "useDefaultCollideMask": true,
+                "wantsStayEvent": false
+              },
+              {
+                "capsuleEnd": [
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                "categoryMask": [
+                  "Bump"
+                ],
+                "collideMask": [],
+                "enabled": true,
+                "halfExtents": [
+                  0.009999999776482582,
+                  0.5,
+                  0.3499999940395355
+                ],
+                "isStatic": true,
+                "isTrigger": false,
+                "name": "shape122",
+                "offset": [
+                  -0.2787091135978699,
+                  0.05631355196237564,
+                  0.02610178478062153
+                ],
+                "radius": 0.5,
+                "shape": "Box",
+                "useDefaultCollideMask": true,
+                "wantsStayEvent": false
+              },
+              {
+                "capsuleEnd": [
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                "categoryMask": [
+                  "Bump"
+                ],
+                "collideMask": [],
+                "enabled": true,
+                "halfExtents": [
+                  0.009999999776482582,
+                  0.5,
+                  0.3499999940395355
+                ],
+                "isStatic": true,
+                "isTrigger": false,
+                "name": "shape1222",
+                "offset": [
+                  0.2772672474384308,
+                  0.05631355196237564,
+                  0.02610178478062153
+                ],
+                "radius": 0.5,
+                "shape": "Box",
+                "useDefaultCollideMask": true,
+                "wantsStayEvent": false
+              },
+              {
+                "capsuleEnd": [
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                "categoryMask": [
+                  "Bump",
+                  "CameraBump"
+                ],
+                "collideMask": [],
+                "enabled": true,
+                "halfExtents": [
+                  0.01078187208622694,
+                  0.5,
+                  0.020001793280243874
+                ],
+                "isStatic": true,
+                "isTrigger": false,
+                "name": "Box4",
+                "offset": [
+                  -0.26034054160118103,
+                  0.0,
+                  -0.29458436369895935
+                ],
+                "radius": 0.5,
+                "shape": "Box",
+                "useDefaultCollideMask": true,
+                "wantsStayEvent": false
+              }
+            ],
+            "wireFrame": false
+          },
+          "type": "Collider"
+        },
+        {
+          "params": {
+            "absorb": 4.0,
+            "floorBand": 0.800000011920929,
+            "floorY": 2.799999952316284,
+            "originX": -15.0,
+            "originZ": -15.0,
+            "simWidth": 256,
+            "sizeX": 30.0,
+            "sizeZ": 30.0
+          },
+          "type": "FluidFloor"
+        },
+        {
+          "params": {
+            "preset": "Bright"
+          },
+          "type": "InkStyle"
+        }
+      ],
+      "id": 9,
+      "name": "Stage",
+      "pos": [
+        0.0,
+        0.0,
+        45.36282730102539
+      ],
+      "rotation": [
+        -0.0,
+        0.0,
+        -0.0,
+        1.0
+      ],
+      "scale": [
+        50.0,
+        25.0,
+        50.0
+      ]
+    },
+    {
+      "components": [
+        {
+          "params": {
+            "prefab": "Asset/Data/Game/Character/Player.json",
+            "role": "Player"
+          },
+          "type": "SpawnMarker"
+        }
+      ],
+      "id": 14,
+      "name": "PlayerStart",
+      "pos": [
+        0.0,
+        0.0,
+        -13.0
+      ],
+      "rotation": [
+        0.0,
+        0.9999998807907104,
+        0.0,
+        -1.1920928955078125e-07
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "components": [
+        {
+          "params": {},
+          "type": "GroundRender"
+        }
+      ],
+      "id": 16,
+      "name": "GroundTexture",
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  ],
+  "version": 2
+}

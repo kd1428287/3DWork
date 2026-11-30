@@ -38,7 +38,7 @@ struct WindShellPreset
 	float			CoreSpinScale = -1.0f;	// 墨に対する回転速度の倍率(負で逆回転)
 	float			CoreSeedOffset = 3.0f;
 
-	float	FadeInTime = 1.3f;	// 出現にかける時間(アルファ+ディゾルブ。0以下で即表示)
+	float	FadeInTime = 0.7f;	// 出現にかける時間(アルファ+ディゾルブ。0以下で即表示)
 	float	FadeOutTime = 0.4f;
 
 	ParticleNoiseParams	Noise = MakeDefaultNoise();

@@ -70,6 +70,9 @@ private:
 
 	bool prevSkip_ = true;	// 遷移前から押されているキーは無視する
 	bool leaving_ = false;	// 遷移要求の多重発行を防ぐ
+	bool skipped_ = false;	// スキップで終了したか(待たずに遷移する)
+	float exitDelay_ = 0.0f;	// 完了から遷移要求までの待ち時間
+	float exitTimer_ = 0.0f;	// 完了後の経過時間
 
 	SoundHandle bgm_;
 };
