@@ -35,12 +35,12 @@ public:
 
 		if (KdInputManager::Instance().IsPress("Debug3"))
 		{
-			GLOBALEVENT->Publish(Events::SceneChangeRequest(SceneType::Game));
+			GLOBALEVENT->Publish(Events::SceneChangeRequest(SceneType::Tutorial));
 		}
 
 		if (KdInputManager::Instance().IsPress("Debug4"))
 		{
-			GLOBALEVENT->Publish(Events::SceneChangeRequest(SceneType::Result));
+			GLOBALEVENT->Publish(Events::SceneChangeRequest(SceneType::Game));
 		}
 
 		if (KdInputManager::Instance().IsPress("Debug5"))

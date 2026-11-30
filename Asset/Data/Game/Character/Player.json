@@ -510,7 +510,42 @@
     {
       "params": {
         "hitStopDelaySeconds": 0.0,
-        "largeStaggerDuration": 0.6
+        "largeStaggerDuration": 0.6,
+        "parry": {
+          "enableCameraShake": true,
+          "cameraShakeIntensity": 0.6,
+          "enableHitStop": true,
+          "hitStopDurationSeconds": 0.08,
+          "enableDistortion": true
+        },
+        "hitShake": {
+          "perSecond": 1.5,
+          "frequency": 12.0,
+          "posAmplitude": [
+            0.05,
+            0.05,
+            0.0
+          ],
+          "rotAmplitude": [
+            0.1,
+            0.1,
+            0.15
+          ]
+        },
+        "parryShake": {
+          "perSecond": 6.0,
+          "frequency": 25.0,
+          "posAmplitude": [
+            0.04,
+            0.04,
+            0.0
+          ],
+          "rotAmplitude": [
+            0.06,
+            0.06,
+            0.08
+          ]
+        }
       },
       "type": "HitReaction"
     },

@@ -12,6 +12,7 @@ namespace
 	// 武器の判定形状名(WeaponComponent::SetHitBoxEnabledと同じ)。
 	constexpr const char* kWeaponShapeName = "HitBox";
 
+
 	// SEのピッチ揺らぎ。-range〜+rangeの一様乱数を返す(range<=0なら0)。
 	float RandomPitchOffset(float range)
 	{
@@ -208,7 +209,15 @@ Math::Vector3 HitReactionComponent::ComputeDirectionFromAttacker(GameObject* att
 
 void HitReactionComponent::PlayFeedback(const HitResolved& r)
 {
-	const ReactionEventConfig& config = SelectReaction(r);
+	// パリィ時のみ共通値で上書きするため、値でコピーして持つ
+	ReactionEventConfig config = SelectReaction(r);
+	if (r.type == HitType::Parry) {
+		config.enableCameraShake = feedbackConfig_.parry.enableCameraShake;
+		config.cameraShakeIntensity = feedbackConfig_.parry.cameraShakeIntensity;
+		config.enableHitStop = feedbackConfig_.parry.enableHitStop;
+		config.hitStopDurationSeconds = feedbackConfig_.parry.hitStopDurationSeconds;
+		config.enableDistortion = feedbackConfig_.parry.enableDistortion;
+	}
 	EventBus& bus = *GetOwner()->GetContext()->eventBus;
 
 	// 被弾/ブロック/パリィのSE(設定は攻撃側データ、鳴らすのは受ける側)
@@ -218,6 +227,9 @@ void HitReactionComponent::PlayFeedback(const HitResolved& r)
 	}
 
 	if (config.enableCameraShake) {
+		// 設定はカメラ側に残るため、シェイクの度に種別ごとの設定を送り直す
+		const CameraShakeProfile& shake = (r.type == HitType::Parry) ? feedbackConfig_.parryShake : feedbackConfig_.hitShake;
+		Events::PublishCameraShakeSettings(bus, shake.perSecond, shake.frequency, shake.posAmplitude, shake.rotAmplitude);
 		Events::PublishCameraShake(bus, config.cameraShakeIntensity);
 	}
 	if (config.enableHitStop) {

@@ -127,6 +127,33 @@ namespace
 		attach->SetScaleSource(Handle<TransformComponent>(parent->GetComponent<TransformComponent>()));
 	}
 
+	// 被弾/パリィの演出設定。JSON変換のため、コンポーネント側の型を継承した型をここに置く。
+	struct ParryFeedbackParams : ParryFeedbackConfig {};
+	COMPONENT_PARAMS_DEFINE_TYPE(ParryFeedbackParams, enableCameraShake, cameraShakeIntensity, enableHitStop, hitStopDurationSeconds, enableDistortion)
+
+	struct ShakeProfileParams : CameraShakeProfile {};
+	COMPONENT_PARAMS_DEFINE_TYPE(ShakeProfileParams, perSecond, frequency, posAmplitude, rotAmplitude)
+
+	struct HitReactionParams
+	{
+		ParryFeedbackParams parry;
+		ShakeProfileParams hitShake;
+		ShakeProfileParams parryShake;
+
+		// parryShakeの既定値だけは被弾と異なるため、コンポーネント側の既定値を引き継ぐ
+		HitReactionParams() { static_cast<CameraShakeProfile&>(parryShake) = HitFeedbackConfig{}.parryShake; }
+	};
+	COMPONENT_PARAMS_DEFINE_TYPE(HitReactionParams, parry, hitShake, parryShake)
+
+	void BuildHitReaction(BuildContext& ctx, const HitReactionParams& p)
+	{
+		HitFeedbackConfig config;
+		config.parry = p.parry;
+		config.hitShake = p.hitShake;
+		config.parryShake = p.parryShake;
+		ctx.Add<HitReactionComponent>()->SetFeedbackConfig(config);
+	}
+
 	// 親がWeaponSetを持つ場合は、自分を武器としてparams.slotのスロットに登録する。
 	void BuildWeapon(BuildContext& ctx, const WeaponParams& p)
 	{
@@ -142,7 +169,7 @@ namespace
 void RegisterCombatComponents(ComponentRegistry& registry)
 {
 	// --- 戦闘(共通) ---
-	registry.Add<HitReactionComponent>("HitReaction");
+	registry.AddWithParams<HitReactionParams>("HitReaction", BuildHitReaction);
 	registry.Add<WeaponSetComponent>("WeaponSet");
 	registry.Add<PostureComponent>("Posture");
 	registry.AddWithParams<HPParams>("HP", [](BuildContext& ctx, const HPParams& p) {

@@ -12,6 +12,32 @@
 
 class IHitReactionQuery;
 
+// パリィ時だけ、攻撃側データのカメラシェイク/ヒットストップ/歪みを上書きする共通演出。
+struct ParryFeedbackConfig
+{
+	bool  enableCameraShake = true;
+	float cameraShakeIntensity = 0.6f;
+	bool  enableHitStop = true;
+	float hitStopDurationSeconds = 0.08f;
+	bool  enableDistortion = true;
+};
+
+// カメラシェイクの性格。CameraShakeSettingイベントへそのまま渡す。
+struct CameraShakeProfile
+{
+	float perSecond = 1.5f;
+	float frequency = 12.0f;
+	Math::Vector3 posAmplitude = { 0.05f, 0.05f, 0.0f };
+	Math::Vector3 rotAmplitude = { 0.1f, 0.1f, 0.15f };
+};
+
+struct HitFeedbackConfig
+{
+	ParryFeedbackConfig parry;
+	CameraShakeProfile hitShake;
+	CameraShakeProfile parryShake{ 6.0f, 25.0f, { 0.04f, 0.04f, 0.0f }, { 0.06f, 0.06f, 0.08f } };
+};
+
 // 被弾の裁定・ダメージ適用・演出を行う。
 // 内部は「裁定+適用」と「演出」に分かれ、HitResolvedだけで繋がる。
 // 演出側は将来HitFeedbackComponentへ切り出す前提で、裁定側のメンバ(Health/Posture/Query)に触れない。
@@ -27,6 +53,9 @@ public:
 
 	// ブロック/パリィ時のエフェクト発生元として使う自分の武器(演出用)
 	void SetWeapon(Handle<WeaponComponent> weapon) { weapon_ = weapon; }
+
+	// 被弾/パリィの演出設定(Prefabのparamsから渡す)
+	void SetFeedbackConfig(const HitFeedbackConfig& config) { feedbackConfig_ = config; }
 
 private:
 	// ===== 裁定+適用 =====
@@ -85,4 +114,5 @@ private:
 	std::optional<ShapeSurfaceQuery::ClosestPair> FindWeaponClashPoints(const HitResolved& r) const;
 
 	Handle<WeaponComponent> weapon_;
+	HitFeedbackConfig feedbackConfig_;
 };
