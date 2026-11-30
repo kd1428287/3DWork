@@ -393,6 +393,7 @@ static nlohmann::json ParamsToJson(const GPUParticleParams& p)
 		{ "texture",        p.TexturePath },
 		{ "blendMode",      BlendModeToString(p.BlendMode) },
 		{ "drawPass",       DrawPassFlagsToJson(p.DrawPassFlags) },
+		{ "depthTest",      p.DepthTest },
 		{ "noiseTexture",    p.NoiseTexturePath },
 		{ "noise",           NoiseToJson(p.Noise) },
 	};
@@ -443,6 +444,9 @@ static GPUParticleParams ParamsFromJson(const nlohmann::json& j)
 	p.BlendMode = BlendModeFromString(j.value("blendMode", std::string("Add")));
 	// 旧形式のJSON(drawPass未記載)はLitのみ扱いになる(後方互換)
 	p.DrawPassFlags = DrawPassFlagsFromJson(j, ParticleDrawPass::Default);
+
+	// depthTest未記載の旧JSONはZテストありとして扱う(後方互換)
+	p.DepthTest = j.value("depthTest", true);
 
 	// 旧形式のJSON(noise/noiseTexture未記載)はノイズ無効扱いになる(後方互換)
 	p.NoiseTexturePath = j.value("noiseTexture", std::string());

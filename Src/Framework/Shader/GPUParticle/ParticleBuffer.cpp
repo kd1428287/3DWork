@@ -134,9 +134,9 @@ void ParticleBuffer::Update(float deltaTime, const Math::Vector3& gravity, const
 }
 
 void ParticleBuffer::Draw(const std::shared_ptr<KdTexture>& texture, ParticleBlendMode blendMode,
-	const ParticleNoiseParams& noise, const std::shared_ptr<KdTexture>& noiseTexture)
+	const ParticleNoiseParams& noise, const std::shared_ptr<KdTexture>& noiseTexture, bool depthTest)
 {
 	if (!initialized_ || drawCount_ == 0) { return; }
 
-	KdShaderManager::Instance().m_particleShader.Draw(particleSRV_, drawCount_, texture, blendMode, noise, noiseTexture);
+	KdShaderManager::Instance().m_particleShader.Draw(particleSRV_, drawCount_, texture, blendMode, noise, noiseTexture, depthTest);
 }

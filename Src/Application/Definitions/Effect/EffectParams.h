@@ -181,6 +181,9 @@ struct GPUParticleParams
 	// デフォルトはLitのみ(従来通りの見え方)
 	ParticleDrawPass DrawPassFlags = ParticleDrawPass::Default;
 
+	// falseならZテストを無効にし、手前の物に隠されず常に描画する
+	bool DepthTest = true;
+
 	// Converge層の発生を、収束時間のこの割合(0〜1)へばらけさせる(全粒子の収束時刻は同じ)。0なら最初に一括発生。
 	// EffectFollowSpawnで収束時間を指定して再生した時だけ使われる(呼び出し側で指定した場合はそちらが優先)
 	float SpawnSpread = 0.0f;

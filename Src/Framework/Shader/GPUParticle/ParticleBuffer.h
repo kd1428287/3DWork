@@ -166,7 +166,8 @@ public:
 	// ※事前にKdShaderManager::WriteCBCamera等でカメラ情報の転送が済んでいる事
 	// noise.flagsが0、またはnoiseTextureが無い場合はノイズなしで描画する
 	void Draw(const std::shared_ptr<KdTexture>& texture, ParticleBlendMode blendMode = ParticleBlendMode::Add,
-		const ParticleNoiseParams& noise = ParticleNoiseParams{}, const std::shared_ptr<KdTexture>& noiseTexture = nullptr);
+		const ParticleNoiseParams& noise = ParticleNoiseParams{}, const std::shared_ptr<KdTexture>& noiseTexture = nullptr,
+		bool depthTest = true);
 
 	UINT GetMaxParticleNum() const { return maxParticleNum_; }
 

@@ -289,7 +289,7 @@ void EffectInstance::Draw() const
 {
 	if (!particle_ || !IsActive()) { return; }
 
-	particle_->Draw(texture_, params_.BlendMode, params_.Noise, noiseTexture_);
+	particle_->Draw(texture_, params_.BlendMode, params_.Noise, noiseTexture_, params_.DepthTest);
 }
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
@@ -311,7 +311,7 @@ void EffectInstance::DrawLiquid() const
 {
 	if (!particle_ || !IsLiquid() || !IsActive()) { return; }
 
-	particle_->Draw(texture_, params_.BlendMode, params_.Noise, noiseTexture_);
+	particle_->Draw(texture_, params_.BlendMode, params_.Noise, noiseTexture_, params_.DepthTest);
 }
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////

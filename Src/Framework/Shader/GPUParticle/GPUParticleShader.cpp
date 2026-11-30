@@ -238,7 +238,7 @@ void GPUParticleShader::Update(ID3D11UnorderedAccessView* particleUAV, UINT maxP
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 void GPUParticleShader::Draw(ID3D11ShaderResourceView* particleSRV, UINT maxParticleNum,
 	const std::shared_ptr<KdTexture>& texture, ParticleBlendMode blendMode,
-	const ParticleNoiseParams& noise, const std::shared_ptr<KdTexture>& noiseTexture)
+	const ParticleNoiseParams& noise, const std::shared_ptr<KdTexture>& noiseTexture, bool depthTest)
 {
 	if (!m_initialized) { return; }
 
@@ -292,7 +292,8 @@ void GPUParticleShader::Draw(ID3D11ShaderResourceView* particleSRV, UINT maxPart
 	KdBlendState blendState = isAlpha ? KdBlendState::AlphaMasked : KdBlendState::Add;
 	if (effectLayer) { blendState = isAlpha ? KdBlendState::Alpha : KdBlendState::EffectAdd; }
 	shaderMgr.ChangeBlendState(blendState);
-	shaderMgr.ChangeDepthStencilState(KdDepthStencilState::ZWriteDisable);
+	// depthTest=falseならZテストも無効化
+	shaderMgr.ChangeDepthStencilState(depthTest ? KdDepthStencilState::ZWriteDisable : KdDepthStencilState::ZDisable);
 
 	DevCon->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
 	DevCon->IASetVertexBuffers(0, 0, nullptr, nullptr, nullptr);

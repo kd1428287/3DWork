@@ -412,6 +412,10 @@ void EffectEditor::DrawInspector()
 		if (isLiquid) { ImGui::TextDisabled("LiquidInk時はこの設定を無視し、Defaultのタイミングで描画される"); }
 	}
 
+	// OFFだと壁などの手前の物に隠されず常に描画される
+	ImGui::Checkbox("Depth Test", &params.DepthTest);
+	ImGui::TextDisabled("OFFにすると、手前にある物に隠されずに常に描画される");
+
 	ImGui::Separator();
 	ImGui::Text("Noise");
 

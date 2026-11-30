@@ -38,7 +38,8 @@ public:
 	// 描画(ビルボードとしてインスタンシング描画)
 	void Draw(ID3D11ShaderResourceView* particleSRV, UINT maxParticleNum,
 		const std::shared_ptr<KdTexture>& texture, ParticleBlendMode blendMode,
-		const ParticleNoiseParams& noise, const std::shared_ptr<KdTexture>& noiseTexture);
+		const ParticleNoiseParams& noise, const std::shared_ptr<KdTexture>& noiseTexture,
+		bool depthTest = true);
 
 private:
 

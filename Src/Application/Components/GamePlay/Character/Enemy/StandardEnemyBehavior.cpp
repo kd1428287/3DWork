@@ -1,4 +1,4 @@
-#include "StandardEnemyBehavior.h"
+﻿#include "StandardEnemyBehavior.h"
 #include "EnemyAIController.h"
 #include "Application/Definitions/Character/Enemy/EnemyBlackboardKeys.h"
 #include "Application/Definitions/Character/Common/BehaviorTree/BTComposite.h"
@@ -20,7 +20,7 @@ std::unique_ptr<IBTNode<EnemyAIController>> StandardEnemyBehavior::BuildReaction
 }
 
 std::unique_ptr<IBTNode<EnemyAIController>> StandardEnemyBehavior::BuildAttackSeq(
-	const std::string& rangeKey, std::function<const EnemyAttackDefinition*(EnemyAIController*)> chooser)
+	const std::string& rangeKey, std::function<const EnemyAttackDefinition* (EnemyAIController*)> chooser)
 {
 	// Sequenceは全子がSuccessで成功するため、Conditionを並べるだけでAND条件になる
 	auto seq = std::make_unique<BTSequence<EnemyAIController>>();
@@ -57,7 +57,9 @@ void StandardEnemyBehavior::OnBroken(EnemyAIController* owner, bool /*byHealth*/
 {
 	ClearPending(owner);	// 崩れ中は通常の割り込み演出を残さない
 	owner->StopMovement();
-	PlayOneShotAnimation(owner, "Broken", true);	// 致命されるまでループ
+	// 体幹崩壊は大スタン扱い。専用のBrokenが無ければBigStaggerのモーションを再生する
+	if (PlayOneShotAnimation(owner, "Broken", true)) return;	// 致命されるまでループ
+	PlayOneShotAnimation(owner, "BigStagger", false);
 }
 
 void StandardEnemyBehavior::OnFatalized(EnemyAIController* owner)
