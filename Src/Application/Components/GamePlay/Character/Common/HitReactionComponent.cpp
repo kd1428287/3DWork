@@ -57,11 +57,12 @@ void HitReactionComponent::OnHit(const Events::AttackHit& ctx)
 	}
 }
 
-void HitReactionComponent::OnDeflected(const Events::AttackDeflected& /*e*/)
+void HitReactionComponent::OnDeflected(const Events::AttackDeflected& e)
 {
 	if (query_ == nullptr) return;
 	if (healthComponent_ != nullptr && healthComponent_->IsDead()) return;
 
+	if (postureComponent_ != nullptr) postureComponent_->AddPostureDamage(e.parryPostureDamage);
 	// 体幹はパリィした側が加算済み。満タンなら崩しとして通知する
 	if (ResolvePostureBreak()) query_->EnterStagger(true);
 }
@@ -116,13 +117,10 @@ void HitReactionComponent::NotifyAttacker(const HitOutcome& outcome, const HitRe
 	GameObject* attacker = resolved.attacker.Resolve();
 	if (attacker == nullptr) return;
 
-	if (PostureComponent* attackerPosture = attacker->GetComponent<PostureComponent>()) {
-		attackerPosture->AddPostureDamage(outcome.attackerPostureDamage);
-	}
-
 	Events::AttackDeflected deflected;
 	deflected.incomingDir = resolved.incomingDir;
 	deflected.reaction = resolved.visual.parry;
+	deflected.parryPostureDamage = outcome.attackerPostureDamage;
 	attacker->GetLocalEventBus().Publish(deflected);
 }
 

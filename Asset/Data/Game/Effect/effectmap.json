@@ -1,7 +1,7 @@
 {
   "effects": [
     {
-      "name": "FootDust",
+      "name": "FootDust2",
       "params": {
         "blendMode": "Alpha",
         "depthTest": true,
@@ -1039,13 +1039,13 @@
               1.0,
               0.3333333432674408,
               0.0,
-              1.0
+              0.3921568691730499
             ],
             "colorMin": [
               1.0,
               0.2549019753932953,
               0.0,
-              1.0
+              0.3921568691730499
             ],
             "colorStartMax": [
               1.0,
@@ -1065,7 +1065,7 @@
             "dirScaleMax": 0.0,
             "dirScaleMin": 0.0,
             "distribution": "Directional",
-            "lifeMax": 0.4000000059604645,
+            "lifeMax": 0.6000000238418579,
             "lifeMin": 0.4000000059604645,
             "offsetMax": [
               0.0,
@@ -1117,7 +1117,7 @@
             "dirScaleMax": 0.0,
             "dirScaleMin": 0.0,
             "distribution": "Directional",
-            "lifeMax": 0.4000000059604645,
+            "lifeMax": 0.5,
             "lifeMin": 0.4000000059604645,
             "offsetMax": [
               0.0,
@@ -2939,7 +2939,7 @@
       ]
     },
     {
-      "name": "InkLiquidSplash_copy",
+      "name": "FootDust3",
       "params": {
         "blendMode": "LiquidInk",
         "depthTest": true,
@@ -2950,7 +2950,7 @@
         "emitMode": "Burst",
         "gravity": [
           0.0,
-          -5.0,
+          0.0,
           0.0
         ],
         "layers": [
@@ -2982,7 +2982,7 @@
             ],
             "convergeRadius": 5.0,
             "convergeSpeed": 0.0,
-            "count": 140,
+            "count": 10,
             "dirScaleMax": 9.0,
             "dirScaleMin": 3.0,
             "distribution": "Directional",
@@ -3034,7 +3034,7 @@
             ],
             "convergeRadius": 5.0,
             "convergeSpeed": 0.0,
-            "count": 100,
+            "count": 30,
             "dirScaleMax": 8.0,
             "dirScaleMin": 4.0,
             "distribution": "Directional",
@@ -3086,11 +3086,11 @@
             ],
             "convergeRadius": 5.0,
             "convergeSpeed": 0.0,
-            "count": 160,
+            "count": 20,
             "dirScaleMax": 7.0,
             "dirScaleMin": 2.0,
             "distribution": "Directional",
-            "lifeMax": 0.8999999761581421,
+            "lifeMax": 1.2000000476837158,
             "lifeMin": 0.5,
             "offsetMax": [
               3.0,
@@ -3365,6 +3365,220 @@
         1.0,
         1.0
       ]
+    },
+    {
+      "name": "FootDust",
+      "params": {
+        "blendMode": "Alpha",
+        "depthTest": true,
+        "drawPass": [
+          "Default"
+        ],
+        "emitInterval": 0.0,
+        "emitMode": "Burst",
+        "gravity": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "layers": [
+          {
+            "billboardMode": "Stretch",
+            "colorMax": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "colorMin": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "colorStartMax": [
+              0.05882352963089943,
+              0.05882352963089943,
+              0.05882352963089943,
+              1.0
+            ],
+            "colorStartMin": [
+              0.05882352963089943,
+              0.05882352963089943,
+              0.05882352963089943,
+              1.0
+            ],
+            "convergeRadius": 5.0,
+            "convergeSpeed": 0.0,
+            "count": 50,
+            "dirScaleMax": 16.0,
+            "dirScaleMin": 0.10000000149011612,
+            "distribution": "Directional",
+            "lifeMax": 0.6000000238418579,
+            "lifeMin": 0.44999998807907104,
+            "offsetMax": [
+              2.0,
+              2.0,
+              2.0
+            ],
+            "offsetMin": [
+              2.0,
+              2.0,
+              2.0
+            ],
+            "radialSpeedMax": 4.0,
+            "radialSpeedMin": 1.0,
+            "sizeEndMax": 0.05999999865889549,
+            "sizeEndMin": 0.019999999552965164,
+            "sizeMax": 0.11999999731779099,
+            "sizeMin": 0.07999999821186066,
+            "stretchScale": 0.15000000596046448
+          },
+          {
+            "billboardMode": "Normal",
+            "colorMax": [
+              0.20588237047195435,
+              0.20588237047195435,
+              0.20588237047195435,
+              1.0
+            ],
+            "colorMin": [
+              0.15071125328540802,
+              0.15686273574829102,
+              0.1531718522310257,
+              1.0
+            ],
+            "colorStartMax": [
+              0.10000000149011612,
+              0.10000000149011612,
+              0.10000000149011612,
+              1.0
+            ],
+            "colorStartMin": [
+              0.10000000149011612,
+              0.10000000149011612,
+              0.10000000149011612,
+              1.0
+            ],
+            "convergeRadius": 5.0,
+            "convergeSpeed": 0.0,
+            "count": 3,
+            "dirScaleMax": 0.0,
+            "dirScaleMin": 0.0,
+            "distribution": "Directional",
+            "lifeMax": 0.6000000238418579,
+            "lifeMin": 0.44999998807907104,
+            "offsetMax": [
+              8.0,
+              8.0,
+              8.0
+            ],
+            "offsetMin": [
+              8.0,
+              8.0,
+              8.0
+            ],
+            "radialSpeedMax": 4.0,
+            "radialSpeedMin": 1.0,
+            "sizeEndMax": 0.05999999865889549,
+            "sizeEndMin": 0.019999999552965164,
+            "sizeMax": 0.05999999865889549,
+            "sizeMin": 0.019999999552965164,
+            "stretchScale": 0.15000000596046448
+          },
+          {
+            "billboardMode": "Normal",
+            "colorMax": [
+              0.09803920984268188,
+              0.09803920984268188,
+              0.09803920984268188,
+              1.0
+            ],
+            "colorMin": [
+              0.14705884456634521,
+              0.14489620923995972,
+              0.14489620923995972,
+              1.0
+            ],
+            "colorStartMax": [
+              0.12941177189350128,
+              0.12941177189350128,
+              0.12941177189350128,
+              1.0
+            ],
+            "colorStartMin": [
+              0.12941177189350128,
+              0.12941177189350128,
+              0.12941177189350128,
+              1.0
+            ],
+            "convergeRadius": 5.0,
+            "convergeSpeed": 0.0,
+            "count": 30,
+            "dirScaleMax": 0.0,
+            "dirScaleMin": 0.0,
+            "distribution": "Directional",
+            "lifeMax": 0.6000000238418579,
+            "lifeMin": 0.44999998807907104,
+            "offsetMax": [
+              8.0,
+              8.0,
+              8.0
+            ],
+            "offsetMin": [
+              8.0,
+              8.0,
+              8.0
+            ],
+            "radialSpeedMax": 4.0,
+            "radialSpeedMin": 1.0,
+            "sizeEndMax": 0.03999999910593033,
+            "sizeEndMin": 0.019999999552965164,
+            "sizeMax": 0.03999999910593033,
+            "sizeMin": 0.019999999552965164,
+            "stretchScale": 100.0
+          }
+        ],
+        "maxParticleNum": 1000,
+        "noise": {
+          "dissolveSoftness": 0.10000000149011612,
+          "dissolveStart": 0.5,
+          "edgeColor": [
+            0.0,
+            0.0,
+            0.0,
+            0.10000000149011612
+          ],
+          "edgeWidth": 0.10000000149011612,
+          "flags": [
+            "Mask",
+            "Dissolve"
+          ],
+          "maskPower": 1.2519999742507935,
+          "noiseScale": 1.0,
+          "scroll": [
+            0.0,
+            0.0
+          ]
+        },
+        "noiseTexture": "Noise/ink_noise.png",
+        "texture": "Particle/ink_blob.png"
+      },
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotate": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
     }
   ],
   "groups": {
@@ -3394,16 +3608,16 @@
   },
   "liquidInk": {
     "edgeColor": [
-      0.009999999776482582,
-      0.009999999776482582,
-      0.009999999776482582
+      0.019607843831181526,
+      0.019607843831181526,
+      0.019607843831181526
     ],
     "edgeWidth": 0.15000000596046448,
     "haloAlpha": 0.25,
     "inkColor": [
-      0.0117647061124444,
-      0.01568627543747425,
-      0.01568627543747425
+      0.03921568766236305,
+      0.03921568766236305,
+      0.03921568766236305
     ],
     "softness": 0.05000000074505806,
     "threshold": 0.3499999940395355
