@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "Application/Definitions/Character/Common/CombatData.h"
+#include "HitFeedbackConfig.h"
 #include "Application/Core/EventBus/Events/CombatEvents.h"
 
 // 被弾の裁定・適用・演出の間で受け渡すデータと、副作用のない裁定関数。
@@ -30,7 +31,7 @@ struct ApplyResult
 	bool postureBroken = false;
 };
 
-// 裁定結果の通知データ。演出はこれだけを入力にする(将来のイベント化に備え全て値)。
+// 裁定結果の通知データ。Events::HitOccurredで演出システムへ渡す(全て値)。
 struct HitResolved
 {
 	HitType type = HitType::Hit;
@@ -43,10 +44,26 @@ struct HitResolved
 	Math::Vector3 hitNormal;  // 衝突法線(未加工)
 	Math::Vector3 incomingDir; // 入射方向(正規化済み)
 
+	// 演出用の幾何。取れない場合のフォールバックは裁定側で済ませる
+	Math::Vector3 bodyNormal;  // 胴体被弾の法線(攻撃側向き)
+	Math::Vector3 clashPos;    // 自武器上の衝突点(取れなければhitPos)
+	Math::Vector3 clashNormal; // 武器同士の法線(取れなければbodyNormal)
+
 	AttackVisualData visual;
 	Handle<GameObject> attacker;
 	Handle<GameObject> weaponObject;
 };
+
+namespace Events
+{
+	// 被弾が確定した通知。CombatFeedbackSystemが購読して演出を生成する。
+	struct HitOccurred : public Event
+	{
+		HitResolved resolved;
+		HitFeedbackConfig feedback;	// 受け側の演出設定
+		Handle<GameObject> victim;
+	};
+}
 
 // パリィ/ブロック/通常被弾の裁定。
 inline HitOutcome ResolveHit(const HitJudgeState& state, const AttackDamageData& data)

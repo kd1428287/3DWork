@@ -1335,6 +1335,12 @@
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\Mutant\MutantBehavior.h">
       <Filter>Src\Application\Components\GamePlay\Character\Enemy\Mutant</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\Systems\GamePlay\CombatFeedbackSystem.h">
+      <Filter>Src\Application\Systems\GamePlay</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\HitFeedbackConfig.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Common</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -1819,6 +1825,9 @@
     </ClCompile>
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\Mutant\MutantBehavior.cpp">
       <Filter>Src\Application\Components\GamePlay\Character\Enemy\Mutant</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Systems\GamePlay\CombatFeedbackSystem.cpp">
+      <Filter>Src\Application\Systems\GamePlay</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

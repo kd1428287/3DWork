@@ -293,6 +293,7 @@
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\CharacterEvents.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\FootstepEventComponent.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\HealthComponent.h" />
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\HitFeedbackConfig.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\HitReactionComponent.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\HitResolution.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\ISyncroAnimation.h" />
@@ -539,6 +540,7 @@
     <ClInclude Include="Src\Application\Systems\Collision\CollisionSystem.h" />
     <ClInclude Include="Src\Application\Systems\Collision\RaycastSystem.h" />
     <ClInclude Include="Src\Application\Systems\GamePlay\CameraSystem.h" />
+    <ClInclude Include="Src\Application\Systems\GamePlay\CombatFeedbackSystem.h" />
     <ClInclude Include="Src\Application\Systems\GamePlay\ComboSystem.h" />
     <ClInclude Include="Src\Application\Systems\GamePlay\GameInputSystem.h" />
     <ClInclude Include="Src\Application\Systems\GamePlay\ResultController.h" />
@@ -714,6 +716,7 @@
     <ClCompile Include="Src\Application\Scene\ResultScene\ResultScene.cpp" />
     <ClCompile Include="Src\Application\Scene\TitleScene\TitleScene.cpp" />
     <ClCompile Include="Src\Application\Scene\TutorialScene\TutorialScene.cpp" />
+    <ClCompile Include="Src\Application\Systems\GamePlay\CombatFeedbackSystem.cpp" />
     <ClCompile Include="Src\Application\Systems\GamePlay\ResultView.cpp" />
     <ClCompile Include="Src\Application\Systems\GamePlay\RethalSynchronizationSystem.cpp" />
     <ClCompile Include="Src\Application\Systems\GamePlay\RethalSyncronizationSystem.cpp" />

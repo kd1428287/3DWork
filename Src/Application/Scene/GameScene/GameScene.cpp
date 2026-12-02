@@ -6,6 +6,7 @@
 #include "Application/Systems/InputSystem.h"
 #include "Application/Systems/GamePlay/TimeScaleSystem.h"
 #include "Application/Systems/GamePlay/CameraSystem.h"
+#include "Application/Systems/GamePlay/CombatFeedbackSystem.h"
 #include "Application/Systems/Collision/ColliderRegistry.h"
 #include "Application/Systems/Collision/CollisionSystem.h"
 #include "Application/Effect/Particle/EffectDispatcher.h"
@@ -288,6 +289,10 @@ void GameScene::BuildSystems()
 	windShellDispatcher_->RegisterPreset("EnemyAura", WindShellPreset::EnemyAura());
 	windShellDispatcher_->RegisterPreset("Charge", WindShellPreset::Charge());
 	windShellDispatcher_->RegisterPreset("ArmInk", WindShellPreset::ArmInk());
+
+	// 被弾などの演出を生成する。最初の被弾より前に購読させる
+	combatFeedbackSystem_ = std::make_unique<CombatFeedbackSystem>();
+	combatFeedbackSystem_->Init(*localBus_);
 
 
 	timeScaleSystem_ = std::make_unique<TimeScaleSystem>(*localBus_, *objManager_);

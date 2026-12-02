@@ -5,6 +5,7 @@
 #include "WeaponComponent.h"
 #include "ShapeSurfaceQuery.h"
 #include "HitResolution.h"
+#include "HitFeedbackConfig.h"
 #include "Application/Definitions/Character/Common/CombatData.h"
 #include "Application/Core/EventBus/Events/CombatEvents.h"
 
@@ -12,35 +13,8 @@
 
 class IHitReactionQuery;
 
-// パリィ時だけ、攻撃側データのカメラシェイク/ヒットストップ/歪みを上書きする共通演出。
-struct ParryFeedbackConfig
-{
-	bool  enableCameraShake = true;
-	float cameraShakeIntensity = 0.6f;
-	bool  enableHitStop = true;
-	float hitStopDurationSeconds = 0.08f;
-	bool  enableDistortion = true;
-};
-
-// カメラシェイクの性格。CameraShakeSettingイベントへそのまま渡す。
-struct CameraShakeProfile
-{
-	float perSecond = 1.5f;
-	float frequency = 12.0f;
-	Math::Vector3 posAmplitude = { 0.05f, 0.05f, 0.0f };
-	Math::Vector3 rotAmplitude = { 0.1f, 0.1f, 0.15f };
-};
-
-struct HitFeedbackConfig
-{
-	ParryFeedbackConfig parry;
-	CameraShakeProfile hitShake;
-	CameraShakeProfile parryShake{ 6.0f, 25.0f, { 0.04f, 0.04f, 0.0f }, { 0.06f, 0.06f, 0.08f } };
-};
-
-// 被弾の裁定・ダメージ適用・演出を行う。
-// 内部は「裁定+適用」と「演出」に分かれ、HitResolvedだけで繋がる。
-// 演出側は将来HitFeedbackComponentへ切り出す前提で、裁定側のメンバ(Health/Posture/Query)に触れない。
+// 被弾の裁定とダメージ適用を行い、結果をEvents::HitOccurredで通知する。
+// 演出はCombatFeedbackSystemが購読して生成するため、ここでは出さない。
 class HitReactionComponent : public ComponentBase
 {
 public:
@@ -95,20 +69,12 @@ private:
 	ScopedSubscriber subscriber_;
 	ScopedSubscriber deflectedSubscriber_;
 
-	// ===== 演出(HitResolvedだけを入力にする) =====
+	// ===== 演出用の幾何(演出システムへ渡す事実だけを詰める) =====
 
-	// SE/カメラシェイク/ヒットストップ/エフェクト/歪みの入口
-	void PlayFeedback(const HitResolved& r);
-
-	const ReactionEventConfig& SelectReaction(const HitResolved& r) const;
-
-	// 反射エフェクト: 自武器上の最近点から、法線+反射の合成方向へ出す
-	void SpawnReflectEffect(const ReactionEventConfig& config, const HitResolved& r);
-	// 通常エフェクト: 衝突点から、攻撃側へ向けた法線方向へ出す
-	void SpawnNormalEffect(const ReactionEventConfig& config, const HitResolved& r);
+	// bodyNormal/clashPos/clashNormalを埋める。取れない場合のフォールバックもここで済ませる。
+	void FillFeedbackGeometry(HitResolved& r) const;
 
 	static Math::Vector3 ComputeBodyHitNormal(const HitResolved& r);
-	static Math::Vector3 BlendReflectDirection(const Math::Vector3& normal, const Math::Vector3& incoming, float normalBlendRatio);
 
 	// 自武器と攻撃側武器の最近点対。取れなければnullopt。
 	std::optional<ShapeSurfaceQuery::ClosestPair> FindWeaponClashPoints(const HitResolved& r) const;

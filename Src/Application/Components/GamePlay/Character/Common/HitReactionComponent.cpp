@@ -1,8 +1,6 @@
 ﻿#include "HitReactionComponent.h"
 #include "../Common/CharacterEvents.h"
 #include <algorithm>
-#include <random>
-#include "Application/Core/EventBus/Events/AudioEvents.h"
 #include "Application/Core/EventBus/Events/CombatEvents.h"
 #include "../../../Tags/IHitReactionQuery.h"
 
@@ -11,16 +9,6 @@ namespace
 {
 	// 武器の判定形状名(WeaponComponent::SetHitBoxEnabledと同じ)。
 	constexpr const char* kWeaponShapeName = "HitBox";
-
-
-	// SEのピッチ揺らぎ。-range〜+rangeの一様乱数を返す(range<=0なら0)。
-	float RandomPitchOffset(float range)
-	{
-		if (range <= 0.0f) return 0.0f;
-
-		static thread_local std::mt19937 s_rng{ std::random_device{}() };
-		return std::uniform_real_distribution<float>(-range, range)(s_rng);
-	}
 }
 
 void HitReactionComponent::Awake()
@@ -48,7 +36,12 @@ void HitReactionComponent::OnHit(const Events::AttackHit& ctx)
 
 	const HitResolved resolved = BuildResolved(outcome, result, ctx);
 	NotifyAttacker(outcome, resolved);
-	PlayFeedback(resolved);
+	// 演出は購読側(CombatFeedbackSystem)が生成する
+	Events::HitOccurred occurred;
+	occurred.resolved = resolved;
+	occurred.feedback = feedbackConfig_;
+	occurred.victim = Handle<GameObject>(GetOwner());
+	GetOwner()->GetSceneEventBus().Publish(occurred);
 	Dispatch(outcome, result);
 
 	// パリィ以外は被弾として自分のバスへ通知する
@@ -170,6 +163,7 @@ HitResolved HitReactionComponent::BuildResolved(
 	r.visual = ctx.visualData;
 	r.attacker = ctx.attacker;
 	r.weaponObject = ctx.weaponObject;
+	FillFeedbackGeometry(r);
 	return r;
 }
 
@@ -204,91 +198,32 @@ Math::Vector3 HitReactionComponent::ComputeDirectionFromAttacker(GameObject* att
 }
 
 // ============================================================
-// 演出(HitResolvedだけを入力にする)
+// 演出用の幾何(演出システムへ渡す事実だけを詰める)
 // ============================================================
 
-void HitReactionComponent::PlayFeedback(const HitResolved& r)
+void HitReactionComponent::FillFeedbackGeometry(HitResolved& r) const
 {
-	// パリィ時のみ共通値で上書きするため、値でコピーして持つ
-	ReactionEventConfig config = SelectReaction(r);
-	if (r.type == HitType::Parry) {
-		config.enableCameraShake = feedbackConfig_.parry.enableCameraShake;
-		config.cameraShakeIntensity = feedbackConfig_.parry.cameraShakeIntensity;
-		config.enableHitStop = feedbackConfig_.parry.enableHitStop;
-		config.hitStopDurationSeconds = feedbackConfig_.parry.hitStopDurationSeconds;
-		config.enableDistortion = feedbackConfig_.parry.enableDistortion;
-	}
-	EventBus& bus = *GetOwner()->GetContext()->eventBus;
-
-	// 被弾/ブロック/パリィのSE(設定は攻撃側データ、鳴らすのは受ける側)
-	if (!config.SEName.empty()) {
-		Events::PublishSoundPlayEvent(*GlobalEventBus::Instance(), config.SEName,
-			false, 1.0f, RandomPitchOffset(config.sePitchRandom));
-	}
-
-	if (config.enableCameraShake) {
-		// 設定はカメラ側に残るため、シェイクの度に種別ごとの設定を送り直す
-		const CameraShakeProfile& shake = (r.type == HitType::Parry) ? feedbackConfig_.parryShake : feedbackConfig_.hitShake;
-		Events::PublishCameraShakeSettings(bus, shake.perSecond, shake.frequency, shake.posAmplitude, shake.rotAmplitude);
-		Events::PublishCameraShake(bus, config.cameraShakeIntensity);
-	}
-	if (config.enableHitStop) {
-		Events::PublishHitStop(bus, r.visual.hitStopDelaySeconds, config.hitStopDurationSeconds);
-	}
-	if (config.enableEffect) {
-		// 反射を使う設定なら反射エフェクト、そうでなければ通常エフェクト。
-		if (config.useReflectDirection) SpawnReflectEffect(config, r);
-		else                            SpawnNormalEffect(config, r);
-	}
-	if (config.enableDistortion)
-	{
-		KdShaderManager::Instance().m_postProcessShader.AddShockwaveWorld(r.hitPos, 0.45f, 0.7f, 0.03f);
-	}
-}
-
-const ReactionEventConfig& HitReactionComponent::SelectReaction(const HitResolved& r) const
-{
-	switch (r.type) {
-	case HitType::Parry: return r.visual.parry;
-	case HitType::Block: return r.visual.block;
-	default:             return r.visual.hit;
-	}
-}
-
-void HitReactionComponent::SpawnReflectEffect(const ReactionEventConfig& config, const HitResolved& r)
-{
-	if (config.effectName.empty()) return;
+	r.bodyNormal = ComputeBodyHitNormal(r);
 
 	// 既定は衝突点と胴体法線。武器情報が取れたら上書きする。
-	Math::Vector3 pos = r.hitPos;
-	Math::Vector3 normal = ComputeBodyHitNormal(r);
+	r.clashPos = r.hitPos;
+	r.clashNormal = r.bodyNormal;
 
 	if (const auto clash = FindWeaponClashPoints(r)) {
-		pos = clash->onA;
+		r.clashPos = clash->onA;
 
 		// 武器同士が離れていれば、自武器→攻撃側の向きを法線にする。
 		Math::Vector3 toAttacker = clash->onB - clash->onA;
 		if (toAttacker.LengthSquared() > 1e-6f) {
 			toAttacker.Normalize();
-			normal = toAttacker;
+			r.clashNormal = toAttacker;
 		}
 	}
 	else if (WeaponComponent* myWeapon = weapon_.Resolve()) {
 		if (TransformComponent* weaponTf = myWeapon->GetTransform()) {
-			pos = weaponTf->GetPosition();
+			r.clashPos = weaponTf->GetPosition();
 		}
 	}
-
-	const Math::Vector3 dir = BlendReflectDirection(normal, r.incomingDir, config.normalBlendRatio);
-	Events::PublishGenericEffect(GetOwner()->GetSceneEventBus(), config.effectName, pos, dir);
-}
-
-void HitReactionComponent::SpawnNormalEffect(const ReactionEventConfig& config, const HitResolved& r)
-{
-	if (config.effectName.empty()) return;
-
-	const Math::Vector3 normal = ComputeBodyHitNormal(r);
-	Events::PublishGenericEffect(GetOwner()->GetSceneEventBus(), config.effectName, r.hitPos, normal);
 }
 
 Math::Vector3 HitReactionComponent::ComputeBodyHitNormal(const HitResolved& r)
@@ -304,19 +239,6 @@ Math::Vector3 HitReactionComponent::ComputeBodyHitNormal(const HitResolved& r)
 		normal = -normal;
 	}
 	return normal;
-}
-
-Math::Vector3 HitReactionComponent::BlendReflectDirection(
-	const Math::Vector3& normal, const Math::Vector3& incoming, float normalBlendRatio)
-{
-	// 反射ベクトル r = d - 2(d·n)n を法線と合成する。
-	const Math::Vector3 reflect = incoming - normal * (2.0f * incoming.Dot(normal));
-	const float t = std::clamp(normalBlendRatio, 0.0f, 1.0f);
-
-	Math::Vector3 dir = normal * t + reflect * (1.0f - t);
-	if (dir.LengthSquared() < 1e-6f) return normal;
-	dir.Normalize();
-	return dir;
 }
 
 std::optional<ShapeSurfaceQuery::ClosestPair> HitReactionComponent::FindWeaponClashPoints(
