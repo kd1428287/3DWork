@@ -6,6 +6,7 @@
 
 #include "../EditorHost.h"
 #include "../Common/EditorUtil.h"
+#include "../Common/ComponentInspector.h"
 
 #include "imgui_internal.h"
 
@@ -905,9 +906,18 @@ void ActionEditor::DrawInspector()
 		checkbox("isReboundable", dd.isReboundable);
 	}
 
-	if (ImGui::CollapsingHeader("Parry Recoil"))
+	if (ImGui::CollapsingHeader("Hit Feedback"))
 	{
-		ReactionEventConfig& pr = d.visualData.parry;
+		// 当たった時の演出(SE/エフェクト/ヒットストップ等)。ブロック/パリィの演出は被弾側のFeedbackコンポーネントで設定する
+		if (ComponentInspector::DrawFeedbackActions(d.visualData.hitFeedback, false, [this]() { PushUndo(); }))
+		{
+			MarkEdited();
+		}
+	}
+
+	if (ImGui::CollapsingHeader("On Deflected"))
+	{
+		DeflectReaction& pr = d.visualData.deflected;
 
 		// 空なら跳ね返さない。候補はPrefabのBoneOffsetに定義された鎖
 		if (ImGui::BeginCombo("recoilChain", pr.recoilChain.empty() ? "(none)" : pr.recoilChain.c_str()))

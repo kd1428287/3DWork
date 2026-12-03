@@ -5,7 +5,7 @@
 #include "Application/Factories/ComponentRegistry.h"
 #include "Application/Systems/SelectableManager.h"
 #include "Application/Definitions/Physics/ColliderCategoryNames.h"
-#include "Application/Components/Character/Common/FeedbackActionRegistry.h"	// パスは配置に合わせて調整する
+#include "Application/Components/GamePlay/Character/Common/FeedbackActionRegistry.h"	// パスは配置に合わせて調整する
 #include "nlohmann/json.hpp"
 
 #include <algorithm>

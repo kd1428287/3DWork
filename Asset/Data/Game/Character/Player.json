@@ -509,18 +509,9 @@
     },
     {
       "params": {
-        "hitStopDelaySeconds": 0.0,
-        "largeStaggerDuration": 0.6,
-        "parry": {
-          "enableCameraShake": true,
-          "cameraShakeIntensity": 0.6,
-          "enableHitStop": true,
-          "hitStopDurationSeconds": 0.08,
-          "enableDistortion": true
-        },
         "hitShake": {
-          "perSecond": 1.5,
           "frequency": 12.0,
+          "perSecond": 1.5,
           "posAmplitude": [
             0.05,
             0.05,
@@ -532,9 +523,18 @@
             0.15
           ]
         },
+        "hitStopDelaySeconds": 0.0,
+        "largeStaggerDuration": 0.6,
+        "parry": {
+          "cameraShakeIntensity": 0.6,
+          "enableCameraShake": true,
+          "enableDistortion": true,
+          "enableHitStop": true,
+          "hitStopDurationSeconds": 0.08
+        },
         "parryShake": {
-          "perSecond": 6.0,
           "frequency": 25.0,
+          "perSecond": 6.0,
           "posAmplitude": [
             0.04,
             0.04,
@@ -576,7 +576,7 @@
           "animationNameLeft": "Slide_L_Root",
           "animationNameRight": "Slide_R_Root",
           "evadeDistance": 3.0,
-          "justWindowEnd": 0.20,
+          "justWindowEnd": 0.2,
           "justWindowStart": 0.05,
           "recoveryDuration": 0.25,
           "useRootMotion": true
@@ -710,6 +710,77 @@
         "preset": "Bright"
       },
       "type": "InkStyle"
+    },
+    {
+      "params": {
+        "actions": [
+          {
+            "name": "Asset/Sounds/Game/Block.wav",
+            "pitchRandom": 0.0,
+            "trigger": "Block",
+            "type": "SE"
+          },
+          {
+            "intensity": 0.8,
+            "trigger": "Block",
+            "type": "CameraShake"
+          },
+          {
+            "delay": 0.0,
+            "duration": 0.1,
+            "trigger": "Block",
+            "type": "HitStop"
+          },
+          {
+            "name": "BlockEffect",
+            "normalBlend": 0.5,
+            "reflect": true,
+            "trigger": "Block",
+            "type": "Effect"
+          },
+          {
+            "name": "Asset/Sounds/Game/Parry.wav",
+            "pitchRandom": 0.1,
+            "trigger": "Parry",
+            "type": "SE"
+          },
+          {
+            "frequency": 25.0,
+            "intensity": 0.6,
+            "perSecond": 6.0,
+            "posAmplitude": [
+              0.04,
+              0.04,
+              0.0
+            ],
+            "rotAmplitude": [
+              0.06,
+              0.06,
+              0.08
+            ],
+            "trigger": "Parry",
+            "type": "CameraShake"
+          },
+          {
+            "delay": 0.0,
+            "duration": 0.08,
+            "trigger": "Parry",
+            "type": "HitStop"
+          },
+          {
+            "name": "ParryEffect",
+            "normalBlend": 0.5,
+            "reflect": true,
+            "trigger": "Parry",
+            "type": "Effect"
+          },
+          {
+            "trigger": "Parry",
+            "type": "Distortion"
+          }
+        ]
+      },
+      "type": "Feedback"
     }
   ],
   "name": "player",

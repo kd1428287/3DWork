@@ -30,12 +30,9 @@ COMPONENT_PARAMS_DEFINE_TYPE(AttackChargeData,
 COMPONENT_PARAMS_DEFINE_TYPE(AttackDamageData,
 	damage, postureDamage, guardDamageRatio, guardPostureDamageRatio, parryPostureDamage, isParryable, isReboundable)
 
-COMPONENT_PARAMS_DEFINE_TYPE(ReactionEventConfig,
-	enableCameraShake, enableHitStop, enableEffect, enableDistortion, effectName, SEName,
-	sePitchRandom, useReflectDirection, normalBlendRatio, cameraShakeIntensity, hitStopDurationSeconds,
-	recoilChain, recoilStrength)
+COMPONENT_PARAMS_DEFINE_TYPE(DeflectReaction, recoilChain, recoilStrength)
 
-COMPONENT_PARAMS_DEFINE_TYPE(AttackVisualData, hit, block, parry, hitStopDelaySeconds, trailName, trailShape, windPreset)
+COMPONENT_PARAMS_DEFINE_TYPE(AttackVisualData, hitFeedback, deflected, trailName, trailShape, windPreset)
 
 COMPONENT_PARAMS_DEFINE_TYPE(AttackPhaseData, windup, active, recovery)
 

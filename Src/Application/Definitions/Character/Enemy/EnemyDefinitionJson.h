@@ -38,7 +38,7 @@ COMPONENT_PARAMS_DEFINE_TYPE(EnemyMovementAnimationData,
 COMPONENT_PARAMS_DEFINE_TYPE(FatalityPlacement, localOffset, relativeYaw)
 
 COMPONENT_PARAMS_DEFINE_TYPE(FatalityData,
-	playerClip, placement, maxDistance, halfAngle, alignDuration)
+	playerClip, placement, maxDistance, halfAngle, alignDuration, holdPoseOnDeath)
 
 // std::optional<FatalityData>の変換。キーが無い/nullなら致命できない敵として扱う。
 namespace nlohmann

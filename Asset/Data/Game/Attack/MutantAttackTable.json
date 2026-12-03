@@ -18,52 +18,32 @@
 					"isReboundable": false
 				},
 				"visualData": {
-					"hit": {
-						"enableCameraShake": true,
-						"enableHitStop": true,
-						"enableEffect": true,
-						"enableDistortion": false,
-						"effectName": "BloodSplatter",
-						"SEName": "Asset/Sounds/Game/Hit.wav",
-						"sePitchRandom": 0.0,
-						"useReflectDirection": false,
-						"normalBlendRatio": 0.5,
-						"cameraShakeIntensity": 1.0,
-						"hitStopDurationSeconds": 0.10000000149011612,
-						"recoilChain": "",
-						"recoilStrength": 1.0
-					},
-					"block": {
-						"enableCameraShake": true,
-						"enableHitStop": true,
-						"enableEffect": true,
-						"enableDistortion": false,
-						"effectName": "BlockEffect",
-						"SEName": "Asset/Sounds/Game/Block.wav",
-						"sePitchRandom": 0.0,
-						"useReflectDirection": true,
-						"normalBlendRatio": 0.5,
-						"cameraShakeIntensity": 0.800000011920929,
-						"hitStopDurationSeconds": 0.10000000149011612,
-						"recoilChain": "",
-						"recoilStrength": 1.0
-					},
-					"parry": {
-						"enableCameraShake": false,
-						"enableHitStop": true,
-						"enableEffect": true,
-						"enableDistortion": true,
-						"effectName": "ParryEffect",
-						"SEName": "Asset/Sounds/Game/Parry.wav",
-						"sePitchRandom": 0.10000000149011612,
-						"useReflectDirection": true,
-						"normalBlendRatio": 0.5,
-						"cameraShakeIntensity": 1.0,
-						"hitStopDurationSeconds": 0.05000000074505806,
+					"hitFeedback": [
+						{
+							"type": "SE",
+							"name": "Asset/Sounds/Game/Hit.wav",
+							"pitchRandom": 0.0
+						},
+						{
+							"type": "CameraShake",
+							"intensity": 1.0
+						},
+						{
+							"type": "HitStop",
+							"delay": 0.0,
+							"duration": 0.1
+						},
+						{
+							"type": "Effect",
+							"name": "BloodSplatter",
+							"reflect": false,
+							"normalBlend": 0.5
+						}
+					],
+					"deflected": {
 						"recoilChain": "LeftArm",
 						"recoilStrength": 1.0
 					},
-					"hitStopDelaySeconds": 0.0,
 					"trail": "",
 					"windPreset": "EnemyAura"
 				},

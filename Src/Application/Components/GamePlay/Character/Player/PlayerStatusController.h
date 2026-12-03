@@ -79,7 +79,7 @@ public:
 
 	bool IsInJustEvadeWindow() const { return stateMachine_.Current()->IsInJustEvadeWindow(&ctx_); }
 	bool IsInParryWindow() const override { return stateMachine_.Current()->IsInParryWindow(&ctx_); }
-	bool IsInvincible() const { return stateMachine_.Current()->IsInvincible(&ctx_); }
+	bool IsInvincible() const override { return stateMachine_.Current()->IsInvincible(&ctx_); }
 
 	// --- 戦闘軸: 実行可否(現在のStateへ委譲するだけ) ---
 	bool CanStartAttack() const { return stateMachine_.Current()->CanStartAttack(&ctx_); }

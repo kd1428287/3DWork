@@ -69,6 +69,10 @@ public:
 	bool CanBeFatalized() const override;
 	const FatalityData* GetFatalityData() const override;
 	float GetFatalityDuration() const override;
+	void NotifyFatalityInterrupted() override;
+
+	// 致命中か(死亡演出の切り替えなどBehaviorが参照する)
+	bool IsFatalizing() const { return state_ == CombatState::Fatalizing; }
 
 	// --- 崩れ(Broken) ---
 	// 体幹MAX(byHealth=false)かHP0(byHealth=true)で崩れ状態へ入る。Normal以外では何もしない。

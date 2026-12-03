@@ -1335,9 +1335,6 @@
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\Mutant\MutantBehavior.h">
       <Filter>Src\Application\Components\GamePlay\Character\Enemy\Mutant</Filter>
     </ClInclude>
-    <ClInclude Include="Src\Application\Systems\GamePlay\CombatFeedbackSystem.h">
-      <Filter>Src\Application\Systems\GamePlay</Filter>
-    </ClInclude>
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\HitFeedbackConfig.h">
       <Filter>Src\Application\Components\GamePlay\Character\Common</Filter>
     </ClInclude>
@@ -1349,6 +1346,15 @@
     </ClInclude>
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerStateFatality.h">
       <Filter>Src\Application\Components\GamePlay\Character\Player</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\FeedbackActionRegistry.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Common</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\CombatFeedbackComponent.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Common</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\FeedbackAction.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Common</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -1835,14 +1841,23 @@
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\Mutant\MutantBehavior.cpp">
       <Filter>Src\Application\Components\GamePlay\Character\Enemy\Mutant</Filter>
     </ClCompile>
-    <ClCompile Include="Src\Application\Systems\GamePlay\CombatFeedbackSystem.cpp">
-      <Filter>Src\Application\Systems\GamePlay</Filter>
-    </ClCompile>
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Player\PlayerFatalityComponent.cpp">
       <Filter>Src\Application\Components\GamePlay\Character\Player</Filter>
     </ClCompile>
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Player\PlayerStateFatality.cpp">
       <Filter>Src\Application\Components\GamePlay\Character\Player</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Components\GamePlay\Character\Common\FeedbackActionRegistry.cpp">
+      <Filter>Src\Application\Components\GamePlay\Character\Common</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Components\GamePlay\Character\Common\CombatFeedbackComponent.cpp">
+      <Filter>Src\Application\Components\GamePlay\Character\Common</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Components\GamePlay\Character\Common\FeedbackActions.cpp">
+      <Filter>Src\Application\Components\GamePlay\Character\Common</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Factories\Registrations\RegisterFeedback.cpp">
+      <Filter>Src\Application\Factories\Registrations</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

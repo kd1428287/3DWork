@@ -19,6 +19,7 @@ struct FatalityData
 	float maxDistance = 2.5f;	// 成立する最大距離(水平)
 	float halfAngle = static_cast<float>(M_PI) / 3.0f;	// 敵の前方からの許容角
 	float alignDuration = 0.2f;	// 位置合わせにかける秒数
+	bool holdPoseOnDeath = true;	// 致命で倒した時、被致命クリップの最終ポーズを保持する(falseなら通常の死亡演出)
 
 	// プレイヤーが敵の前方の範囲内にいるか。
 	bool IsInRange(const Math::Vector3& enemyPos, const Math::Quaternion& enemyRot,

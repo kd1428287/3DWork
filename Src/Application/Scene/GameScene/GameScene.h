@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "../BaseScene/BaseScene.h"
 #include "Application/Core/EventBus/Events/AudioEvents.h"
@@ -14,7 +14,6 @@ class CameraSystem;
 class ColliderRegistry;
 class CollisionSystem;
 class RaycastSystem;
-class CombatFeedbackSystem;
 
 class GameObject;
 class ResultController;
@@ -61,7 +60,6 @@ private:
 	std::unique_ptr<CameraSystem> cameraSystem_ = nullptr;
 	std::unique_ptr<ColliderRegistry> colliderRegistry_ = nullptr;
 	std::unique_ptr<CollisionSystem> collisionSystem_ = nullptr;
-	std::unique_ptr<CombatFeedbackSystem> combatFeedbackSystem_ = nullptr;
 
 	std::unique_ptr<ResultController> result_ = nullptr;
 	std::unique_ptr<ResultView> resultView_ = nullptr;

@@ -78,6 +78,8 @@ void EnemyAIController::Awake()
 	postureComponent_ = owner->GetComponent<PostureComponent>();
 	healthComponent_ = owner->GetComponent<HealthComponent>();
 	lifeComponent_ = owner->GetComponent<LifeComponent>();	// 任意
+	// Life消費をDownではなく致命完了(FatalityFinished)まで遅らせる
+	if (lifeComponent_ != nullptr) lifeComponent_->SetDeferToFatality(true);
 	weaponSet_ = owner->GetComponent<WeaponSetComponent>();
 	facingDirectionComponent_ = owner->GetComponent<FacingDirectionComponent>();	// 任意
 
@@ -232,6 +234,15 @@ float EnemyAIController::GetFatalityDuration() const
 {
 	const auto it = data_.oneShotAnimations.find("Fatalized");
 	return (it != data_.oneShotAnimations.end()) ? it->second.duration : 0.0f;
+}
+
+// 致命が中断された。崩れへ戻り、崩れの残り時間が尽きるまで再び致命できる。
+void EnemyAIController::NotifyFatalityInterrupted()
+{
+	if (isDead_ || state_ != CombatState::Fatalizing) return;
+
+	state_ = CombatState::Broken;
+	if (behavior_) behavior_->OnBroken(this, false);
 }
 
 // --- データ/Blackboard ----------------------------------------------------
@@ -659,6 +670,7 @@ void EnemyAIController::UpdateCombatState(float deltaTime)
 		// 保険: プレイヤー側がFatalityFinishedを送らなかった場合に自分で発行する
 		fatalityTimer_ -= deltaTime;
 		if (fatalityTimer_ <= 0.0f) {
+			fatalityTimer_ = FLT_MAX; // 1回だけ発行する
 			GetOwner()->GetLocalEventBus().Publish(Events::FatalityFinished());
 		}
 	}

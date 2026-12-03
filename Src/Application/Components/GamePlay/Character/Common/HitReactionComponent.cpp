@@ -1,4 +1,6 @@
 ﻿#include "HitReactionComponent.h"
+#include "CombatFeedbackComponent.h"
+#include <iostream>
 #include "../Common/CharacterEvents.h"
 #include <algorithm>
 #include "Application/Core/EventBus/Events/CombatEvents.h"
@@ -36,12 +38,15 @@ void HitReactionComponent::OnHit(const Events::AttackHit& ctx)
 
 	const HitResolved resolved = BuildResolved(outcome, result, ctx);
 	NotifyAttacker(outcome, resolved);
-	// 演出は購読側(CombatFeedbackSystem)が生成する
+	// 演出は同じ持ち主のCombatFeedbackComponentが生成する
+	if (!warnedNoFeedback_ && GetOwner()->GetComponent<CombatFeedbackComponent>() == nullptr) {
+		warnedNoFeedback_ = true;
+		std::cerr << "[HitReaction] Feedbackコンポーネントが無いため、被弾演出が出ません" << std::endl;
+	}
 	Events::HitOccurred occurred;
 	occurred.resolved = resolved;
-	occurred.feedback = feedbackConfig_;
 	occurred.victim = Handle<GameObject>(GetOwner());
-	GetOwner()->GetSceneEventBus().Publish(occurred);
+	GetOwner()->GetLocalEventBus().Publish(occurred);
 	Dispatch(outcome, result);
 
 	// パリィ以外は被弾として自分のバスへ通知する
@@ -50,12 +55,11 @@ void HitReactionComponent::OnHit(const Events::AttackHit& ctx)
 	}
 }
 
-void HitReactionComponent::OnDeflected(const Events::AttackDeflected& e)
+void HitReactionComponent::OnDeflected(const Events::AttackDeflected& /*e*/)
 {
 	if (query_ == nullptr) return;
 	if (healthComponent_ != nullptr && healthComponent_->IsDead()) return;
 
-	if (postureComponent_ != nullptr) postureComponent_->AddPostureDamage(e.parryPostureDamage);
 	// 体幹はパリィした側が加算済み。満タンなら崩しとして通知する
 	if (ResolvePostureBreak()) query_->EnterStagger(true);
 }
@@ -110,10 +114,13 @@ void HitReactionComponent::NotifyAttacker(const HitOutcome& outcome, const HitRe
 	GameObject* attacker = resolved.attacker.Resolve();
 	if (attacker == nullptr) return;
 
+	if (PostureComponent* attackerPosture = attacker->GetComponent<PostureComponent>()) {
+		attackerPosture->AddPostureDamage(outcome.attackerPostureDamage);
+	}
+
 	Events::AttackDeflected deflected;
 	deflected.incomingDir = resolved.incomingDir;
-	deflected.reaction = resolved.visual.parry;
-	deflected.parryPostureDamage = outcome.attackerPostureDamage;
+	deflected.reaction = resolved.visual.deflected;
 	attacker->GetLocalEventBus().Publish(deflected);
 }
 

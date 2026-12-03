@@ -29,52 +29,28 @@
           "isReboundable": true
         },
         "visualData": {
-          "hit": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "InkHitEffect",
-            "SEName": "Asset/Sounds/Game/SwordHit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": false,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
+          "hitFeedback": [
+            {
+              "type": "SE",
+              "name": "Asset/Sounds/Game/SwordHit.wav",
+              "pitchRandom": 0.0
+            },
+            {
+              "type": "HitStop",
+              "delay": 0.0,
+              "duration": 0.1
+            },
+            {
+              "type": "Effect",
+              "name": "InkHitEffect",
+              "reflect": false,
+              "normalBlend": 0.5
+            }
+          ],
+          "deflected": {
             "recoilChain": "",
             "recoilStrength": 1.0
           },
-          "block": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "InkHitEffect",
-            "SEName": "Asset/Sounds/Game/SwordHit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": false,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
-            "recoilChain": "",
-            "recoilStrength": 1.0
-          },
-          "parry": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "ParryEffect",
-            "SEName": "Asset/Sounds/Game/Hit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": true,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
-            "recoilChain": "",
-            "recoilStrength": 1.0
-          },
-          "hitStopDelaySeconds": 0.0,
           "trailName": "InkTrail_1",
           "trailShape": "",
           "windPreset": ""
@@ -172,52 +148,28 @@
           "isReboundable": true
         },
         "visualData": {
-          "hit": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "InkHitEffect",
-            "SEName": "Asset/Sounds/Game/SwordHit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": false,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
+          "hitFeedback": [
+            {
+              "type": "SE",
+              "name": "Asset/Sounds/Game/SwordHit.wav",
+              "pitchRandom": 0.0
+            },
+            {
+              "type": "HitStop",
+              "delay": 0.0,
+              "duration": 0.1
+            },
+            {
+              "type": "Effect",
+              "name": "InkHitEffect",
+              "reflect": false,
+              "normalBlend": 0.5
+            }
+          ],
+          "deflected": {
             "recoilChain": "",
             "recoilStrength": 1.0
           },
-          "block": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "InkHitEffect",
-            "SEName": "Asset/Sounds/Game/SwordHit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": false,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
-            "recoilChain": "",
-            "recoilStrength": 1.0
-          },
-          "parry": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "ParryEffect",
-            "SEName": "Asset/Sounds/Game/Hit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": true,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
-            "recoilChain": "",
-            "recoilStrength": 1.0
-          },
-          "hitStopDelaySeconds": 0.0,
           "trailName": "InkTrail_1",
           "trailShape": "",
           "windPreset": ""
@@ -315,52 +267,28 @@
           "isReboundable": true
         },
         "visualData": {
-          "hit": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "InkHitEffect",
-            "SEName": "Asset/Sounds/Game/SwordHit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": false,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
+          "hitFeedback": [
+            {
+              "type": "SE",
+              "name": "Asset/Sounds/Game/SwordHit.wav",
+              "pitchRandom": 0.0
+            },
+            {
+              "type": "HitStop",
+              "delay": 0.0,
+              "duration": 0.1
+            },
+            {
+              "type": "Effect",
+              "name": "InkHitEffect",
+              "reflect": false,
+              "normalBlend": 0.5
+            }
+          ],
+          "deflected": {
             "recoilChain": "",
             "recoilStrength": 1.0
           },
-          "block": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "InkHitEffect",
-            "SEName": "Asset/Sounds/Game/SwordHit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": false,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
-            "recoilChain": "",
-            "recoilStrength": 1.0
-          },
-          "parry": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "ParryEffect",
-            "SEName": "Asset/Sounds/Game/Hit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": true,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
-            "recoilChain": "",
-            "recoilStrength": 1.0
-          },
-          "hitStopDelaySeconds": 0.0,
           "trailName": "InkTrail_1",
           "trailShape": "",
           "windPreset": ""
@@ -458,52 +386,28 @@
           "isReboundable": true
         },
         "visualData": {
-          "hit": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "InkHitEffect",
-            "SEName": "Asset/Sounds/Game/SwordHit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": false,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
+          "hitFeedback": [
+            {
+              "type": "SE",
+              "name": "Asset/Sounds/Game/SwordHit.wav",
+              "pitchRandom": 0.0
+            },
+            {
+              "type": "HitStop",
+              "delay": 0.0,
+              "duration": 0.1
+            },
+            {
+              "type": "Effect",
+              "name": "InkHitEffect",
+              "reflect": false,
+              "normalBlend": 0.5
+            }
+          ],
+          "deflected": {
             "recoilChain": "",
             "recoilStrength": 1.0
           },
-          "block": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "InkHitEffect",
-            "SEName": "Asset/Sounds/Game/SwordHit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": false,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
-            "recoilChain": "",
-            "recoilStrength": 1.0
-          },
-          "parry": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "ParryEffect",
-            "SEName": "Asset/Sounds/Game/Hit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": true,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
-            "recoilChain": "",
-            "recoilStrength": 1.0
-          },
-          "hitStopDelaySeconds": 0.0,
           "trailName": "InkTrail_1",
           "trailShape": "",
           "windPreset": ""
@@ -601,52 +505,28 @@
           "isReboundable": true
         },
         "visualData": {
-          "hit": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "InkHitEffect",
-            "SEName": "Asset/Sounds/Game/SwordHit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": false,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
+          "hitFeedback": [
+            {
+              "type": "SE",
+              "name": "Asset/Sounds/Game/SwordHit.wav",
+              "pitchRandom": 0.0
+            },
+            {
+              "type": "HitStop",
+              "delay": 0.0,
+              "duration": 0.1
+            },
+            {
+              "type": "Effect",
+              "name": "InkHitEffect",
+              "reflect": false,
+              "normalBlend": 0.5
+            }
+          ],
+          "deflected": {
             "recoilChain": "",
             "recoilStrength": 1.0
           },
-          "block": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "InkHitEffect",
-            "SEName": "Asset/Sounds/Game/SwordHit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": false,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
-            "recoilChain": "",
-            "recoilStrength": 1.0
-          },
-          "parry": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "ParryEffect",
-            "SEName": "Asset/Sounds/Game/Hit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": true,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
-            "recoilChain": "",
-            "recoilStrength": 1.0
-          },
-          "hitStopDelaySeconds": 0.0,
           "trailName": "InkTrail_1",
           "trailShape": "",
           "windPreset": ""
@@ -751,52 +631,28 @@
           "isReboundable": true
         },
         "visualData": {
-          "hit": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "InkHitEffect",
-            "SEName": "Asset/Sounds/Game/SwordHit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": false,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
+          "hitFeedback": [
+            {
+              "type": "SE",
+              "name": "Asset/Sounds/Game/SwordHit.wav",
+              "pitchRandom": 0.0
+            },
+            {
+              "type": "HitStop",
+              "delay": 0.0,
+              "duration": 0.1
+            },
+            {
+              "type": "Effect",
+              "name": "InkHitEffect",
+              "reflect": false,
+              "normalBlend": 0.5
+            }
+          ],
+          "deflected": {
             "recoilChain": "",
             "recoilStrength": 1.0
           },
-          "block": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "InkHitEffect",
-            "SEName": "Asset/Sounds/Game/SwordHit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": false,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
-            "recoilChain": "",
-            "recoilStrength": 1.0
-          },
-          "parry": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "ParryEffect",
-            "SEName": "Asset/Sounds/Game/Hit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": true,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
-            "recoilChain": "",
-            "recoilStrength": 1.0
-          },
-          "hitStopDelaySeconds": 0.0,
           "trailName": "InkTrail_2",
           "trailShape": "Wide",
           "windPreset": ""
@@ -895,52 +751,28 @@
           "isReboundable": true
         },
         "visualData": {
-          "hit": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "InkHitEffect",
-            "SEName": "Asset/Sounds/Game/SwordHit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": false,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
+          "hitFeedback": [
+            {
+              "type": "SE",
+              "name": "Asset/Sounds/Game/SwordHit.wav",
+              "pitchRandom": 0.0
+            },
+            {
+              "type": "HitStop",
+              "delay": 0.0,
+              "duration": 0.1
+            },
+            {
+              "type": "Effect",
+              "name": "InkHitEffect",
+              "reflect": false,
+              "normalBlend": 0.5
+            }
+          ],
+          "deflected": {
             "recoilChain": "",
             "recoilStrength": 1.0
           },
-          "block": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "InkHitEffect",
-            "SEName": "Asset/Sounds/Game/SwordHit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": false,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
-            "recoilChain": "",
-            "recoilStrength": 1.0
-          },
-          "parry": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "ParryEffect",
-            "SEName": "Asset/Sounds/Game/Hit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": true,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
-            "recoilChain": "",
-            "recoilStrength": 1.0
-          },
-          "hitStopDelaySeconds": 0.0,
           "trailName": "InkTrail_2",
           "trailShape": "Wide",
           "windPreset": ""
@@ -1032,52 +864,28 @@
           "isReboundable": true
         },
         "visualData": {
-          "hit": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "InkHitEffect",
-            "SEName": "Asset/Sounds/Game/SwordHit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": false,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
+          "hitFeedback": [
+            {
+              "type": "SE",
+              "name": "Asset/Sounds/Game/SwordHit.wav",
+              "pitchRandom": 0.0
+            },
+            {
+              "type": "HitStop",
+              "delay": 0.0,
+              "duration": 0.1
+            },
+            {
+              "type": "Effect",
+              "name": "InkHitEffect",
+              "reflect": false,
+              "normalBlend": 0.5
+            }
+          ],
+          "deflected": {
             "recoilChain": "",
             "recoilStrength": 1.0
           },
-          "block": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "InkHitEffect",
-            "SEName": "Asset/Sounds/Game/SwordHit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": false,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
-            "recoilChain": "",
-            "recoilStrength": 1.0
-          },
-          "parry": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "ParryEffect",
-            "SEName": "Asset/Sounds/Game/Hit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": true,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
-            "recoilChain": "",
-            "recoilStrength": 1.0
-          },
-          "hitStopDelaySeconds": 0.0,
           "trailName": "InkTrail_2",
           "trailShape": "Wide",
           "windPreset": ""
@@ -1169,52 +977,28 @@
           "isReboundable": true
         },
         "visualData": {
-          "hit": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "InkHitEffect",
-            "SEName": "Asset/Sounds/Game/SwordHit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": false,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
+          "hitFeedback": [
+            {
+              "type": "SE",
+              "name": "Asset/Sounds/Game/SwordHit.wav",
+              "pitchRandom": 0.0
+            },
+            {
+              "type": "HitStop",
+              "delay": 0.0,
+              "duration": 0.1
+            },
+            {
+              "type": "Effect",
+              "name": "InkHitEffect",
+              "reflect": false,
+              "normalBlend": 0.5
+            }
+          ],
+          "deflected": {
             "recoilChain": "",
             "recoilStrength": 1.0
           },
-          "block": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "InkHitEffect",
-            "SEName": "Asset/Sounds/Game/SwordHit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": false,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
-            "recoilChain": "",
-            "recoilStrength": 1.0
-          },
-          "parry": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "ParryEffect",
-            "SEName": "Asset/Sounds/Game/Hit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": true,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
-            "recoilChain": "",
-            "recoilStrength": 1.0
-          },
-          "hitStopDelaySeconds": 0.0,
           "trailName": "InkTrail_2",
           "trailShape": "Wide",
           "windPreset": ""
@@ -1306,52 +1090,28 @@
           "isReboundable": true
         },
         "visualData": {
-          "hit": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "InkHitEffect",
-            "SEName": "Asset/Sounds/Game/SwordHit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": false,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
+          "hitFeedback": [
+            {
+              "type": "SE",
+              "name": "Asset/Sounds/Game/SwordHit.wav",
+              "pitchRandom": 0.0
+            },
+            {
+              "type": "HitStop",
+              "delay": 0.0,
+              "duration": 0.1
+            },
+            {
+              "type": "Effect",
+              "name": "InkHitEffect",
+              "reflect": false,
+              "normalBlend": 0.5
+            }
+          ],
+          "deflected": {
             "recoilChain": "",
             "recoilStrength": 1.0
           },
-          "block": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "InkHitEffect",
-            "SEName": "Asset/Sounds/Game/SwordHit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": false,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
-            "recoilChain": "",
-            "recoilStrength": 1.0
-          },
-          "parry": {
-            "enableCameraShake": false,
-            "enableHitStop": true,
-            "enableEffect": true,
-            "enableDistortion": false,
-            "effectName": "ParryEffect",
-            "SEName": "Asset/Sounds/Game/Hit.wav",
-            "sePitchRandom": 0.0,
-            "useReflectDirection": true,
-            "normalBlendRatio": 0.5,
-            "cameraShakeIntensity": 1.0,
-            "hitStopDurationSeconds": 0.10000000149011612,
-            "recoilChain": "",
-            "recoilStrength": 1.0
-          },
-          "hitStopDelaySeconds": 0.0,
           "trailName": "InkTrail_2",
           "trailShape": "Wide",
           "windPreset": ""

@@ -47,7 +47,7 @@ namespace Events
 	{
 		float parryPostureDamage = 0.0f;
 		Math::Vector3 incomingDir;		// 攻撃の進入方向(ワールド、正規化済み)
-		ReactionEventConfig reaction;	// パリィされた攻撃のparry演出データ
+		DeflectReaction reaction;		// パリィされた攻撃の跳ね返し設定
 	};
 
 	struct ParrySucceeded : public Event {};

@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include <string>
+#include "nlohmann/json.hpp"
 #include "CharacterDefinitionCommon.h"
 
 struct AttackChargeData
@@ -22,45 +23,34 @@ struct AttackDamageData
 	bool  isReboundable = true;			  // パリィ時怯むかどうか
 };
 
-// 状態(ヒット/ブロック/パリィ)ごとの演出設定。攻撃側が持つ。
-struct ReactionEventConfig
+// 攻撃がパリィされて弾かれた時の、攻撃側自身の反応。弾かれた時の中断などのフラグは、ここへ足す。
+struct DeflectReaction
 {
-	bool enableCameraShake = false;
-	bool enableHitStop = false;
-	bool enableEffect = true;
-	bool enableDistortion = false;
-
-	std::string effectName = "";
-	std::string SEName = "";
-
-	// SEのピッチ揺らぎの幅(±)。再生ごとに-幅〜+幅の範囲でランダムにずらす。
-	// ピッチは-1.0〜1.0(±1.0がちょうど1オクターブ)で、0なら揺らさない。
-	float sePitchRandom = 0.0f;
-
-	// true: 衝突法線と反射ベクトルを合成した方向で出す。
-	// false: 衝突法線方向で出す。
-	bool useReflectDirection = false;
-
-	// 反射エフェクトの合成比率。1.0で法線のみ、0.0で反射のみ。
-	float normalBlendRatio = 0.5f;
-
-	float cameraShakeIntensity = 0.0f;
-	float hitStopDurationSeconds = 0.0f;
-
 	// 攻撃側のBoneOffsetComponentの鎖名。空なら跳ね返さない。強さはimpulseへの倍率。
 	std::string recoilChain = "";
 	float recoilStrength = 1.0f;
 };
 
-// 攻撃側が決める演出データ(SE/エフェクト/ヒットストップ等)。
+// ヒット演出の既定値。標準の斬撃に近いヒットストップのみ。
+inline nlohmann::json MakeDefaultHitFeedback()
+{
+	nlohmann::json item = nlohmann::json::object();
+	item["type"] = "HitStop";
+	item["duration"] = 0.05;
+
+	nlohmann::json list = nlohmann::json::array();
+	list.push_back(item);
+	return list;
+}
+
+// 攻撃側が決める演出データ。ヒット時の演出と、弾かれた時の反応。
+// ブロック/パリィ時の演出は被弾側のFeedbackコンポーネントが持つ。
 struct AttackVisualData
 {
-	// 標準の斬撃に近い既定値。違う攻撃だけ上書きする。
-	ReactionEventConfig hit = { .enableHitStop = true, .hitStopDurationSeconds = 0.05f };
-	ReactionEventConfig block;
-	ReactionEventConfig parry;
+	// ヒット時の演出アクションの配列(各要素は { type, 種類ごとの項目 })。違う攻撃だけ上書きする。
+	nlohmann::json hitFeedback = MakeDefaultHitFeedback();
 
-	float hitStopDelaySeconds = 0.0f;
+	DeflectReaction deflected;
 
 	// 攻撃の軌跡トレイル名。空ならなし。
 	std::string trailName;   // 軌跡の見た目定義名(空なら軌跡なし)

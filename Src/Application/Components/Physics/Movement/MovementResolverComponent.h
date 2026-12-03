@@ -26,10 +26,6 @@ public:
 	void Start() override
 	{
 		tween_ = GetOwner()->GetComponent<TweenMoveComponent>();
-		if (tween_)
-		{
-			1 + 2;
-		}
 	}
 
 	void Update(float deltaTime) override
@@ -39,10 +35,14 @@ public:
 		const float clampedDeltaTime = std::min(deltaTime, kMaxDeltaTime);
 
 		if (movement_) movement_->FetchDesiredVelocity();
+
+		// Advance中に完了するフレームも、最終位置を書くためにTween扱いにする
+		// (完了後に判定すると、IsActive()がfalseになっていて最終位置が反映されない)
+		const bool tweenWasActive = tween_ && tween_->IsActive();
 		if (tween_)    tween_->Advance(clampedDeltaTime);
 
-		// --- Tweenが動作中なら、絶対位置で上書きして終わり ----------
-		if (tween_ && tween_->IsActive())
+		// --- Tweenが動作中(完了フレームを含む)なら、絶対位置で上書きして終わり ----------
+		if (tweenWasActive)
 		{
 			transform_->SetPosition(tween_->GetCurrentPosition());
 
@@ -87,18 +87,6 @@ public:
 		if (delta.LengthSquared() <= 1e-10f) return;
 
 		transform_->SetPosition(transform_->GetPosition() + delta);
-
-		/*if (velocity_) {
-			Math::Vector3 normal = delta;
-			normal.Normalize();
-
-			Math::Vector3 continuous = velocity_->GetContinuousVelocity();
-			const float alongNormal = continuous.Dot(normal);
-			if (alongNormal < 0.0f) {
-				continuous -= normal * alongNormal;
-				velocity_->SetContinuousVelocity(continuous);
-			}
-		}*/
 	}
 
 	// 他システム(アニメーションのブレンド、デバッグ表示等)が
@@ -107,9 +95,9 @@ public:
 
 private:
 	TransformComponent* transform_ = nullptr;
-	MovementComponent* movement_ = nullptr;   
-	VelocityComponent* velocity_ = nullptr;  
-	TweenMoveComponent* tween_ = nullptr;    
+	MovementComponent* movement_ = nullptr;
+	VelocityComponent* velocity_ = nullptr;
+	TweenMoveComponent* tween_ = nullptr;
 
 	// GetComposedVelocity()で外部に公開する、直近Update()での合成速度。
 	Math::Vector3 lastComposedVelocity_ = Math::Vector3::Zero;

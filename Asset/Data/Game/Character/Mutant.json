@@ -677,6 +677,72 @@
         "rightFootBone": "mixamorig:RightFoot"
       },
       "type": "FootDust"
+    },
+    {
+      "params": {
+        "actions": [
+          {
+            "name": "Asset/Sounds/Game/SwordHit.wav",
+            "pitchRandom": 0.0,
+            "trigger": "Block",
+            "type": "SE"
+          },
+          {
+            "delay": 0.0,
+            "duration": 0.1,
+            "trigger": "Block",
+            "type": "HitStop"
+          },
+          {
+            "name": "InkHitEffect",
+            "normalBlend": 0.5,
+            "reflect": false,
+            "trigger": "Block",
+            "type": "Effect"
+          },
+          {
+            "name": "Asset/Sounds/Game/Hit.wav",
+            "pitchRandom": 0.0,
+            "trigger": "Parry",
+            "type": "SE"
+          },
+          {
+            "frequency": 25.0,
+            "intensity": 0.6,
+            "perSecond": 6.0,
+            "posAmplitude": [
+              0.04,
+              0.04,
+              0.0
+            ],
+            "rotAmplitude": [
+              0.06,
+              0.06,
+              0.08
+            ],
+            "trigger": "Parry",
+            "type": "CameraShake"
+          },
+          {
+            "delay": 0.0,
+            "duration": 0.08,
+            "trigger": "Parry",
+            "type": "HitStop"
+          },
+          {
+            "name": "ParryEffect",
+            "normalBlend": 0.5,
+            "reflect": true,
+            "trigger": "Parry",
+            "type": "Effect"
+          },
+          {
+            "trigger": "Parry",
+            "type": "Distortion"
+          }
+        ]
+      },
+      "type": "Feedback"
     }
   ],
   "name": "enemy_mutant",

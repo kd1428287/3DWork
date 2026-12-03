@@ -17,4 +17,7 @@ public:
 
 	// 被致命クリップの長さ(秒)。2者の同期はこの長さを基準にする。
 	virtual float GetFatalityDuration() const { return 0.0f; }
+
+	// 致命が途中で中断された。被致命側は崩れ状態へ戻る。
+	virtual void NotifyFatalityInterrupted() {}
 };

@@ -1,6 +1,5 @@
 ﻿#pragma once
 #include "Application/Definitions/Character/Common/CombatData.h"
-#include "HitFeedbackConfig.h"
 #include "Application/Core/EventBus/Events/CombatEvents.h"
 
 // 被弾の裁定・適用・演出の間で受け渡すデータと、副作用のない裁定関数。
@@ -56,11 +55,10 @@ struct HitResolved
 
 namespace Events
 {
-	// 被弾が確定した通知。CombatFeedbackSystemが購読して演出を生成する。
+	// 被弾が確定した通知。被弾側のローカルバスへ発行し、CombatFeedbackComponentが演出を生成する。
 	struct HitOccurred : public Event
 	{
 		HitResolved resolved;
-		HitFeedbackConfig feedback;	// 受け側の演出設定
 		Handle<GameObject> victim;
 	};
 }

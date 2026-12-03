@@ -14,7 +14,7 @@
 class IHitReactionQuery;
 
 // 被弾の裁定とダメージ適用を行い、結果をEvents::HitOccurredで通知する。
-// 演出はCombatFeedbackSystemが購読して生成するため、ここでは出さない。
+// 演出は同じ持ち主のCombatFeedbackComponentが購読して生成するため、ここでは出さない。
 class HitReactionComponent : public ComponentBase
 {
 public:
@@ -28,8 +28,8 @@ public:
 	// ブロック/パリィ時のエフェクト発生元として使う自分の武器(演出用)
 	void SetWeapon(Handle<WeaponComponent> weapon) { weapon_ = weapon; }
 
-	// 被弾/パリィの演出設定(Prefabのparamsから渡す)
-	void SetFeedbackConfig(const HitFeedbackConfig& config) { feedbackConfig_ = config; }
+	// 旧Prefabのparams互換。演出は被弾側のFeedbackコンポーネントへ移ったため使われない
+	void SetFeedbackConfig(const HitFeedbackConfig&) {}
 
 private:
 	// ===== 裁定+適用 =====
@@ -80,5 +80,5 @@ private:
 	std::optional<ShapeSurfaceQuery::ClosestPair> FindWeaponClashPoints(const HitResolved& r) const;
 
 	Handle<WeaponComponent> weapon_;
-	HitFeedbackConfig feedbackConfig_;
+	bool warnedNoFeedback_ = false;	// CombatFeedbackComponent不在の警告を1回だけ出す
 };

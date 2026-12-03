@@ -120,6 +120,11 @@ void PlayerFatalityComponent::Finish(bool completed)
 	if (tween_ != nullptr) tween_->SetEnabled(false);
 	SetIgnoreTarget(false);
 
+	// 完了しなかった場合は、被致命側へ中断を伝える(敵が既に消えていれば何もしない)
+	if (!completed && syncro_ != nullptr && target_.IsValid()) {
+		syncro_->NotifyFatalityInterrupted();
+	}
+
 	// 通知中に再入しても二重にならないよう、先に状態を戻す
 	const Handle<GameObject> victim = target_;
 	phase_ = Phase::Idle;

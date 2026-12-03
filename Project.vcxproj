@@ -291,6 +291,9 @@
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\AttackSourceComponent.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\CharacterInputBufferComponent.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\CharacterEvents.h" />
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\CombatFeedbackComponent.h" />
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\FeedbackAction.h" />
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\FeedbackActionRegistry.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\FootstepEventComponent.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\HealthComponent.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\HitFeedbackConfig.h" />
@@ -543,7 +546,6 @@
     <ClInclude Include="Src\Application\Systems\Collision\CollisionSystem.h" />
     <ClInclude Include="Src\Application\Systems\Collision\RaycastSystem.h" />
     <ClInclude Include="Src\Application\Systems\GamePlay\CameraSystem.h" />
-    <ClInclude Include="Src\Application\Systems\GamePlay\CombatFeedbackSystem.h" />
     <ClInclude Include="Src\Application\Systems\GamePlay\ComboSystem.h" />
     <ClInclude Include="Src\Application\Systems\GamePlay\GameInputSystem.h" />
     <ClInclude Include="Src\Application\Systems\GamePlay\ResultController.h" />
@@ -617,6 +619,9 @@
     <ClCompile Include="..\Library\imgui\imgui_stdlib.cpp" />
     <ClCompile Include="..\Library\imgui\imgui_tables.cpp" />
     <ClCompile Include="..\Library\imgui\imgui_widgets.cpp" />
+    <ClCompile Include="Src\Application\Components\GamePlay\Character\Common\CombatFeedbackComponent.cpp" />
+    <ClCompile Include="Src\Application\Components\GamePlay\Character\Common\FeedbackActionRegistry.cpp" />
+    <ClCompile Include="Src\Application\Components\GamePlay\Character\Common\FeedbackActions.cpp" />
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Common\FootstepEventComponent.cpp" />
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Common\HitReactionComponent.cpp" />
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyActions.cpp" />
@@ -708,6 +713,7 @@
     <ClCompile Include="Src\Application\Factories\Prefab\PrefabSpawner.cpp" />
     <ClCompile Include="Src\Application\Factories\Registrations\RegisterCombat.cpp" />
     <ClCompile Include="Src\Application\Factories\Registrations\RegisterEnemy.cpp" />
+    <ClCompile Include="Src\Application\Factories\Registrations\RegisterFeedback.cpp" />
     <ClCompile Include="Src\Application\Factories\Registrations\RegisterGraphics.cpp" />
     <ClCompile Include="Src\Application\Factories\Registrations\RegisterMap.cpp" />
     <ClCompile Include="Src\Application\Factories\Registrations\RegisterPhysics.cpp" />
@@ -721,7 +727,6 @@
     <ClCompile Include="Src\Application\Scene\ResultScene\ResultScene.cpp" />
     <ClCompile Include="Src\Application\Scene\TitleScene\TitleScene.cpp" />
     <ClCompile Include="Src\Application\Scene\TutorialScene\TutorialScene.cpp" />
-    <ClCompile Include="Src\Application\Systems\GamePlay\CombatFeedbackSystem.cpp" />
     <ClCompile Include="Src\Application\Systems\GamePlay\ResultView.cpp" />
     <ClCompile Include="Src\Application\Systems\GamePlay\RethalSynchronizationSystem.cpp" />
     <ClCompile Include="Src\Application\Systems\GamePlay\RethalSyncronizationSystem.cpp" />

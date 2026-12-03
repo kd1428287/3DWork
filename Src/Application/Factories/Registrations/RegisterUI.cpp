@@ -26,6 +26,9 @@
 
 using namespace Registration;
 
+// 戦闘演出(Feedback)の登録(RegisterFeedback.cpp)。本来は登録の呼び出し元から呼ぶ
+void RegisterFeedbackComponents(ComponentRegistry& registry);
+
 // 不明な文字列は先頭のClickになる
 NLOHMANN_JSON_SERIALIZE_ENUM(UITrigger, {
 	{ UITrigger::Click, "Click" },
@@ -289,4 +292,6 @@ void RegisterUIComponents(ComponentRegistry& registry)
 	registry.AddWithParams<SelectableParams>("Selectable", BuildSelectable);
 
 	RegisterUIActions();
+
+	RegisterFeedbackComponents(registry);
 }

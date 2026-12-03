@@ -50,6 +50,13 @@ void StandardEnemyBehavior::OnAttackDeflected(EnemyAIController* owner, const Ev
 void StandardEnemyBehavior::OnDied(EnemyAIController* owner)
 {
 	owner->StopMovement();
+
+	// 致命で倒した場合は、被致命クリップの最終ポーズを保持する
+	if (owner->IsFatalizing()) {
+		const FatalityData* fatality = owner->GetFatalityData();
+		if (fatality != nullptr && fatality->holdPoseOnDeath) return;
+	}
+
 	PlayOneShotAnimation(owner, "Dying", false);
 }
 
