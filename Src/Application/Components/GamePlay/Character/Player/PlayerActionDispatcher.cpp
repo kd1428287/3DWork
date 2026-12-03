@@ -1,4 +1,4 @@
-// PlayerActionDispatcher.cpp
+﻿// PlayerActionDispatcher.cpp
 #include "PlayerActionDispatcher.h"
 
 namespace
@@ -10,9 +10,11 @@ namespace
 	};
 
 	// 同フレームに複数成立した場合の優先順。変更はここだけ。
+	// 同じコマンドを複数行に書ける。上の行のTryStartが失敗すれば次の行へ落ちる。
 	constexpr Rule kPriority[] = {
 		{ PlayerInputCommand::Evade,  PlayerAction::Evade },
 		{ PlayerInputCommand::Charge, PlayerAction::Charge },
+		{ PlayerInputCommand::Attack, PlayerAction::Fatality },	// 致命できなければ通常攻撃へ
 		{ PlayerInputCommand::Attack, PlayerAction::Attack },
 		{ PlayerInputCommand::Guard,  PlayerAction::Guard },
 	};

@@ -29,6 +29,7 @@ enum class CombatState
 	StaggerSmall,
 	StaggerLarge,
 	Dead,
+	Fatality,
 };
 
 

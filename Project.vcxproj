@@ -315,6 +315,7 @@
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerCommandResolver.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerComponent.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerFacingComponent.h" />
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerFatalityComponent.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerInkGaugeComponent.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerInputComponent.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerInputDevice.h" />
@@ -323,6 +324,7 @@
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerMovementDriver.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerState.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerStateContext.h" />
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerStateFatality.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerStatusController.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Trigger\PlayerReachedTrigger.h" />
     <ClInclude Include="Src\Application\Components\Graphics\Animation\ArmIKComponents.h" />
@@ -418,6 +420,7 @@
     <ClInclude Include="Src\Application\Definitions\Character\Common\CharacterData.h" />
     <ClInclude Include="Src\Application\Definitions\Character\Common\CharacterDefinitionCommon.h" />
     <ClInclude Include="Src\Application\Definitions\Character\Common\CombatData.h" />
+    <ClInclude Include="Src\Application\Definitions\Character\Common\FatalityData.h" />
     <ClInclude Include="Src\Application\Definitions\Character\Common\FootstepTypes.h" />
     <ClInclude Include="Src\Application\Definitions\Character\Common\FootstepTypesJson.h" />
     <ClInclude Include="Src\Application\Definitions\Character\Common\StateMachine\StateMachine.h" />
@@ -626,10 +629,12 @@
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Player\PlayerCombatMovementComponent.cpp" />
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Player\PlayerCommandResolver.cpp" />
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Player\PlayerFacingComponent.cpp" />
+    <ClCompile Include="Src\Application\Components\GamePlay\Character\Player\PlayerFatalityComponent.cpp" />
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Player\PlayerMovementAnimationComponent.cpp" />
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Player\PlayerMovementDriver.cpp" />
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Player\PlayerState.cpp" />
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Player\PlayerStateContext.cpp" />
+    <ClCompile Include="Src\Application\Components\GamePlay\Character\Player\PlayerStateFatality.cpp" />
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Player\PlayerStatusController.cpp" />
     <ClCompile Include="Src\Application\Components\Graphics\Effect\FootDustComponent.cpp" />
     <ClCompile Include="Src\Application\Components\Graphics\Render\AuraRenderComponent.cpp" />

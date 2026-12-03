@@ -40,6 +40,7 @@ public:
 		case PlayerAction::Guard:  return CanStartGuard(ctx);
 		case PlayerAction::Charge: return CanStartAttack(ctx) && CanStartGuard(ctx);
 		case PlayerAction::Move:   return CanStartMove(ctx);
+		case PlayerAction::Fatality: return CanStartAttack(ctx);
 		}
 		return false;
 	}

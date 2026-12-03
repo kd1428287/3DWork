@@ -534,6 +534,23 @@
           "attackIntervalDuration": 0.5,
           "chaseSpeed": 2.0,
           "detectionRange": 10.0,
+          "fatality": {
+            "alignDuration": 0.2,
+            "halfAngle": 1.0472,
+            "maxDistance": 2.5,
+            "placement": {
+              "localOffset": [
+                0.0,
+                0.0,
+                -1.5
+              ],
+              "relativeYaw": 3.14159
+            },
+            "playerClip": {
+              "animationName": "TODO_PlayerFatalityClip",
+              "useRootMotion": true
+            }
+          },
           "hyperArmor": false,
           "loseTargetRange": 14.0,
           "maintainDistance": 3.0,
@@ -566,9 +583,17 @@
               "duration": 3.0,
               "useRootMotion": true
             },
+            "Broken": {
+              "animationName": "Kockback"
+            },
             "Dying": {
               "animationName": "Died",
               "duration": 2.0
+            },
+            "Fatalized": {
+              "animationName": "TODO_FatalizedClip",
+              "duration": 3.0,
+              "useRootMotion": true
             },
             "HitReaction": {
               "animationName": "Kockback",

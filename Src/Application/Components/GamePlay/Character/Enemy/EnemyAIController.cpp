@@ -1,4 +1,4 @@
-//#include <algorithm>
+﻿//#include <algorithm>
 //#include <cassert>
 //#include <cfloat>
 //#include <cmath>
@@ -219,7 +219,19 @@ void EnemyAIController::NotifyLethalAnimation()
 
 bool EnemyAIController::CanBeFatalized() const
 {
-	return !isDead_ && state_ == CombatState::Broken;
+	return !isDead_ && state_ == CombatState::Broken && data_.fatality.has_value();
+}
+
+const FatalityData* EnemyAIController::GetFatalityData() const
+{
+	return data_.fatality.has_value() ? &*data_.fatality : nullptr;
+}
+
+// 被致命クリップの長さ。2者の同期はこれを基準にする。
+float EnemyAIController::GetFatalityDuration() const
+{
+	const auto it = data_.oneShotAnimations.find("Fatalized");
+	return (it != data_.oneShotAnimations.end()) ? it->second.duration : 0.0f;
 }
 
 // --- データ/Blackboard ----------------------------------------------------

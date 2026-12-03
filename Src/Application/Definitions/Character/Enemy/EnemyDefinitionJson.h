@@ -35,7 +35,36 @@ COMPONENT_PARAMS_DEFINE_TYPE(EnemyAttackDefinition,
 COMPONENT_PARAMS_DEFINE_TYPE(EnemyMovementAnimationData,
 	idle, walk, run)
 
+COMPONENT_PARAMS_DEFINE_TYPE(FatalityPlacement, localOffset, relativeYaw)
+
+COMPONENT_PARAMS_DEFINE_TYPE(FatalityData,
+	playerClip, placement, maxDistance, halfAngle, alignDuration)
+
+// std::optional<FatalityData>の変換。キーが無い/nullなら致命できない敵として扱う。
+namespace nlohmann
+{
+	template <>
+	struct adl_serializer<std::optional<FatalityData>>
+	{
+		template <typename BasicJsonType>
+		static void to_json(BasicJsonType& j, const std::optional<FatalityData>& value)
+		{
+			if (value.has_value()) j = *value;
+			else j = nullptr;
+		}
+
+		template <typename BasicJsonType>
+		static void from_json(const BasicJsonType& j, std::optional<FatalityData>& value)
+		{
+			if (j.is_null()) value.reset();
+			else value = j.template get<FatalityData>();
+		}
+	};
+}
+
 COMPONENT_PARAMS_DEFINE_TYPE(EnemyAIData,
 	patrolPoints, patrolSpeed, chaseSpeed, idleDuration, detectionRange, loseTargetRange,
-	maintainDistance, attackIntervalDuration, attacks, gapCloserAttacks,
-	movementAnimations, oneShotAnimations, postDeathLingerSeconds, rootMotionBoneName)
+	maintainDistance, attackIntervalDuration, hyperArmor, attacks, gapCloserAttacks,
+	movementAnimations, oneShotAnimations, postDeathLingerSeconds,
+	brokenDurationSeconds, brokenTimeoutHealRatio, fatalityTimeoutSeconds,
+	rootMotionBoneName, fatality)

@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "Application/Definitions/Character/Enemy/EnemyAIData.h"
 #include "Application/Definitions/Character/Enemy/EnemyBlackboardKeys.h"
 #include "../../../Tags/IMovementSource.h"
@@ -67,6 +67,8 @@ public:
 	// 崩れ中(Broken)のみ有効。Fatalizingへ入り、被致命アニメを再生する。
 	void NotifyLethalAnimation() override;
 	bool CanBeFatalized() const override;
+	const FatalityData* GetFatalityData() const override;
+	float GetFatalityDuration() const override;
 
 	// --- 崩れ(Broken) ---
 	// 体幹MAX(byHealth=false)かHP0(byHealth=true)で崩れ状態へ入る。Normal以外では何もしない。

@@ -1,9 +1,11 @@
 ﻿#pragma once
 #include <algorithm>
 #include <cfloat>
+#include <optional>
 #include <unordered_set>
 #include "../Common/CombatData.h"
 #include "../Common/CharacterDefinitionCommon.h" // MotionClipData
+#include "../Common/FatalityData.h"
 
 // ============================================================
 // 敵1体分の挙動パラメータをまとめたデータ。C++の型を分けるのではなく、
@@ -236,6 +238,9 @@ struct EnemyAIData
 
 	// 致命演出の終了通知(FatalityFinished)が来ない時の保険タイムアウト(秒)。
 	float fatalityTimeoutSeconds = 10.0f;
+
+	// 致命のペアデータ。無い敵は致命できない。
+	std::optional<FatalityData> fatality;
 
 	// ルートモーション抽出に使うボーン名。
 	// 【経緯】以前はEnemyAIController::kRootMotionBoneNameという

@@ -651,6 +651,9 @@
       "type": "PlayerStatusController"
     },
     {
+      "type": "PlayerFatality"
+    },
+    {
       "params": {
         "offset": [
           0.0,

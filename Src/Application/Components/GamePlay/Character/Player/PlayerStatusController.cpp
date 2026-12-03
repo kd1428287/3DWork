@@ -10,6 +10,10 @@
 #include "../Common/HitReactionComponent.h"
 #include "../../../Physics/Collision/ColliderComponent.h"
 #include "PlayerInkGaugeComponent.h"
+#include "PlayerFatalityComponent.h"
+#include "../Common/ISyncroAnimation.h"
+#include "Application/Definitions/Character/Common/FatalityData.h"
+#include "../../../Core/TransformComponent.h"
 #include <cassert>
 
 void PlayerStatusController::Awake()
@@ -25,6 +29,7 @@ void PlayerStatusController::Awake()
 	ctx_.combatMovement = GetOwner()->GetComponent<PlayerCombatMovementComponent>();
 	ctx_.inkGauge = GetOwner()->GetComponent<PlayerInkGaugeComponent>();
 	ctx_.posture = GetOwner()->GetComponent<PostureComponent>();
+	fatality_ = GetOwner()->GetComponent<PlayerFatalityComponent>();
 	ctx_.requester = this;
 	health_ = GetOwner()->GetComponent<HealthComponent>();
 
@@ -91,6 +96,7 @@ bool PlayerStatusController::TryStart(PlayerAction action, const Math::Vector3& 
 	case PlayerAction::Evade:  return TryStartEvade(direction);
 	case PlayerAction::Guard:  return TryStartGuard();
 	case PlayerAction::Charge: return TryStartCharge();
+	case PlayerAction::Fatality: return TryStartFatality();
 	case PlayerAction::Move:   break;
 	}
 	return false;
@@ -140,9 +146,61 @@ bool PlayerStatusController::TryStartCharge()
 	return true;
 }
 
+bool PlayerStatusController::TryStartFatality()
+{
+	if (!CanStartAttack() || fatality_ == nullptr) return false;
+
+	GameObject* target = FindFatalityTarget().Resolve();
+	if (target == nullptr || !fatality_->CanBegin(target)) return false;
+
+	stateFatality_.Setup(fatality_);
+	ForceTransitionTo(&stateFatality_); // 前のStateのExitを先に済ませる
+	fatality_->Begin(target);
+	return true;
+}
+
+Handle<GameObject> PlayerStatusController::FindFatalityTarget() const
+{
+	const SceneContext* scene = GetOwner()->GetContext();
+	TransformComponent* selfTransform = GetOwner()->GetComponent<TransformComponent>();
+	if (scene == nullptr || selfTransform == nullptr) return Handle<GameObject>();
+	const Math::Vector3 playerPos = selfTransform->GetPosition();
+
+	// 崩れ中かつ範囲内の対象か
+	auto isFatalizable = [&](GameObject* obj) -> bool {
+		if (obj == nullptr || obj == GetOwner()) return false;
+		TransformComponent* tf = obj->GetComponent<TransformComponent>();
+		if (tf == nullptr) return false;
+		for (ISyncroAnimation* target : obj->GetTagged<ISyncroAnimation>()) {
+			const FatalityData* data = target->GetFatalityData();
+			if (!target->CanBeFatalized() || data == nullptr) continue;
+			if (data->IsInRange(tf->GetPosition(), tf->GetRotation(), playerPos)) return true;
+		}
+		return false;
+	};
+
+	// ロック中の対象を優先する
+	GameObject* locked = scene->lockedTarget.Resolve();
+	if (isFatalizable(locked)) return Handle<GameObject>(locked);
+
+	// いなければ範囲内で最も近い対象
+	GameObject* nearest = nullptr;
+	float nearestDistSq = FLT_MAX;
+	if (scene->objectManager != nullptr) {
+		scene->objectManager->ForEachObject([&](GameObject* obj) {
+			if (!isFatalizable(obj)) return;
+			TransformComponent* tf = obj->GetComponent<TransformComponent>();
+			const float distSq = (tf->GetPosition() - playerPos).LengthSquared();
+			if (distSq < nearestDistSq) { nearestDistSq = distSq; nearest = obj; }
+		});
+	}
+	return Handle<GameObject>(nearest);
+}
+
 void PlayerStatusController::ApplyStagger(bool isLarge)
 {
 	if (IsDead()) return; // 死亡後のよろけで上書きされない
+	if (GetCombatState() == CombatState::Fatality) return; // 致命中はよろけない
 	stateStagger_.Setup(isLarge); // 継続時間はStateStagger側のdata_から決める
 	ForceTransitionTo(&stateStagger_);
 }

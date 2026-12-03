@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "Event.h"
 #include "Application/Definitions/Character/Common/CombatData.h"
@@ -84,9 +84,18 @@ namespace Events
 
 	};
 
-	// 致命演出が終わった(被致命側のLocalEventBusへ、プレイヤー側が発行する)。
-	// LifeComponent(SetDeferToFatality(true))がこれを受けてLifeを1つ消費する。
-	struct FatalityFinished : public Event {};
+	// 致命が成立した事実の通知。シーンバスと攻撃側のローカルバスへ発行する。
+	struct FatalityStarted : public Event {
+		Handle<GameObject> attacker;
+		Handle<GameObject> victim;
+	};
+
+	// 致命演出が終わった。被致命側のローカルバスへ発行し、LifeComponent(SetDeferToFatality(true))が
+	// Lifeを1つ消費する。シーンバスと攻撃側のローカルバスへも発行する。
+	struct FatalityFinished : public Event {
+		Handle<GameObject> attacker;
+		Handle<GameObject> victim;
+	};
 
 	inline void PublishHealthChangeEvent(EventBus& bus, Handle<GameObject> obj, float ratio)
 	{

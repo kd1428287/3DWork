@@ -20,4 +20,8 @@ public:
 		std::vector<ComponentEntry>& components,
 		const RequestUndoFn& requestUndoCheckpoint,
 		const OnEditedFn& onComponentEdited = nullptr);
+
+	// 演出アクションの配列(各要素は { [trigger], type, 種類ごとの項目 })を編集する。
+	// showTriggerがfalseなら、攻撃側のhitFeedback用にtriggerの列と区画を出さない。編集されたらtrue
+	static bool DrawFeedbackActions(nlohmann::json& actions, bool showTrigger, const RequestUndoFn& requestUndoCheckpoint);
 };

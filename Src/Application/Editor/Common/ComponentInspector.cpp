@@ -5,6 +5,7 @@
 #include "Application/Factories/ComponentRegistry.h"
 #include "Application/Systems/SelectableManager.h"
 #include "Application/Definitions/Physics/ColliderCategoryNames.h"
+#include "Application/Components/Character/Common/FeedbackActionRegistry.h"	// パスは配置に合わせて調整する
 #include "nlohmann/json.hpp"
 
 #include <algorithm>
@@ -145,6 +146,184 @@ namespace
 	}
 
 	bool DrawParamsJson(nlohmann::json& params, const nlohmann::ordered_json& defaults,
+		const std::string& componentType, const ComponentInspector::RequestUndoFn& pushUndo);
+
+	// ---- 演出アクション(Feedbackコンポーネント/攻撃側のhitFeedback) ----
+
+	std::string JsonString(const nlohmann::json& item, const char* key)
+	{
+		const auto it = item.find(key);
+		return (it != item.end() && it->is_string()) ? it->get<std::string>() : std::string();
+	}
+
+	bool IsValidFeedbackTrigger(const std::string& name)
+	{
+		FeedbackTrigger trigger;
+		return TryParseFeedbackTrigger(name, trigger);
+	}
+
+	// 1件ぶんの初期値(種類の初期値JSON + type + trigger)。triggerが空なら入れない
+	nlohmann::json MakeFeedbackAction(const std::string& type, const std::string& trigger)
+	{
+		nlohmann::json item = nlohmann::json::object();
+		if (const auto* defaults = FeedbackActionRegistry::Instance().FindDefaultParams(type)) item = nlohmann::json(*defaults);
+		item["type"] = type;
+		if (!trigger.empty()) item["trigger"] = trigger;
+		return item;
+	}
+
+	enum class FeedbackRowOp { None, Up, Down, Remove };
+
+	// 1件の編集。種類を選ぶと、その種類の項目が初期値から自動で並ぶ。上/下/削除は呼び出し側へ返す
+	FeedbackRowOp DrawFeedbackActionRow(nlohmann::json& item, bool showTrigger, bool& edited,
+		const ComponentInspector::RequestUndoFn& pushUndo)
+	{
+		auto& registry = FeedbackActionRegistry::Instance();
+		const auto names = registry.GetTypeNames();
+
+		// triggerが不正な行だけ、ここで直せるようにする
+		if (showTrigger && !IsValidFeedbackTrigger(JsonString(item, "trigger")))
+		{
+			int triggerIdx = -1;
+			if (ImGui::Combo("trigger", &triggerIdx, kFeedbackTriggerNames, IM_ARRAYSIZE(kFeedbackTriggerNames)))
+			{
+				pushUndo();
+				item["trigger"] = std::string(kFeedbackTriggerNames[triggerIdx]);
+				edited = true;
+			}
+		}
+
+		std::vector<const char*> labels;
+		int typeIdx = -1;
+		const std::string type = JsonString(item, "type");
+		for (size_t k = 0; k < names.size(); ++k)
+		{
+			labels.push_back(names[k].c_str());
+			if (names[k] == type) typeIdx = (int)k;
+		}
+		if (ImGui::Combo("type", &typeIdx, labels.data(), (int)labels.size()))
+		{
+			pushUndo();
+			item = MakeFeedbackAction(names[typeIdx], showTrigger ? JsonString(item, "trigger") : std::string());
+			edited = true;
+		}
+
+		const std::string current = JsonString(item, "type");
+		if (const auto* defaults = registry.FindDefaultParams(current))
+		{
+			edited |= DrawParamsJson(item, *defaults, "FeedbackAction:" + current, pushUndo);
+		}
+		else
+		{
+			ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.3f, 1.0f), "未登録の種類です: %s", current.c_str());
+		}
+
+		FeedbackRowOp op = FeedbackRowOp::None;
+		if (ImGui::SmallButton("Up")) { op = FeedbackRowOp::Up; }
+		ImGui::SameLine();
+		if (ImGui::SmallButton("Down")) { op = FeedbackRowOp::Down; }
+		ImGui::SameLine();
+		if (ImGui::SmallButton("Remove")) { op = FeedbackRowOp::Remove; }
+		return op;
+	}
+
+	// 演出アクションの配列。showTriggerなら、triggerごとの区画に分けて表示する(保存はフラットな配列のまま)。
+	// 同じtrigger内は並び順が登録順になる
+	bool DrawFeedbackActionList(nlohmann::json& list, bool showTrigger, const ComponentInspector::RequestUndoFn& pushUndo)
+	{
+		const auto typeNames = FeedbackActionRegistry::Instance().GetTypeNames();
+
+		bool edited = false;
+		FeedbackRowOp op = FeedbackRowOp::None;
+		int opIndex = -1;
+
+		for (auto& item : list) { if (!item.is_object()) item = nlohmann::json::object(); }
+
+		// 条件に合う行だけを描画する
+		auto drawRows = [&](auto&& match)
+		{
+			for (int i = 0; i < (int)list.size(); i++)
+			{
+				if (!match(list[i])) continue;
+
+				ImGui::PushID(i);
+				ImGui::Separator();
+				const FeedbackRowOp r = DrawFeedbackActionRow(list[i], showTrigger, edited, pushUndo);
+				if (r != FeedbackRowOp::None && op == FeedbackRowOp::None) { op = r; opIndex = i; }
+				ImGui::PopID();
+			}
+		};
+
+		auto addButton = [&](const std::string& trigger)
+		{
+			ImGui::BeginDisabled(typeNames.empty());
+			if (ImGui::SmallButton("+ Add Action"))
+			{
+				pushUndo();
+				list.push_back(MakeFeedbackAction(typeNames[0], trigger));
+				edited = true;
+			}
+			ImGui::EndDisabled();
+		};
+
+		if (showTrigger)
+		{
+			ImGui::PushTextWrapPos(0.0f);
+			ImGui::TextDisabled("同じtrigger内は上から順に登録する。CameraShake/HitStop/Distortionは同種が重なると後勝ち");
+			ImGui::PopTextWrapPos();
+
+			for (const char* name : kFeedbackTriggerNames)
+			{
+				ImGui::PushID(name);
+				if (ImGui::TreeNodeEx(name, ImGuiTreeNodeFlags_DefaultOpen))
+				{
+					drawRows([name](const nlohmann::json& item) { return JsonString(item, "trigger") == name; });
+					addButton(name);
+					ImGui::TreePop();
+				}
+				ImGui::PopID();
+			}
+
+			// triggerが不正な行(手書きの間違いなど)は、消えないよう別の区画に出す
+			bool hasInvalid = false;
+			for (const auto& item : list) { hasInvalid |= !IsValidFeedbackTrigger(JsonString(item, "trigger")); }
+			if (hasInvalid && ImGui::TreeNodeEx("(triggerが不正)", ImGuiTreeNodeFlags_DefaultOpen))
+			{
+				drawRows([](const nlohmann::json& item) { return !IsValidFeedbackTrigger(JsonString(item, "trigger")); });
+				ImGui::TreePop();
+			}
+		}
+		else
+		{
+			drawRows([](const nlohmann::json&) { return true; });
+			addButton(std::string());
+		}
+
+		if (op == FeedbackRowOp::Remove)
+		{
+			pushUndo();
+			list.erase(list.begin() + opIndex);
+			edited = true;
+		}
+		else if (op != FeedbackRowOp::None)
+		{
+			// 同じtriggerの隣の行と入れ替える
+			const int dir = (op == FeedbackRowOp::Up) ? -1 : 1;
+			const std::string group = JsonString(list[opIndex], "trigger");
+			int j = opIndex + dir;
+			while (j >= 0 && j < (int)list.size() && showTrigger && JsonString(list[j], "trigger") != group) { j += dir; }
+			if (j >= 0 && j < (int)list.size())
+			{
+				pushUndo();
+				std::swap(list[opIndex], list[j]);
+				edited = true;
+			}
+		}
+
+		return edited;
+	}
+
+	bool DrawParamsJson(nlohmann::json& params, const nlohmann::ordered_json& defaults,
 		const std::string& componentType, const ComponentInspector::RequestUndoFn& pushUndo)
 	{
 		using nlohmann::json;
@@ -255,6 +434,16 @@ namespace
 				{
 					json list = current.is_array() ? current : json::array();
 					if (DrawActionList(list, pushUndo)) { params[key] = list; edited = true; }
+					ImGui::TreePop();
+				}
+			}
+			else if (componentType == "Feedback" && key == "actions")
+			{
+				// 空配列は文字列リストと判定されるため、それより先に分岐する
+				if (ImGui::TreeNodeEx(key.c_str(), ImGuiTreeNodeFlags_DefaultOpen))
+				{
+					json list = current.is_array() ? current : json::array();
+					if (DrawFeedbackActionList(list, true, pushUndo)) { params[key] = list; edited = true; }
 					ImGui::TreePop();
 				}
 			}
@@ -544,6 +733,12 @@ namespace
 		if (type == "Collider") return DrawColliderInspector;
 		return nullptr;
 	}
+}
+
+bool ComponentInspector::DrawFeedbackActions(nlohmann::json& actions, bool showTrigger, const RequestUndoFn& requestUndoCheckpoint)
+{
+	if (!actions.is_array()) actions = nlohmann::json::array();
+	return DrawFeedbackActionList(actions, showTrigger, requestUndoCheckpoint);
 }
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////

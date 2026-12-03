@@ -1,4 +1,4 @@
-// PlayerInputTypes.h
+﻿// PlayerInputTypes.h
 #pragma once
 #include "Application/Definitions/Character/Player/PlayerCombatTypes.h"
 
@@ -20,6 +20,7 @@ enum class PlayerAction
 	Guard,
 	Charge,
 	Move,
+	Fatality, // 通常攻撃の入力から派生する(崩れた敵への致命)
 };
 
 constexpr float kInputBufferWindow = 0.2f;  // 先行入力の猶予(秒)

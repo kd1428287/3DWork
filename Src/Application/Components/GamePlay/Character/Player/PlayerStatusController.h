@@ -8,6 +8,7 @@
 #include "PlayerLockOnComponent.h"
 #include "PlayerMovementAnimationComponent.h"
 #include "PlayerState.h"
+#include "PlayerStateFatality.h"
 #include "PlayerStateContext.h"
 #include "PlayerActionDispatcher.h"
 #include "PlayerMovementDriver.h"
@@ -15,6 +16,8 @@
 
 #include "../Common/WeaponSetComponent.h"
 #include "../../../Graphics/Animation/ModelAnimatorComponent.h"
+
+class PlayerFatalityComponent;
 
 class PlayerAttackSelector;
 class PlayerFacingComponent;
@@ -97,6 +100,8 @@ public:
 	bool TryStartEvade(const Math::Vector3& direction);
 	bool TryStartGuard();
 	bool TryStartCharge();
+	bool TryStartFatality();
+	Handle<GameObject> FindFatalityTarget() const;
 
 	void ApplyStagger(bool isLarge);
 
@@ -143,6 +148,7 @@ private:
 		case PlayerAction::Evade:  return ctx_.input->IsAllowed(Events::InputKind::Evade);
 		case PlayerAction::Guard:  return ctx_.input->IsAllowed(Events::InputKind::Guard);
 		case PlayerAction::Move:   return ctx_.input->IsAllowed(Events::InputKind::Move);
+		case PlayerAction::Fatality: return ctx_.input->IsAllowed(Events::InputKind::Attack);
 		}
 		return true;
 	}
@@ -165,6 +171,8 @@ private:
 	StateCharge  stateCharge_;
 	StateStagger stateStagger_;
 	StateDead    stateDead_;
+	StateFatality stateFatality_;
+	PlayerFatalityComponent* fatality_ = nullptr;
 
 	StateMachine<PlayerStateContext, IPlayerState> stateMachine_;
 

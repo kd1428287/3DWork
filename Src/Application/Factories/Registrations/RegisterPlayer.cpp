@@ -18,6 +18,7 @@
 #include "Application/Components/GamePlay/Character/Player/PlayerMovementAnimationComponent.h"
 #include "Application/Components/GamePlay/Character/Player/PlayerStatusController.h"
 #include "Application/Components/GamePlay/Character/Player/PlayerInkGaugeComponent.h"
+#include "Application/Components/GamePlay/Character/Player/PlayerFatalityComponent.h"
 
 using namespace Registration;
 
@@ -50,6 +51,7 @@ void RegisterPlayerComponents(ComponentRegistry& registry)
 	registry.Add<PlayerInkGaugeComponent>("PlayerInkGauge");
 	registry.Add<PlayerMovementAnimationComponent>("PlayerMovementAnimation");
 	registry.Add<PlayerStatusController>("PlayerStatusController");
+	registry.Add<PlayerFatalityComponent>("PlayerFatality");
 	registry.AddWithParams<PlayerCombatMovementConfig>("PlayerCombatMovement", [](BuildContext& ctx, const PlayerCombatMovementConfig& config) {
 		// 速度と、踏み込み距離など実行時に渡される距離の両方をモデルの拡大率に合わせる。
 		const float scale = HorizontalScale(ctx);

@@ -1341,6 +1341,15 @@
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\HitFeedbackConfig.h">
       <Filter>Src\Application\Components\GamePlay\Character\Common</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\Definitions\Character\Common\FatalityData.h">
+      <Filter>Src\Application\Definitions\Character\Common</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerFatalityComponent.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Player</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerStateFatality.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Player</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -1828,6 +1837,12 @@
     </ClCompile>
     <ClCompile Include="Src\Application\Systems\GamePlay\CombatFeedbackSystem.cpp">
       <Filter>Src\Application\Systems\GamePlay</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Components\GamePlay\Character\Player\PlayerFatalityComponent.cpp">
+      <Filter>Src\Application\Components\GamePlay\Character\Player</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Components\GamePlay\Character\Player\PlayerStateFatality.cpp">
+      <Filter>Src\Application\Components\GamePlay\Character\Player</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
