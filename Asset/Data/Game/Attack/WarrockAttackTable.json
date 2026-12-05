@@ -31,13 +31,7 @@
 						{
 							"type": "HitStop",
 							"delay": 0.0,
-							"duration": 0.1
-						},
-						{
-							"type": "Effect",
-							"name": "BloodSplatter",
-							"reflect": false,
-							"normalBlend": 0.5
+							"duration": 0.15
 						}
 					],
 					"deflected": {
@@ -158,13 +152,7 @@
 						{
 							"type": "HitStop",
 							"delay": 0.0,
-							"duration": 0.1
-						},
-						{
-							"type": "Effect",
-							"name": "BloodSplatter",
-							"reflect": false,
-							"normalBlend": 0.5
+							"duration": 0.15
 						}
 					],
 					"deflected": {
@@ -285,13 +273,7 @@
 						{
 							"type": "HitStop",
 							"delay": 0.0,
-							"duration": 0.1
-						},
-						{
-							"type": "Effect",
-							"name": "BloodSplatter",
-							"reflect": false,
-							"normalBlend": 0.5
+							"duration": 0.15
 						}
 					],
 					"deflected": {
@@ -430,13 +412,7 @@
 						{
 							"type": "HitStop",
 							"delay": 0.0,
-							"duration": 0.1
-						},
-						{
-							"type": "Effect",
-							"name": "BloodSplatter",
-							"reflect": false,
-							"normalBlend": 0.5
+							"duration": 0.15
 						}
 					],
 					"deflected": {
@@ -565,13 +541,7 @@
 						{
 							"type": "HitStop",
 							"delay": 0.0,
-							"duration": 0.1
-						},
-						{
-							"type": "Effect",
-							"name": "BloodSplatter",
-							"reflect": false,
-							"normalBlend": 0.5
+							"duration": 0.15
 						}
 					],
 					"deflected": {
@@ -707,13 +677,7 @@
 						{
 							"type": "HitStop",
 							"delay": 0.0,
-							"duration": 0.1
-						},
-						{
-							"type": "Effect",
-							"name": "BloodSplatter",
-							"reflect": false,
-							"normalBlend": 0.5
+							"duration": 0.15
 						}
 					],
 					"deflected": {
@@ -841,13 +805,7 @@
 						{
 							"type": "HitStop",
 							"delay": 0.0,
-							"duration": 0.1
-						},
-						{
-							"type": "Effect",
-							"name": "BloodSplatter",
-							"reflect": false,
-							"normalBlend": 0.5
+							"duration": 0.15
 						}
 					],
 					"deflected": {
@@ -968,13 +926,7 @@
 						{
 							"type": "HitStop",
 							"delay": 0.0,
-							"duration": 0.1
-						},
-						{
-							"type": "Effect",
-							"name": "BloodSplatter",
-							"reflect": false,
-							"normalBlend": 0.5
+							"duration": 0.15
 						}
 					],
 					"deflected": {
@@ -1110,13 +1062,7 @@
 						{
 							"type": "HitStop",
 							"delay": 0.0,
-							"duration": 0.1
-						},
-						{
-							"type": "Effect",
-							"name": "BloodSplatter",
-							"reflect": false,
-							"normalBlend": 0.5
+							"duration": 0.15
 						}
 					],
 					"deflected": {
@@ -1244,13 +1190,7 @@
 						{
 							"type": "HitStop",
 							"delay": 0.0,
-							"duration": 0.1
-						},
-						{
-							"type": "Effect",
-							"name": "BloodSplatter",
-							"reflect": false,
-							"normalBlend": 0.5
+							"duration": 0.15
 						}
 					],
 					"deflected": {
@@ -1379,13 +1319,7 @@
 						{
 							"type": "HitStop",
 							"delay": 0.0,
-							"duration": 0.1
-						},
-						{
-							"type": "Effect",
-							"name": "BloodSplatter",
-							"reflect": false,
-							"normalBlend": 0.5
+							"duration": 0.15
 						}
 					],
 					"deflected": {

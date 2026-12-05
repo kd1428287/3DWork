@@ -553,7 +553,7 @@
           "chaseSpeed": 2.0,
           "detectionRange": 10.0,
           "fatality": {
-            "alignDuration": 0.2,
+            "alignDuration": 0.8,
             "halfAngle": 1.0472,
             "maxDistance": 3.0,
             "placement": {
@@ -601,9 +601,10 @@
               "duration": 3.0,
               "useRootMotion": true
             },
-            "Broken": {
-              "animationName": "Stan_Idle"
-            },
+			"Broken": {
+				"animationName": "Stan_Idle",
+				"useRootMotion": true
+			},
             "Dying": {
               "animationName": "Died",
               "duration": 2.0
@@ -688,63 +689,11 @@
       "params": {
         "actions": [
           {
-            "name": "Asset/Sounds/Game/SwordHit.wav",
-            "pitchRandom": 0.0,
-            "trigger": "Block",
-            "type": "SE"
-          },
-          {
-            "delay": 0.0,
-            "duration": 0.1,
-            "trigger": "Block",
-            "type": "HitStop"
-          },
-          {
             "name": "InkHitEffect",
             "normalBlend": 0.5,
             "reflect": false,
-            "trigger": "Block",
+            "trigger": "Hit",
             "type": "Effect"
-          },
-          {
-            "name": "Asset/Sounds/Game/Hit.wav",
-            "pitchRandom": 0.0,
-            "trigger": "Parry",
-            "type": "SE"
-          },
-          {
-            "frequency": 25.0,
-            "intensity": 0.6,
-            "perSecond": 6.0,
-            "posAmplitude": [
-              0.04,
-              0.04,
-              0.0
-            ],
-            "rotAmplitude": [
-              0.06,
-              0.06,
-              0.08
-            ],
-            "trigger": "Parry",
-            "type": "CameraShake"
-          },
-          {
-            "delay": 0.0,
-            "duration": 0.08,
-            "trigger": "Parry",
-            "type": "HitStop"
-          },
-          {
-            "name": "ParryEffect",
-            "normalBlend": 0.5,
-            "reflect": true,
-            "trigger": "Parry",
-            "type": "Effect"
-          },
-          {
-            "trigger": "Parry",
-            "type": "Distortion"
           }
         ]
       },

@@ -32,7 +32,7 @@ void HitReactionComponent::OnHit(const Events::AttackHit& ctx)
 {
 	if (!Accept(ctx)) return;
 
-	const HitJudgeState state{ query_->IsInParryWindow(), query_->IsGuarding() };
+	const HitJudgeState state{ query_->IsInParryWindow(), query_->IsGuarding(), query_->IsHyperArmor() };
 	const HitOutcome outcome = ResolveHit(state, ctx.damageData);
 	const ApplyResult result = Apply(outcome);
 
@@ -160,6 +160,7 @@ HitResolved HitReactionComponent::BuildResolved(
 	r.postureDamage = outcome.postureDamage;
 	r.died = result.died;
 	r.postureBroken = result.postureBroken;
+	r.armored = outcome.armored;
 
 	r.hitPos = ctx.hitResult.hitPos;
 	r.hitNormal = ctx.hitResult.hitNormal;

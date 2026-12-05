@@ -1,7 +1,8 @@
-﻿#include "Framework/KdFramework.h"
+#include "Framework/KdFramework.h"
 
 #include <algorithm>
 #include <cmath>
+#include <iostream>
 #include <random>
 #include "FeedbackActionRegistry.h"
 #include "Application/Core/EventBus/EventBus.h"
@@ -15,12 +16,13 @@ namespace
 	using nlohmann::json;
 	using nlohmann::ordered_json;
 
-	// 実行順(小さいほど先)。従来のPlayFeedbackの順を維持する
+	// 実行順(小さいほど先)
 	constexpr int kOrderSE = 0;
 	constexpr int kOrderCameraShake = 1;
 	constexpr int kOrderHitStop = 2;
-	constexpr int kOrderEffect = 3;
-	constexpr int kOrderDistortion = 4;
+	constexpr int kOrderHitSlow = 3;
+	constexpr int kOrderEffect = 4;
+	constexpr int kOrderDistortion = 5;
 
 	// SEのピッチ揺らぎ。-range〜+rangeの一様乱数を返す(range<=0なら0)。
 	float RandomPitchOffset(float range)
@@ -137,41 +139,113 @@ namespace
 		Params p_;
 	};
 
-	// ---- HitStop(後勝ち)----
-	class HitStopAction final : public IFeedbackAction
+	// ---- HitStop/HitSlow(時間の流れを一時的に変える。後勝ち)----
+	// 実装は共有し、既定値と実行順だけTraitsで変える。別の順にしてあるので両方を同時に出せる。
+	using Events::TimeScaleEasing;
+
+	// JSON上の名前。並びはTimeScaleEasingの宣言順と一致させる
+	constexpr const char* kEasingNames[] = { "Linear", "EaseIn", "EaseOut", "SmoothStep" };
+	static_assert(sizeof(kEasingNames) / sizeof(kEasingNames[0]) == static_cast<size_t>(TimeScaleEasing::Count));
+
+	TimeScaleEasing ParseEasing(const json& j, TimeScaleEasing def)
+	{
+		const std::string name = j.value("easing", std::string());
+		for (size_t i = 0; i < static_cast<size_t>(TimeScaleEasing::Count); ++i) {
+			if (name == kEasingNames[i]) return static_cast<TimeScaleEasing>(i);
+		}
+		if (!name.empty()) std::cerr << "[Feedback] 不明なeasingを無視しました: " << name << std::endl;
+		return def;
+	}
+
+	// JSON上のレイヤー名とObjectFlagsの対応
+	struct LayerName { const char* name; uint8_t flag; };
+	constexpr LayerName kLayerNames[] = {
+		{ "AlwaysActive", static_cast<uint8_t>(ObjectFlags::AlwaysActive) },
+		{ "Gameplay", static_cast<uint8_t>(ObjectFlags::Gameplay) },
+		{ "UI", static_cast<uint8_t>(ObjectFlags::UI) },
+		{ "System", static_cast<uint8_t>(ObjectFlags::System) },
+	};
+
+	// "layers"(名前の配列)をマスクにまとめる。無い/空/全て不明なら0(=シーン全体)
+	uint8_t ParseLayerMask(const json& j)
+	{
+		const auto it = j.find("layers");
+		if (it == j.end() || !it->is_array()) return 0;
+
+		uint8_t mask = 0;
+		for (const auto& v : *it) {
+			const std::string name = v.is_string() ? v.get<std::string>() : std::string();
+			const auto found = std::find_if(std::begin(kLayerNames), std::end(kLayerNames),
+				[&name](const LayerName& l) { return name == l.name; });
+			if (found != std::end(kLayerNames)) mask |= found->flag;
+			else std::cerr << "[Feedback] 不明なlayersの名前を無視しました: " << name << std::endl;
+		}
+		return mask;
+	}
+
+	struct HitStopTraits
+	{
+		static constexpr float			kScale = 0.0f;
+		static constexpr float			kDuration = 0.06f;
+		static constexpr float			kRecover = 0.0f;
+		static constexpr TimeScaleEasing kEasing = TimeScaleEasing::Linear;
+		static constexpr int			kOrder = kOrderHitStop;
+	};
+	struct HitSlowTraits
+	{
+		static constexpr float			kScale = 0.3f;
+		static constexpr float			kDuration = 0.25f;
+		static constexpr float			kRecover = 0.1f;
+		static constexpr TimeScaleEasing kEasing = TimeScaleEasing::SmoothStep;
+		static constexpr int			kOrder = kOrderHitSlow;
+	};
+
+	template <typename Traits>
+	class TimeScaleAction final : public IFeedbackAction
 	{
 	public:
 		struct Params
 		{
-			float delay = 0.0f;		// 発動までの遅れ(秒)
-			float duration = 0.06f;	// 止める長さ(秒)
+			float			scale = Traits::kScale;			// 時間の流れる速さ(0で停止)
+			float			duration = Traits::kDuration;	// 保持する長さ(実時間の秒)
+			float			recover = Traits::kRecover;		// 保持後に通常速度へ戻る長さ(0なら即時)
+			TimeScaleEasing	easing = Traits::kEasing;		// 戻りの曲線
+			uint8_t			mask = 0;						// 対象のレイヤー(0ならシーン全体)
 		};
 
-		explicit HitStopAction(Params p) : p_(p) {}
+		explicit TimeScaleAction(Params p) : p_(p) {}
 
 		static Params Parse(const json& j)
 		{
 			Params p;
-			p.delay = j.value("delay", p.delay);
+			p.scale = j.value("scale", p.scale);
 			p.duration = j.value("duration", p.duration);
+			p.recover = j.value("recover", p.recover);
+			p.easing = ParseEasing(j, p.easing);
+			p.mask = ParseLayerMask(j);
 			return p;
 		}
 		static ordered_json Defaults()
 		{
 			const Params d;
-			return ordered_json{ { "delay", Rounded(d.delay) }, { "duration", Rounded(d.duration) } };
+			return ordered_json{
+				{ "scale", Rounded(d.scale) }, { "duration", Rounded(d.duration) }, { "recover", Rounded(d.recover) },
+				{ "easing", kEasingNames[static_cast<size_t>(d.easing)] }, { "layers", ordered_json::array() } };
 		}
 
 		void Play(const FeedbackContext& ctx) const override
 		{
-			Events::PublishHitStop(ctx.contextBus, p_.delay, p_.duration);
+			Events::PublishHitStop(ctx.contextBus, p_.scale, p_.duration, p_.recover, p_.easing, p_.mask);
 		}
 		FeedbackPolicy Policy() const override { return FeedbackPolicy::Replace; }
-		int Order() const override { return kOrderHitStop; }
+		int Order() const override { return Traits::kOrder; }
 
 	private:
 		Params p_;
 	};
+
+	using HitStopAction = TimeScaleAction<HitStopTraits>;
+	using HitSlowAction = TimeScaleAction<HitSlowTraits>;
 
 	// ---- Effect(重ねる)----
 	class EffectAction final : public IFeedbackAction
@@ -253,6 +327,7 @@ void RegisterBuiltinFeedbackActions(FeedbackActionRegistry& registry)
 	RegisterAction<SEAction>(registry, "SE");
 	RegisterAction<CameraShakeAction>(registry, "CameraShake");
 	RegisterAction<HitStopAction>(registry, "HitStop");
+	RegisterAction<HitSlowAction>(registry, "HitSlow");
 	RegisterAction<EffectAction>(registry, "Effect");
 	RegisterAction<DistortionAction>(registry, "Distortion");
 }

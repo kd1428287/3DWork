@@ -1,8 +1,5 @@
 ﻿#pragma once
 
-// 旧Prefabのparams互換のためだけに残す(演出は被弾側のFeedbackコンポーネントへ移った)。登録側を整理したら削除する。
-#include "Application/Definitions/Character/Common/CombatData.h"
-
 // パリィ時だけ、攻撃側データのカメラシェイク/ヒットストップ/歪みを上書きする共通演出。
 struct ParryFeedbackConfig
 {

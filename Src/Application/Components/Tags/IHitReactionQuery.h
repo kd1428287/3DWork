@@ -11,6 +11,11 @@ public:
 	// 今ガード中か(パリィ猶予を過ぎた通常ブロック状態も含む)。
 	virtual bool IsGuarding() const = 0;
 
+	// 今ハイパーアーマー中か(被弾してもスタガーせず、ダメージを軽減して受ける状態)。
+	// 能動的なガード(IsGuarding)とは別。ダメージ処理はブロック同様だが、演出上は通常被弾として扱う。
+	// 既定はアーマーなし。
+	virtual bool IsHyperArmor() const { return false; }
+
 	// 通常被弾によるスタン相当の反応に入ってほしい、という通知。
 	// スタン時間は受け取った側のStateが決める(isLargeは体幹崩壊による大スタンか)。
 	virtual void EnterStagger(bool isLarge) = 0;

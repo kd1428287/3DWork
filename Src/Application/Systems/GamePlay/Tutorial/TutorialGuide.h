@@ -4,14 +4,12 @@
 
 class EventBus;
 
-// チュートリアルの説明1回分の進行。各フェーズで使い回す。
-// 表示 → 入力待ち → 非表示の間、ゲームを止めて入力をロックする。
-// 最初の説明は、各コンポーネントのAwake(購読)が済む初回のOnUpdate以降に始めること
+// チュートリアルの説明1回分の進行
 class TutorialGuide
 {
 public:
 	// busはシーンのバス(画面の表示要求・完了通知と、時間停止の発行に使う)
-	void Initialize(EventBus& bus);
+	void Init(EventBus& bus);
 	// 実行中なら停止とロックを解除し、購読をやめる。シーンの依存が破棄される前に呼ぶ
 	void Finalize();
 

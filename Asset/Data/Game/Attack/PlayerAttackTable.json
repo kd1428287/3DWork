@@ -31,20 +31,20 @@
         "visualData": {
           "hitFeedback": [
             {
-              "type": "SE",
               "name": "Asset/Sounds/Game/SwordHit.wav",
-              "pitchRandom": 0.0
+              "pitchRandom": 0.0,
+              "type": "SE"
             },
             {
-              "type": "HitStop",
               "delay": 0.0,
-              "duration": 0.1
+              "duration": 0.1,
+              "type": "HitStop"
             },
             {
-              "type": "Effect",
-              "name": "InkHitEffect",
+              "name": "HitSpark",
+              "normalBlend": 0.5,
               "reflect": false,
-              "normalBlend": 0.5
+              "type": "Effect"
             }
           ],
           "deflected": {
@@ -150,20 +150,20 @@
         "visualData": {
           "hitFeedback": [
             {
-              "type": "SE",
               "name": "Asset/Sounds/Game/SwordHit.wav",
-              "pitchRandom": 0.0
+              "pitchRandom": 0.0,
+              "type": "SE"
             },
             {
-              "type": "HitStop",
               "delay": 0.0,
-              "duration": 0.1
+              "duration": 0.1,
+              "type": "HitStop"
             },
             {
-              "type": "Effect",
-              "name": "InkHitEffect",
+              "name": "HitSpark",
+              "normalBlend": 0.5,
               "reflect": false,
-              "normalBlend": 0.5
+              "type": "Effect"
             }
           ],
           "deflected": {
@@ -269,20 +269,20 @@
         "visualData": {
           "hitFeedback": [
             {
-              "type": "SE",
               "name": "Asset/Sounds/Game/SwordHit.wav",
-              "pitchRandom": 0.0
+              "pitchRandom": 0.0,
+              "type": "SE"
             },
             {
-              "type": "HitStop",
               "delay": 0.0,
-              "duration": 0.1
+              "duration": 0.1,
+              "type": "HitStop"
             },
             {
-              "type": "Effect",
-              "name": "InkHitEffect",
+              "name": "HitSpark",
+              "normalBlend": 0.5,
               "reflect": false,
-              "normalBlend": 0.5
+              "type": "Effect"
             }
           ],
           "deflected": {
@@ -388,20 +388,20 @@
         "visualData": {
           "hitFeedback": [
             {
-              "type": "SE",
               "name": "Asset/Sounds/Game/SwordHit.wav",
-              "pitchRandom": 0.0
+              "pitchRandom": 0.0,
+              "type": "SE"
             },
             {
-              "type": "HitStop",
               "delay": 0.0,
-              "duration": 0.1
+              "duration": 0.1,
+              "type": "HitStop"
             },
             {
-              "type": "Effect",
-              "name": "InkHitEffect",
+              "name": "HitSpark",
+              "normalBlend": 0.5,
               "reflect": false,
-              "normalBlend": 0.5
+              "type": "Effect"
             }
           ],
           "deflected": {
@@ -507,20 +507,20 @@
         "visualData": {
           "hitFeedback": [
             {
-              "type": "SE",
               "name": "Asset/Sounds/Game/SwordHit.wav",
-              "pitchRandom": 0.0
+              "pitchRandom": 0.0,
+              "type": "SE"
             },
             {
-              "type": "HitStop",
               "delay": 0.0,
-              "duration": 0.1
+              "duration": 0.1,
+              "type": "HitStop"
             },
             {
-              "type": "Effect",
-              "name": "InkHitEffect",
+              "name": "HitSpark",
+              "normalBlend": 0.5,
               "reflect": false,
-              "normalBlend": 0.5
+              "type": "Effect"
             }
           ],
           "deflected": {
@@ -633,20 +633,20 @@
         "visualData": {
           "hitFeedback": [
             {
-              "type": "SE",
               "name": "Asset/Sounds/Game/SwordHit.wav",
-              "pitchRandom": 0.0
+              "pitchRandom": 0.0,
+              "type": "SE"
             },
             {
-              "type": "HitStop",
               "delay": 0.0,
-              "duration": 0.1
+              "duration": 0.1,
+              "type": "HitStop"
             },
             {
-              "type": "Effect",
-              "name": "InkHitEffect",
+              "name": "HitSpark",
+              "normalBlend": 0.5,
               "reflect": false,
-              "normalBlend": 0.5
+              "type": "Effect"
             }
           ],
           "deflected": {
@@ -753,20 +753,20 @@
         "visualData": {
           "hitFeedback": [
             {
-              "type": "SE",
               "name": "Asset/Sounds/Game/SwordHit.wav",
-              "pitchRandom": 0.0
+              "pitchRandom": 0.0,
+              "type": "SE"
             },
             {
-              "type": "HitStop",
               "delay": 0.0,
-              "duration": 0.1
+              "duration": 0.1,
+              "type": "HitStop"
             },
             {
-              "type": "Effect",
-              "name": "InkHitEffect",
+              "name": "HitSpark",
+              "normalBlend": 0.5,
               "reflect": false,
-              "normalBlend": 0.5
+              "type": "Effect"
             }
           ],
           "deflected": {
@@ -866,20 +866,20 @@
         "visualData": {
           "hitFeedback": [
             {
-              "type": "SE",
               "name": "Asset/Sounds/Game/SwordHit.wav",
-              "pitchRandom": 0.0
+              "pitchRandom": 0.0,
+              "type": "SE"
             },
             {
-              "type": "HitStop",
               "delay": 0.0,
-              "duration": 0.1
+              "duration": 0.1,
+              "type": "HitStop"
             },
             {
-              "type": "Effect",
-              "name": "InkHitEffect",
+              "name": "HitSpark",
+              "normalBlend": 0.5,
               "reflect": false,
-              "normalBlend": 0.5
+              "type": "Effect"
             }
           ],
           "deflected": {
@@ -979,20 +979,20 @@
         "visualData": {
           "hitFeedback": [
             {
-              "type": "SE",
               "name": "Asset/Sounds/Game/SwordHit.wav",
-              "pitchRandom": 0.0
+              "pitchRandom": 0.0,
+              "type": "SE"
             },
             {
-              "type": "HitStop",
               "delay": 0.0,
-              "duration": 0.1
+              "duration": 0.1,
+              "type": "HitStop"
             },
             {
-              "type": "Effect",
-              "name": "InkHitEffect",
+              "name": "HitSpark",
+              "normalBlend": 0.5,
               "reflect": false,
-              "normalBlend": 0.5
+              "type": "Effect"
             }
           ],
           "deflected": {
@@ -1092,20 +1092,20 @@
         "visualData": {
           "hitFeedback": [
             {
-              "type": "SE",
               "name": "Asset/Sounds/Game/SwordHit.wav",
-              "pitchRandom": 0.0
+              "pitchRandom": 0.0,
+              "type": "SE"
             },
             {
-              "type": "HitStop",
               "delay": 0.0,
-              "duration": 0.1
+              "duration": 0.1,
+              "type": "HitStop"
             },
             {
-              "type": "Effect",
-              "name": "InkHitEffect",
+              "name": "HitSpark",
+              "normalBlend": 0.5,
               "reflect": false,
-              "normalBlend": 0.5
+              "type": "Effect"
             }
           ],
           "deflected": {

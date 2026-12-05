@@ -7,11 +7,11 @@
 
 namespace
 {
-	// 説明を閉じる入力。有効な全デバイスに登録が必要(未登録はassert)
+	// 説明を閉じる入力
 	constexpr const char* kCloseAction = "UIConfirm";
 }
 
-void TutorialGuide::Initialize(EventBus& bus)
+void TutorialGuide::Init(EventBus& bus)
 {
 	Finalize();
 	bus_ = &bus;

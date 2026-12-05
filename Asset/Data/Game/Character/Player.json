@@ -762,10 +762,13 @@
             "type": "CameraShake"
           },
           {
-            "delay": 0.0,
-            "duration": 0.08,
+            "duration": 0.15000000596046448,
+            "layers": [
+              "Gameplay"
+            ],
+            "scale": 0.10000000149011612,
             "trigger": "Parry",
-            "type": "HitStop"
+            "type": "HitSlow"
           },
           {
             "name": "ParryEffect",
@@ -777,6 +780,13 @@
           {
             "trigger": "Parry",
             "type": "Distortion"
+          },
+          {
+            "name": "BloodSplatter",
+            "normalBlend": 0.5,
+            "reflect": false,
+            "trigger": "Hit",
+            "type": "Effect"
           }
         ]
       },

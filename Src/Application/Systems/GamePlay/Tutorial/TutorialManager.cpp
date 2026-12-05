@@ -1,4 +1,4 @@
-#include "TutorialManager.h"
+﻿#include "TutorialManager.h"
 #include "Application/Factories/Prefab/PrefabSpawner.h"
 #include "Application/Components/GamePlay/Character/Common/HealthComponent.h"
 #include "Application/Components/GamePlay/Character/Common/LifeComponent.h"
@@ -35,7 +35,7 @@ void TutorialManager::Initialize(const TutorialContext& context, const TutorialC
 	SetPlayerMinHealth(kPlayerMinHealth);
 
 	if (ctx_.sceneBus) {
-		guide_.Initialize(*ctx_.sceneBus);
+		guide_.Init(*ctx_.sceneBus);
 		guideReady_ = true;
 	}
 	BuildStates(config);

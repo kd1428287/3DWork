@@ -46,13 +46,15 @@ void CombatFeedbackComponent::SetActions(const std::vector<nlohmann::json>& defs
 
 void CombatFeedbackComponent::OnHit(const Events::HitOccurred& e)
 {
-	const FeedbackTrigger trigger = TriggerOf(e.resolved.type);
+	// ハイパーアーマーで受けた被弾は、ダメージ処理はBlockでも、演出上は通常被弾(Hit)として扱う
+	const bool asHit = (e.resolved.type == HitType::Hit) || e.resolved.armored;
+	const FeedbackTrigger trigger = asHit ? FeedbackTrigger::Hit : TriggerOf(e.resolved.type);
 	const auto& own = reactions_[static_cast<size_t>(trigger)];
 
 	std::vector<FeedbackActionPtr> actions;
 
 	// 攻撃側の演出は、当たった時(Hit)だけ。ブロック/パリィは被弾側のアクションだけを使う
-	if (trigger == FeedbackTrigger::Hit && e.resolved.visual.hitFeedback.is_array()) {
+	if (asHit && e.resolved.visual.hitFeedback.is_array()) {
 		AppendFromJson(e.resolved.visual.hitFeedback, actions);
 	}
 	actions.insert(actions.end(), own.begin(), own.end());

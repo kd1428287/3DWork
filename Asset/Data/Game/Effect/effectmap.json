@@ -1285,166 +1285,7 @@
       ]
     },
     {
-      "name": "HitSpark",
-      "params": {
-        "blendMode": "Add",
-        "depthTest": true,
-        "drawPass": [
-          "Default"
-        ],
-        "emitInterval": 0.0,
-        "emitMode": "Burst",
-        "gravity": [
-          0.0,
-          -0.5,
-          0.0
-        ],
-        "layers": [
-          {
-            "billboardMode": "Stretch",
-            "colorMax": [
-              0.6176470518112183,
-              0.26643598079681396,
-              0.26643598079681396,
-              1.0
-            ],
-            "colorMin": [
-              0.9166666865348816,
-              0.5706700086593628,
-              0.5706700086593628,
-              1.0
-            ],
-            "colorStartMax": [
-              0.6176470518112183,
-              0.26643598079681396,
-              0.26643598079681396,
-              1.0
-            ],
-            "colorStartMin": [
-              0.9166666865348816,
-              0.5706700086593628,
-              0.5706700086593628,
-              1.0
-            ],
-            "convergeRadius": 5.0,
-            "convergeSpeed": 0.0,
-            "count": 30,
-            "dirScaleMax": 4.0,
-            "dirScaleMin": 1.0,
-            "distribution": "Directional",
-            "lifeMax": 0.800000011920929,
-            "lifeMin": 0.44999998807907104,
-            "offsetMax": [
-              1.0,
-              1.5,
-              1.0
-            ],
-            "offsetMin": [
-              1.0,
-              0.5,
-              1.0
-            ],
-            "radialSpeedMax": 4.0,
-            "radialSpeedMin": 1.0,
-            "sizeEndMax": 0.05999999865889549,
-            "sizeEndMin": 0.019999999552965164,
-            "sizeMax": 0.05999999865889549,
-            "sizeMin": 0.019999999552965164,
-            "stretchScale": 0.15000000596046448
-          },
-          {
-            "billboardMode": "Stretch",
-            "colorMax": [
-              0.10000000149011612,
-              0.8500000238418579,
-              0.4000000059604645,
-              1.0
-            ],
-            "colorMin": [
-              0.10000000149011612,
-              0.8500000238418579,
-              0.4000000059604645,
-              1.0
-            ],
-            "colorStartMax": [
-              0.10000000149011612,
-              0.10000000149011612,
-              0.10000000149011612,
-              1.0
-            ],
-            "colorStartMin": [
-              0.10000000149011612,
-              0.10000000149011612,
-              0.10000000149011612,
-              1.0
-            ],
-            "convergeRadius": 5.0,
-            "convergeSpeed": 0.0,
-            "count": 30,
-            "dirScaleMax": 4.0,
-            "dirScaleMin": 1.0,
-            "distribution": "RadialInPlane",
-            "lifeMax": 0.800000011920929,
-            "lifeMin": 0.44999998807907104,
-            "offsetMax": [
-              1.0,
-              1.5,
-              1.0
-            ],
-            "offsetMin": [
-              1.0,
-              0.5,
-              1.0
-            ],
-            "radialSpeedMax": 4.0,
-            "radialSpeedMin": 1.0,
-            "sizeEndMax": 0.05999999865889549,
-            "sizeEndMin": 0.019999999552965164,
-            "sizeMax": 0.05999999865889549,
-            "sizeMin": 0.019999999552965164,
-            "stretchScale": 0.15000000596046448
-          }
-        ],
-        "maxParticleNum": 500,
-        "noise": {
-          "dissolveSoftness": 0.05000000074505806,
-          "dissolveStart": 0.5,
-          "edgeColor": [
-            1.0,
-            0.5,
-            0.10000000149011612,
-            1.0
-          ],
-          "edgeWidth": 0.10000000149011612,
-          "flags": [],
-          "maskPower": 1.0,
-          "noiseScale": 1.0,
-          "scroll": [
-            0.0,
-            0.0
-          ]
-        },
-        "noiseTexture": "",
-        "texture": "Particle/circle.png"
-      },
-      "pos": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "rotate": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        1.0,
-        1.0,
-        1.0
-      ]
-    },
-    {
-      "name": "InkHitSpark",
+      "name": "HitSpark_Core",
       "params": {
         "blendMode": "Alpha",
         "depthTest": false,
@@ -1604,7 +1445,7 @@
       ]
     },
     {
-      "name": "InkHitSpark2",
+      "name": "HitSpark_Burst",
       "params": {
         "blendMode": "Alpha",
         "depthTest": true,
@@ -2780,7 +2621,7 @@
       ]
     },
     {
-      "name": "InkClashSpark",
+      "name": "ClashSpark",
       "params": {
         "blendMode": "Alpha",
         "depthTest": true,
@@ -3585,20 +3426,22 @@
     "BlockEffect": [
       "ClashSparkMiddle"
     ],
+    "HitSpark": [
+      "HitSpark_Core",
+      "HitSpark_Burst",
+      "ClashSpark"
+    ],
     "InkHitEffect": [
-      "InkHitSpark",
       "InkLiquidSplash",
       "InkParticleSplash",
-      "InkClashSpark",
-      "InkParticleSplash_gold",
-      "InkHitSpark2"
+      "InkParticleSplash_gold"
     ],
     "ParryEffect": [
       "Flare",
       "Ring",
       "ClashSparkHigh",
-      "InkClashSpark",
-      "InkParticleSplash_copy"
+      "InkParticleSplash_copy",
+      "ClashSpark"
     ],
     "PreConverge": [
       "InkConverge",

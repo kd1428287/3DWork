@@ -5,7 +5,6 @@ namespace TutorialDataTable
 	TutorialConfig Create()
 	{
 		TutorialConfig config;
-		// TODO: 座標、回数は仮の値なので調整する
 		const std::string enemy = "TutorialAttackerEnemy";
 		const std::string reachTrigger = "TutorialReachTrigger";
 
@@ -26,7 +25,7 @@ namespace TutorialDataTable
 		config.parry.guideScreen = "TutorialParryGuide";
 		config.parry.goalScreen = "TutorialParryGoal";
 		config.parry.promptScreen = "TutorialParryPrompt"; // TODO: UIエディタで作成する
-		config.parry.attackDelay = 1.5f;
+		config.parry.attackDelay = 0.5f;
 		config.parry.requiredCount = 1;
 		config.parry.pauseOnPrompt = true;
 		config.parry.promptLeadTime = 0.00f; // 判定発生のほぼ直前(0だと発生と同フレームで止まる)

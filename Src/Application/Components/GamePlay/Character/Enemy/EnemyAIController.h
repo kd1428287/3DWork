@@ -226,6 +226,7 @@ private:
 
 	CombatState state_ = CombatState::Normal;
 	float brokenTimer_ = 0.0f;
+	float brokenTurnTimer_ = 0.0f;	// 崩れに入った直後の正対の残り時間
 	float fatalityTimer_ = 0.0f;
 
 	bool isDead_ = false;

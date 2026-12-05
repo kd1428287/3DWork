@@ -1,5 +1,6 @@
-#pragma once
+﻿#pragma once
 #include "GameObject.h"
+#include <array>
 
 class ColliderRegistry;
 class SlashTrailDispatcher;
@@ -78,29 +79,25 @@ public:
 		// 常にこの値を参照する。
 		context_.unscaledDeltaTime = deltaTime;
 
-		float dt = deltaTime * timeScale_;
-
 		UpdateAwake();
 
 		for (auto& obj : objects_) {
 			if ((obj->GetFlags() & currentUpdateMask_) == 0)continue;
-			obj->PreUpdate(dt);
+			obj->PreUpdate(ScaledDt(*obj, deltaTime));
 		}
 	}
 
 	void Update(float deltaTime) {
-		float dt = deltaTime * timeScale_;
 		for (auto& obj : objects_) {
 			if ((obj->GetFlags() & currentUpdateMask_) == 0)continue;
-			obj->Update(dt);
+			obj->Update(ScaledDt(*obj, deltaTime));
 		}
 	}
 
 	void PostUpdate(float deltaTime) {
-		float dt = deltaTime * timeScale_;
 		for (auto& obj : objects_) {
 			if ((obj->GetFlags() & currentUpdateMask_) == 0)continue;
-			obj->PostUpdate(dt);
+			obj->PostUpdate(ScaledDt(*obj, deltaTime));
 		}
 	}
 
@@ -164,11 +161,11 @@ public:
 	EventBus* GetSceneEventBus() { return context_.eventBus; }
 	CameraComponent* GetActiveCamera() { return context_.activeCamera; }
 
-	void SetTimeScale(float timeScale, uint8_t targetMask)
+	// maskの各ビットをレイヤーとして、倍率を保持する(オブジェクトへは書き込まない)。
+	void SetLayerTimeScale(uint8_t targetMask, float timeScale)
 	{
-		for (auto& obj : objects_) {
-			if ((obj->GetFlags() & targetMask) == 0)continue;
-			obj->SetTimeScale(timeScale);
+		for (int i = 0; i < 8; ++i) {
+			if (targetMask & (1 << i)) layerTimeScales_[i] = std::max(0.0f, timeScale);
 		}
 	}
 
@@ -195,11 +192,29 @@ public:
 	void SetTimeScale(float timeScale) { timeScale_ = timeScale; }
 
 private:
+	// 所属レイヤーのうち最も遅い倍率を返す。
+	float LayerScale(const GameObject& obj) const
+	{
+		float s = 1.0f;
+		const uint8_t f = obj.GetFlags();
+		for (int i = 0; i < 8; ++i) {
+			if (f & (1 << i)) s = std::min(s, layerTimeScales_[i]);
+		}
+		return s;
+	}
+
+	// 最終速度 = global × layer × object。objectの倍率はGameObject側で掛かる。
+	float ScaledDt(const GameObject& obj, float deltaTime) const
+	{
+		return deltaTime * timeScale_ * LayerScale(obj);
+	}
+
 	std::vector<std::unique_ptr<GameObject>> objects_;
 	bool hasPendingDestroy_ = false;
 	std::vector<Handle<ComponentBase>> pendingAwakeComponents_;
 	SceneContext context_;
 	float timeScale_ = 1.0f;
+	std::array<float, 8> layerTimeScales_ = { 1,1,1,1,1,1,1,1 };
 	uint8_t currentUpdateMask_ =
 		ObjectFlags::Gameplay | ObjectFlags::UI | ObjectFlags::AlwaysActive;
 };

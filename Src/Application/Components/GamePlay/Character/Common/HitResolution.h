@@ -12,6 +12,7 @@ struct HitJudgeState
 {
 	bool inParryWindow = false;
 	bool guarding = false;
+	bool hyperArmor = false;
 };
 
 // 裁定の出力。倍率計算まで済んだ最終値。
@@ -21,6 +22,7 @@ struct HitOutcome
 	float healthDamage = 0.0f;
 	float postureDamage = 0.0f;
 	float attackerPostureDamage = 0.0f; // パリィ時のみ使う
+	bool armored = false;				// ブロックのうち、ガードではなくハイパーアーマーだけで受けた場合
 };
 
 // 適用の結果。後続の通知の分岐に使う。
@@ -38,6 +40,7 @@ struct HitResolved
 	float postureDamage = 0.0f;
 	bool died = false;
 	bool postureBroken = false;
+	bool armored = false;	// ハイパーアーマーで受けた(typeはBlockだが、演出上は通常被弾として扱う)
 
 	Math::Vector3 hitPos;
 	Math::Vector3 hitNormal;  // 衝突法線(未加工)
@@ -74,9 +77,10 @@ inline HitOutcome ResolveHit(const HitJudgeState& state, const AttackDamageData&
 		return outcome;
 	}
 
-	// パリィ不可の攻撃は猶予中でもブロックへ落ちる。
-	if (state.inParryWindow || state.guarding) {
+	// パリィ不可の攻撃は猶予中でもブロックへ落ちる。ハイパーアーマーもダメージ処理はブロックと同じ。
+	if (state.inParryWindow || state.guarding || state.hyperArmor) {
 		outcome.type = HitType::Block;
+		outcome.armored = state.hyperArmor && !state.guarding && !state.inParryWindow;
 		outcome.healthDamage = data.damage * data.guardDamageRatio;
 		outcome.postureDamage = data.postureDamage * data.guardPostureDamageRatio;
 		return outcome;

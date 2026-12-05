@@ -221,7 +221,8 @@ void EnemyAIController::NotifyLethalAnimation()
 
 bool EnemyAIController::CanBeFatalized() const
 {
-	return !isDead_ && state_ == CombatState::Broken && data_.fatality.has_value();
+	// 正対中は向きが変わるため、固定されるまで受け付けない
+	return !isDead_ && state_ == CombatState::Broken && data_.fatality.has_value() && brokenTurnTimer_ <= 0.0f;
 }
 
 const FatalityData* EnemyAIController::GetFatalityData() const
@@ -647,6 +648,14 @@ void EnemyAIController::EnterBroken(bool byHealth)
 	if (postureComponent_ != nullptr) postureComponent_->StopRegenPosture();
 	blackboard_.SetBool(EnemyBlackboardKeys::IsBroken, true);
 
+	// 致命できる敵は、崩れに入った直後にプレイヤーへ正対し、その後は向きを固定する
+	// (致命の位置合わせが敵の向きを基準にするため、向きを毎回揃える)
+	brokenTurnTimer_ = 0.0f;
+	if (data_.fatality.has_value() && data_.fatality->turnToTargetSeconds > 0.0f && HasTarget()) {
+		brokenTurnTimer_ = data_.fatality->turnToTargetSeconds;
+		FaceTargetSmoothly(GetTargetPositionOrSelf(), 6.0f / brokenTurnTimer_);	// 時間内にほぼ正対し終える速さ
+	}
+
 	if (behavior_) behavior_->OnBroken(this, byHealth);
 }
 
@@ -663,6 +672,11 @@ void EnemyAIController::AbortCurrentAction()
 void EnemyAIController::UpdateCombatState(float deltaTime)
 {
 	if (state_ == CombatState::Broken) {
+		if (brokenTurnTimer_ > 0.0f) {
+			brokenTurnTimer_ -= deltaTime;
+			if (brokenTurnTimer_ <= 0.0f) StopFacingTarget();	// 以降、崩れ中は向きを変えない
+		}
+
 		brokenTimer_ -= deltaTime;
 		if (brokenTimer_ <= 0.0f) RecoverFromBroken();
 	}
