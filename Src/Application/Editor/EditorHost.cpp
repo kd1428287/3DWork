@@ -1,4 +1,4 @@
-﻿#include "Application/main.h"
+#include "Application/main.h"
 
 #include "EditorHost.h"
 
@@ -13,6 +13,7 @@
 #include "Tools/UIEditor.h"
 #include "Tools/ColliderEditor.h"
 #include "Tools/ActionEditor.h"
+#include "Tools/FatalityCueEditor.h"
 #include "Tools/CharacterEditor.h"
 #include "Tools/SlashTrailEditor.h"
 
@@ -135,6 +136,8 @@ void EditorHost::RenderPreviewViewports()
 	ColliderEditor::Instance().RenderPreviewViewport();
 	// アクション調整プレビュー
 	ActionEditor::Instance().RenderPreviewViewport();
+	// 致命キュー調整プレビュー
+	FatalityCueEditor::Instance().RenderPreviewViewport();
 
 	SlashTrailEditor::Instance().RenderPreviewViewport();
 
@@ -198,6 +201,9 @@ void EditorHost::Draw()
 
 		// アクションエディタ
 		ActionEditor::Instance().Update();
+
+		// 致命キューエディタ
+		FatalityCueEditor::Instance().Update();
 
 		CharacterEditor::Instance().Update();
 

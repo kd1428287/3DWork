@@ -1356,6 +1356,9 @@
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\FeedbackAction.h">
       <Filter>Src\Application\Components\GamePlay\Character\Common</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\Editor\Tools\FatalityCueEditor.h">
+      <Filter>Src\Application\Editor\Tools</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -1858,6 +1861,9 @@
     </ClCompile>
     <ClCompile Include="Src\Application\Factories\Registrations\RegisterFeedback.cpp">
       <Filter>Src\Application\Factories\Registrations</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Editor\Tools\FatalityCueEditor.cpp">
+      <Filter>Src\Application\Editor\Tools</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

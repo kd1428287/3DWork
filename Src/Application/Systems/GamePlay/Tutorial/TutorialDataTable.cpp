@@ -19,10 +19,10 @@ namespace TutorialDataTable
 
 		config.enemy = { enemy, Math::Vector3(0.0f, 0.0f, 8.0f) };
 
-		config.attack.guideScreen = "TutorialAttackGuide";
+		config.attack.guideScreens = { "TutorialAttackGuide" };
 		config.attack.goalScreen = "TutorialAttackGoal";
 
-		config.parry.guideScreen = "TutorialParryGuide";
+		config.parry.guideScreens = { "TutorialParryGuide" };
 		config.parry.goalScreen = "TutorialParryGoal";
 		config.parry.promptScreen = "TutorialParryPrompt"; // TODO: UIエディタで作成する
 		config.parry.attackDelay = 0.5f;
@@ -30,7 +30,7 @@ namespace TutorialDataTable
 		config.parry.pauseOnPrompt = true;
 		config.parry.promptLeadTime = 0.00f; // 判定発生のほぼ直前(0だと発生と同フレームで止まる)
 
-		config.finalBattle.guideScreen = "TutorialFinalGuide";
+		config.finalBattle.guideScreens = { "TutorialFinalGuide" };
 		config.finalBattle.goalScreen = "TutorialFinalGoal";
 		config.finalBattle.attackDelay = 1.5f;
 		return config;

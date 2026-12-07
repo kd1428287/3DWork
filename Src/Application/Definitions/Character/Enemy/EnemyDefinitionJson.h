@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "EnemyAIData.h"
 #include "Application/Definitions/Loaders/DefinitionJson.h" // Math::Vector3 / MotionClipData / AttackData のJSON変換
@@ -37,8 +37,17 @@ COMPONENT_PARAMS_DEFINE_TYPE(EnemyMovementAnimationData,
 
 COMPONENT_PARAMS_DEFINE_TYPE(FatalityPlacement, localOffset, relativeYaw)
 
+// 未知の名前は先頭(Victim)になる。
+NLOHMANN_JSON_SERIALIZE_ENUM(FatalityCueAnchor, {
+	{ FatalityCueAnchor::Victim, "Victim" },
+	{ FatalityCueAnchor::Player, "Player" },
+	})
+
+COMPONENT_PARAMS_DEFINE_TYPE(FatalityCue,
+	phase, anchor, bone, offset, direction, actions)
+
 COMPONENT_PARAMS_DEFINE_TYPE(FatalityData,
-	playerClip, placement, maxDistance, halfAngle, alignDuration, turnToTargetSeconds, holdPoseOnDeath)
+	playerClip, placement, maxDistance, halfAngle, alignDuration, turnToTargetSeconds, holdPoseOnDeath, cues)
 
 // std::optional<FatalityData>の変換。キーが無い/nullなら致命できない敵として扱う。
 namespace nlohmann

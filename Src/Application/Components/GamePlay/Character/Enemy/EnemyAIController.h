@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "Application/Definitions/Character/Enemy/EnemyAIData.h"
 #include "Application/Definitions/Character/Enemy/EnemyBlackboardKeys.h"
 #include "../../../Tags/IMovementSource.h"
@@ -39,7 +39,7 @@ struct EnemySoundData
 };
 
 // 敵AIの本体。BTを駆動し、武器・被弾・アニメ等のコンポーネントへの窓口になる。
-// 被弾処理はHitReactionComponentへ委譲し、IsGuarding()はRecovery(隙)以外をハイパーアーマー扱いにする。
+// 被弾処理はHitReactionComponentへ委譲し、IsHyperArmor()はRecovery(隙)以外をハイパーアーマー扱いにする。
 // Prefab生成はComponentRegistrations.cppのBuildEnemyAIControllerが担当する
 // (ctor引数が多くT::Config+Add<T>()方式に乗らないため)。
 class EnemyAIController : public ComponentBase, public IMovementSource, public IHitReactionQuery, public ISyncroAnimation
@@ -56,6 +56,7 @@ public:
 
 	// --- IHitReactionQuery ---
 	bool IsGuarding() const override;
+	bool IsHyperArmor() const override;
 	bool IsInParryWindow() const override;
 	void NotifyParrySuccess() override;
 	void NotifyGuardHit() override;
@@ -215,7 +216,7 @@ private:
 	std::string currentAnimationName_;
 
 	float attackCooldownTimer_ = 0.0f;
-	bool isVulnerable_ = false;	// Recovery中。IsGuarding()が参照する
+	bool isVulnerable_ = false;	// Recovery中。IsHyperArmor()が参照する
 	bool isAttackCommitted_ = false;	// Windup/Active中。通常被弾の怯み要求を捨てる
 	size_t patrolIndex_ = 0;
 

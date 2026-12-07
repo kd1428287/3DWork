@@ -483,7 +483,7 @@
     },
     {
       "params": {
-        "max": 10.0
+        "max": 100.0
       },
       "type": "Posture"
     },
@@ -554,6 +554,101 @@
           "detectionRange": 10.0,
           "fatality": {
             "alignDuration": 0.8,
+            "cues": [
+              {
+                "actions": [
+                  {
+                    "name": "InkHitEffect",
+                    "normalBlend": 0.5,
+                    "reflect": false,
+                    "type": "Effect"
+                  },
+                  {
+                    "name": "HitSpark",
+                    "normalBlend": 0.5,
+                    "reflect": false,
+                    "type": "Effect"
+                  },
+                  {
+                    "name": "Asset/Sounds/Game/SwordHit.wav",
+                    "pitchRandom": 0.0,
+                    "type": "SE"
+                  },
+                  {
+                    "duration": 0.11999999731779099,
+                    "easing": "Linear",
+                    "layers": [],
+                    "recover": 0.0,
+                    "scale": 0.0,
+                    "type": "HitStop"
+                  }
+                ],
+                "anchor": "Victim",
+                "bone": "mixamorig:Spine1",
+                "direction": [
+                  -1.0,
+                  1.0,
+                  -1.0
+                ],
+                "offset": [
+                  -4.0,
+                  0.0,
+                  -30.0
+                ],
+                "phase": 0.20333334803581238
+              },
+              {
+                "actions": [
+                  {
+                    "name": "InkHitEffect",
+                    "normalBlend": 0.5,
+                    "reflect": false,
+                    "type": "Effect"
+                  }
+                ],
+                "anchor": "Victim",
+                "bone": "mixamorig:Spine1",
+                "direction": [
+                  0.0,
+                  1.0,
+                  -1.0
+                ],
+                "offset": [
+                  -4.0,
+                  0.0,
+                  -10.0
+                ],
+                "phase": 0.3500000238418579
+              },
+              {
+                "actions": [
+                  {
+                    "name": "",
+                    "pitchRandom": 0.0,
+                    "type": "SE"
+                  },
+                  {
+                    "name": "InkHitEffect",
+                    "normalBlend": 0.5,
+                    "reflect": false,
+                    "type": "Effect"
+                  }
+                ],
+                "anchor": "Victim",
+                "bone": "mixamorig:Spine1",
+                "direction": [
+                  2.0,
+                  1.0,
+                  -1.0
+                ],
+                "offset": [
+                  4.0,
+                  -10.0,
+                  -30.0
+                ],
+                "phase": 0.46000003814697266
+              }
+            ],
             "halfAngle": 1.0472,
             "maxDistance": 3.0,
             "placement": {
@@ -601,10 +696,10 @@
               "duration": 3.0,
               "useRootMotion": true
             },
-			"Broken": {
-				"animationName": "Stan_Idle",
-				"useRootMotion": true
-			},
+            "Broken": {
+              "animationName": "Stan_Idle",
+              "useRootMotion": true
+            },
             "Dying": {
               "animationName": "Died",
               "duration": 2.0
@@ -668,7 +763,7 @@
     },
     {
       "params": {
-        "maxHealth": 1000.0,
+        "maxHealth": 500.0,
         "maxLife": 100
       },
       "type": "HP"

@@ -31,20 +31,27 @@ void TutorialGuide::Finalize()
 	bus_ = nullptr;
 }
 
-bool TutorialGuide::Start(const std::string& screenName)
+bool TutorialGuide::Start(const std::vector<std::string>& pages)
 {
-	if (!bus_ || phase_ != Phase::Idle) return false;
+	if (!bus_ || phase_ != Phase::Idle || pages.empty()) return false;
 
-	screen_ = screenName;
+	pages_ = pages;
+	pageIndex_ = 0;
 	finished_ = false;
-	shown_ = false;
-	hidden_ = false;
-	phase_ = Phase::Showing;
 
 	Events::PublishPause(*bus_, pauseId_);
 	SetInputLock(true);
-	RequestScreen(true, false);
+	ShowPage();
 	return true;
+}
+
+void TutorialGuide::ShowPage()
+{
+	screen_ = pages_[pageIndex_];
+	shown_ = false;
+	hidden_ = false;
+	phase_ = Phase::Showing;
+	RequestScreen(true, false);
 }
 
 void TutorialGuide::Update(float dt)
@@ -66,7 +73,10 @@ void TutorialGuide::Update(float dt)
 		break;
 
 	case Phase::Hiding:
-		if (hidden_) Finish();
+		if (!hidden_) break;
+		// Idleを経由せず、停止とロックを維持したまま次のページへ
+		if (++pageIndex_ < pages_.size()) ShowPage();
+		else Finish();
 		break;
 
 	case Phase::Idle:
@@ -82,6 +92,7 @@ void TutorialGuide::Cancel()
 	Release();
 	phase_ = Phase::Idle;
 	screen_.clear();
+	pages_.clear();
 }
 
 void TutorialGuide::RequestScreen(bool visible, bool instant)
@@ -117,5 +128,6 @@ void TutorialGuide::Finish()
 	Release();
 	phase_ = Phase::Idle;
 	screen_.clear();
+	pages_.clear();
 	finished_ = true;
 }

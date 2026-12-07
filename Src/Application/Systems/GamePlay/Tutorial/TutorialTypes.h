@@ -4,7 +4,7 @@
 #include <vector>
 
 // チュートリアル用の設定データ。値はTutorialDataTableで生成する。
-// guideScreen: 開始時に全体停止で表示する説明 / goalScreen: 課題の間ずっと出す達成条件。空なら出さない。
+// guideScreens: 開始時に全体停止で順に表示する説明(複数ページ) / goalScreen: 課題の間ずっと出す達成条件。空なら出さない。
 
 struct EnemySpawnData
 {
@@ -14,7 +14,7 @@ struct EnemySpawnData
 
 struct ReachAreaData
 {
-	std::string guideScreen;
+	std::vector<std::string> guideScreens;
 	std::string goalScreen;
 	std::string triggerPrefabId; // 到達判定用トリガーのPrefab id(範囲はPrefab側で決める)
 	Math::Vector3 targetPosition;
@@ -22,14 +22,14 @@ struct ReachAreaData
 
 struct BattleData
 {
-	std::string guideScreen;
+	std::vector<std::string> guideScreens;
 	std::string goalScreen;
 	float attackDelay = -1.0f; // 説明が閉じてから敵の攻撃を解禁するまでの秒数(負なら解禁しない)
 };
 
 struct ParryData
 {
-	std::string guideScreen;
+	std::vector<std::string> guideScreens;
 	std::string goalScreen;
 	std::string promptScreen; // 敵の攻撃直前に出す合図(暗幕なし。敵だけ止めるので全体停止の説明は使えない)
 	float attackDelay = -1.0f; // 説明が閉じてから敵の攻撃を解禁するまでの秒数(負なら解禁しない)
@@ -62,10 +62,9 @@ struct TutorialConfig
 		add(parry.goalScreen);
 		add(finalBattle.goalScreen);
 		add(parry.promptScreen);
-		add(move.guideScreen);
-		add(attack.guideScreen);
-		add(parry.guideScreen);
-		add(finalBattle.guideScreen);
+		for (const auto* pages : { &move.guideScreens, &attack.guideScreens, &parry.guideScreens, &finalBattle.guideScreens }) {
+			for (const std::string& name : *pages) add(name);
+		}
 		return screens;
 	}
 };

@@ -489,6 +489,7 @@
     <ClInclude Include="Src\Application\Editor\Tools\CharacterEditor.h" />
     <ClInclude Include="Src\Application\Editor\Tools\ColliderEditor.h" />
     <ClInclude Include="Src\Application\Editor\Tools\EffectEditor.h" />
+    <ClInclude Include="Src\Application\Editor\Tools\FatalityCueEditor.h" />
     <ClInclude Include="Src\Application\Editor\Tools\MapEditor.h" />
     <ClInclude Include="Src\Application\Editor\Tools\ShaderTuningEditor.h" />
     <ClInclude Include="Src\Application\Editor\Tools\ShapeEffectEditor.h" />
@@ -688,6 +689,7 @@
     <ClCompile Include="Src\Application\Editor\Tools\CharacterEditor.cpp" />
     <ClCompile Include="Src\Application\Editor\Tools\ColliderEditor.cpp" />
     <ClCompile Include="Src\Application\Editor\Tools\EffectEditor.cpp" />
+    <ClCompile Include="Src\Application\Editor\Tools\FatalityCueEditor.cpp" />
     <ClCompile Include="Src\Application\Editor\Tools\MapEditor.cpp" />
     <ClCompile Include="Src\Application\Editor\Tools\ShaderTuningEditor.cpp" />
     <ClCompile Include="Src\Application\Editor\Tools\ShapeEffectEditor.cpp" />

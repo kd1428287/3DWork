@@ -1,10 +1,15 @@
 ﻿#pragma once
+#include <cstddef>
 #include <cstdint>
 #include <string>
+#include <vector>
 
 class EventBus;
 
-// チュートリアルの説明1回分の進行
+// チュートリアルの説明1回分の進行。各フェーズで使い回す。
+// 表示 → 入力待ち → 非表示の間、ゲームを止めて入力をロックする。
+// 複数ページは先頭から順に表示し、停止とロックは最後のページが閉じるまで維持する。
+// 最初の説明は、各コンポーネントのAwake(購読)が済む初回のOnUpdate以降に始めること
 class TutorialGuide
 {
 public:
@@ -13,8 +18,8 @@ public:
 	// 実行中なら停止とロックを解除し、購読をやめる。シーンの依存が破棄される前に呼ぶ
 	void Finalize();
 
-	// 画面名の説明を始める。実行中は無視してfalse
-	bool Start(const std::string& screenName);
+	// 画面名の配列を先頭から順に表示する。実行中・空は無視してfalse
+	bool Start(const std::vector<std::string>& pages);
 	// 毎フレーム呼ぶ。入力待ちと進行を行う
 	void Update(float dt);
 	// 実行中のものを打ち切る。停止とロックを解除し、画面は即時に隠す
@@ -28,6 +33,8 @@ private:
 	enum class Phase { Idle, Showing, Waiting, Hiding };
 
 	void RequestScreen(bool visible, bool instant);
+	// pageIndex_のページを表示する(停止とロックは触らない)
+	void ShowPage();
 	void SetInputLock(bool locked);
 	// 停止とロックを解除する(重ねて呼んでも安全)
 	void Release();
@@ -35,7 +42,9 @@ private:
 
 	EventBus* bus_ = nullptr;
 	Phase phase_ = Phase::Idle;
-	std::string screen_;
+	std::vector<std::string> pages_;
+	std::size_t pageIndex_ = 0;
+	std::string screen_;	// 表示中のページ
 	bool finished_ = false;
 
 	uint64_t pauseId_ = 0;	// 時間停止の要求id(0なら停止していない)

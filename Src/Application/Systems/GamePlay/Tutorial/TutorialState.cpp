@@ -29,11 +29,11 @@ namespace
 		ctx->sceneBus->Publish(e);
 	}
 
-	// 全体停止つきの説明を開始する。名前が空なら何もしない
-	void StartGuide(TutorialContext* ctx, const std::string& screen)
+	// 全体停止つきの説明を開始する。ページが空なら何もしない
+	void StartGuide(TutorialContext* ctx, const std::vector<std::string>& pages)
 	{
-		if (screen.empty() || ctx->guide == nullptr) return;
-		ctx->guide->Start(screen);
+		if (pages.empty() || ctx->guide == nullptr) return;
+		ctx->guide->Start(pages);
 	}
 
 	// 説明が閉じるまで課題を始めないための判定
@@ -56,7 +56,7 @@ void StateReachArea::Enter(TutorialContext* ctx) {
 	isReached_ = false;
 	isSpawned_ = false;
 	RequestScreen(ctx, data_.goalScreen, true);
-	StartGuide(ctx, data_.guideScreen);
+	StartGuide(ctx, data_.guideScreens);
 }
 
 void StateReachArea::Update(TutorialContext* ctx, float deltaTime) {
@@ -98,7 +98,7 @@ void StateEnemyBattle::Enter(TutorialContext* ctx) {
 	if (isCompleted_) return;
 
 	RequestScreen(ctx, data_.goalScreen, true);
-	StartGuide(ctx, data_.guideScreen);
+	StartGuide(ctx, data_.guideScreens);
 }
 
 void StateEnemyBattle::Update(TutorialContext* ctx, float deltaTime)
@@ -138,7 +138,7 @@ void StateParry::Enter(TutorialContext* ctx) {
 	if (isCompleted_) return;
 
 	RequestScreen(ctx, data_.goalScreen, true);
-	StartGuide(ctx, data_.guideScreen);
+	StartGuide(ctx, data_.guideScreens);
 }
 
 void StateParry::Update(TutorialContext* ctx, float deltaTime) {

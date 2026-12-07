@@ -1,4 +1,4 @@
-﻿//#include <algorithm>
+//#include <algorithm>
 //#include <cassert>
 //#include <cfloat>
 //#include <cmath>
@@ -179,6 +179,12 @@ Math::Vector3 EnemyAIController::GetDesiredVelocity()
 
 // --- IHitReactionQuery ----------------------------------------------------
 bool EnemyAIController::IsGuarding() const
+{
+	// 敵は能動ガードをしない。アーマーはIsHyperArmor()で扱う
+	return false;
+}
+
+bool EnemyAIController::IsHyperArmor() const
 {
 	// ハイパーアーマー無しの敵は、攻撃中も常に被弾で怯む
 	return data_.hyperArmor && !isVulnerable_;
