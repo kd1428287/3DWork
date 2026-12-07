@@ -1,4 +1,5 @@
-﻿#pragma once
+
+#pragma once
 #include <functional>
 #include <memory>
 #include <string>
@@ -18,16 +19,18 @@ public:
 	void OnDied(EnemyAIController* owner) override;
 	void OnBroken(EnemyAIController* owner, bool byHealth) override;
 	void OnFatalized(EnemyAIController* owner) override;
+	void OnResurrected(EnemyAIController* owner) override;
 
 	float GetDespawnDelay(const EnemyAIController* owner) const override;
 
 protected:
 	// 数値が小さいほど優先度が高い(0が最優先)
 	enum class ReactionPriority : int {
-		BigStagger = 0,
-		Deflected = 1,
-		HitReaction = 2,
-		Spawn = 3,
+		GetUp = 0,
+		BigStagger = 1,
+		Deflected = 2,
+		HitReaction = 3,
+		Spawn = 4,
 	};
 
 	// --- BT組み立ての部品 ---
@@ -59,3 +62,5 @@ private:
 
 	PendingReaction pending_;
 };
+
+

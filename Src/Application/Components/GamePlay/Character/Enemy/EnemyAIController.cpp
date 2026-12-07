@@ -1,3 +1,4 @@
+
 //#include <algorithm>
 //#include <cassert>
 //#include <cfloat>
@@ -709,6 +710,7 @@ void EnemyAIController::OnResurrected()
 {
 	// 致命完了でLifeが消費され、Resurrectが来た(HealthComponent側で全回復済み)
 	EnterNormal();
+	if (behavior_) behavior_->OnResurrected(this);
 }
 
 void EnemyAIController::EnterNormal()
@@ -760,3 +762,5 @@ void EnemyAIController::RequestDespawn()
 	}
 	context->objectManager->Destroy(GetOwner());
 }
+
+

@@ -1,4 +1,5 @@
-﻿#include "StandardEnemyBehavior.h"
+
+#include "StandardEnemyBehavior.h"
 #include "EnemyAIController.h"
 #include "Application/Definitions/Character/Enemy/EnemyBlackboardKeys.h"
 #include "Application/Definitions/Character/Common/BehaviorTree/BTComposite.h"
@@ -75,6 +76,12 @@ void StandardEnemyBehavior::OnFatalized(EnemyAIController* owner)
 	PlayOneShotAnimation(owner, "Fatalized", false);
 }
 
+void StandardEnemyBehavior::OnResurrected(EnemyAIController* owner)
+{
+	// 致命後の起き上がり。"GetUp"が未定義の敵では要求が捨てられる
+	RequestReaction(owner, "GetUp", ReactionPriority::GetUp);
+}
+
 float StandardEnemyBehavior::GetDespawnDelay(const EnemyAIController* owner) const
 {
 	const auto& data = owner->GetData();
@@ -133,3 +140,5 @@ bool StandardEnemyBehavior::PlayOneShotAnimation(EnemyAIController* owner, const
 	}
 	return true;
 }
+
+

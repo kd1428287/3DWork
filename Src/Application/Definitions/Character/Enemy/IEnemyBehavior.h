@@ -1,4 +1,5 @@
-﻿#pragma once
+
+#pragma once
 #include "../Common/BehaviorTree/IBTNode.h"
 #include "Application/Components/GamePlay/Character/Common/AttackSourceComponent.h"
 #include "Application/Core/EventBus/Events/CombatEvents.h"
@@ -40,6 +41,10 @@ public:
 
 	virtual void OnFatalized(EnemyAIController* owner) {}
 
+	// 致命完了で残機を消費して復活した時に呼ばれる(EnterNormal()の後)。起き上がり演出の要求などをここで行う。
+	virtual void OnResurrected(EnemyAIController* owner) {}
+
 	// 死亡から消滅までの猶予秒数。Dying尺+余白をowner->GetData()から算出するためownerを受け取る。
 	virtual float GetDespawnDelay(const EnemyAIController* owner) const { return 1.5f; }
 };
+

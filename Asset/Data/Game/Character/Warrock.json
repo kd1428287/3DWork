@@ -709,6 +709,11 @@
               "duration": 5.0,
               "useRootMotion": true
             },
+			"GetUp": {
+				"animationName": "Roaring",
+				"duration": 3.0,
+				"useRootMotion": true
+			},
             "HitReaction": {
               "animationName": "Hit_Middle",
               "duration": 0.4
