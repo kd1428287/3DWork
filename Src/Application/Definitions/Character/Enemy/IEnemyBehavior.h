@@ -33,6 +33,9 @@ public:
 	// 自分の攻撃がパリィされた時に呼ばれる。
 	virtual void OnAttackDeflected(EnemyAIController* owner, const Events::AttackDeflected& event) {}
 
+	// 溜め中の攻撃が、中断できる攻撃(プレイヤーのチャージ攻撃等)を受けて中断される時に呼ばれる。
+	virtual void OnAttackInterrupted(EnemyAIController* owner) {}
+
 	// 共通の死亡処理(移動停止・当たり判定無効化等)の直後に呼ばれる。Dyingアニメ再生などをここで行う。
 	virtual void OnDied(EnemyAIController* owner) {}
 

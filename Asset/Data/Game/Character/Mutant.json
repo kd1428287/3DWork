@@ -471,18 +471,9 @@
     },
     {
       "params": {
-        "hitStopDelaySeconds": 0.0,
-        "largeStaggerDuration": 0.6,
-        "parry": {
-          "enableCameraShake": true,
-          "cameraShakeIntensity": 0.6,
-          "enableHitStop": true,
-          "hitStopDurationSeconds": 0.08,
-          "enableDistortion": true
-        },
         "hitShake": {
-          "perSecond": 1.5,
           "frequency": 12.0,
+          "perSecond": 1.5,
           "posAmplitude": [
             0.05,
             0.05,
@@ -494,9 +485,18 @@
             0.15
           ]
         },
+        "hitStopDelaySeconds": 0.0,
+        "largeStaggerDuration": 0.6,
+        "parry": {
+          "cameraShakeIntensity": 0.6,
+          "enableCameraShake": true,
+          "enableDistortion": true,
+          "enableHitStop": true,
+          "hitStopDurationSeconds": 0.08
+        },
         "parryShake": {
-          "perSecond": 6.0,
           "frequency": 25.0,
+          "perSecond": 6.0,
           "posAmplitude": [
             0.04,
             0.04,
@@ -646,7 +646,7 @@
     },
     {
       "params": {
-        "maxHealth": 30.0,
+        "maxHealth": 100.0,
         "maxLife": 1
       },
       "type": "HP"

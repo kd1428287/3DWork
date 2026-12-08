@@ -1,4 +1,5 @@
-﻿#pragma once
+
+#pragma once
 #include <algorithm>
 #include <cfloat>
 #include <optional>
@@ -92,7 +93,7 @@ struct EnemyAttackDefinition
 
 	float weight = 1.0f;	// 抽選重み
 
-	bool isInterruptible_ = false; // (チャージ攻撃などで)キャンセル可能行動か
+	bool isInterruptible = false;	// 溜め(chargeData)中に、canInterruptの攻撃で中断できるか
 
 	// 攻撃中の向き制御(ターゲット追従の速さ)。
 	EnemyAttackFacingData facing;
@@ -256,3 +257,4 @@ struct EnemyAIData
 	// データを持たせるところまで。EnemyAIData.h冒頭コメント参照)。
 	std::string rootMotionBoneName = "mixamorig:Hips";
 };
+

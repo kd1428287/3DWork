@@ -48,6 +48,12 @@ void StandardEnemyBehavior::OnAttackDeflected(EnemyAIController* owner, const Ev
 	RequestReaction(owner, "AttackDeflected", ReactionPriority::Deflected);
 }
 
+void StandardEnemyBehavior::OnAttackInterrupted(EnemyAIController* owner)
+{
+	// 溜めを中断された。大スタンの演出で怯ませる(攻撃本体はBTがResetする)
+	RequestReaction(owner, "BigStagger", ReactionPriority::BigStagger);
+}
+
 void StandardEnemyBehavior::OnDied(EnemyAIController* owner)
 {
 	owner->StopMovement();

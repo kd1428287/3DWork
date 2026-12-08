@@ -363,6 +363,7 @@
     <ClInclude Include="Src\Application\Components\Graphics\UI\Gauge\GaugeBinding.h" />
     <ClInclude Include="Src\Application\Components\Graphics\UI\Gauge\GaugeComponent.h" />
     <ClInclude Include="Src\Application\Components\Graphics\UI\Image\UIImageComponent.h" />
+    <ClInclude Include="Src\Application\Components\Graphics\UI\Ink\InkBlotComponent.h" />
     <ClInclude Include="Src\Application\Components\Graphics\UI\Text\TextComponent.h" />
     <ClInclude Include="Src\Application\Components\Graphics\UI\UITransformComponent.h" />
     <ClInclude Include="Src\Application\Components\Physics\Collision\BodySurfaceQuery.h" />
@@ -535,6 +536,7 @@
     <ClInclude Include="Src\Application\Scene\BaseScene\BaseScene.h" />
     <ClInclude Include="Src\Application\Scene\BaseScene\IUIScreenEffect.h" />
     <ClInclude Include="Src\Application\Scene\BaseScene\UIFadeEffect.h" />
+    <ClInclude Include="Src\Application\Scene\BaseScene\UIInkSpreadEffect.h" />
     <ClInclude Include="Src\Application\Scene\BaseScene\UIScreenDirector.h" />
     <ClInclude Include="Src\Application\Scene\GameScene\GameScene.h" />
     <ClInclude Include="Src\Application\Scene\ResultScene\ResultScene.h" />
@@ -928,6 +930,10 @@
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Pixel</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
+    </FxCompile>
+    <FxCompile Include="Src\Framework\Shader\SpriteShader\KdSpriteShader_PS_Ink.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
     </FxCompile>
     <FxCompile Include="Src\Framework\Shader\SpriteShader\KdSpriteShader_VS.hlsl">

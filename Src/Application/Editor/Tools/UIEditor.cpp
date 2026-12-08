@@ -4,6 +4,7 @@
 #include "Application/Factories/ComponentRegistry.h"
 #include "../Common/EditorUtil.h"
 #include "../EditorHost.h"
+#include "Application/Components/Graphics/UI/Ink/InkBlotComponent.h"
 
 #include "imgui_internal.h"
 
@@ -279,6 +280,14 @@ void UIEditor::Update()
 	CheckHotReload();
 	UpdateDirtyFlag();
 
+	// InkBlotのプレビュー時間。ループ中は0→1→0を往復する
+	m_inkTime += Application::Instance().GetDeltaTime();
+	if (m_inkLoop)
+	{
+		const float t = std::fmod(m_inkTime / 1.5f, 2.0f);
+		m_inkProgress = t < 1.0f ? t : 2.0f - t;
+	}
+
 	ImGuiViewport* mainViewport = ImGui::GetMainViewport();
 
 	ImGui::SetNextWindowPos(
@@ -466,6 +475,44 @@ void UIEditor::RenderPreviewViewport()
 			}
 		};
 
+	// InkBlotComponent::DrawSprite()と同じ。進行度はメニューのスライダー
+	auto drawInkBlot = [&](const UIElement& e, const UILayout& l)
+		{
+			const ComponentEntry* c = e.FindComponent("InkBlot");
+			if (!c || m_inkProgress <= 0.0f) return;
+
+			const DirectX::SimpleMath::Vector2 size(l.size.x * l.scale.x, l.size.y * l.scale.y);
+			if (size.x <= 0.0f || size.y <= 0.0f) return;
+
+			const DirectX::SimpleMath::Vector2 base = ResolveUIBase(l, m_refSize);
+			const DirectX::SimpleMath::Vector2 min = base - DirectX::SimpleMath::Vector2(size.x * l.pivot.x, size.y * l.pivot.y);
+
+			const InkBlotConfig d;
+			const nlohmann::json& p = c->params;
+
+			KdSpriteShader::InkBlotParams ink;
+			ink.Progress = InkBlotComponent::EaseProgress(m_inkProgress);
+			ink.Aspect = size.x / size.y;
+			ink.NoiseScale = p.value("noiseScale", d.noiseScale);
+			ink.Roughness = p.value("roughness", d.roughness);
+			ink.Tendril = p.value("tendril", d.tendril);
+			ink.TendrilFreq = p.value("tendrilFreq", d.tendrilFreq);
+			ink.Softness = p.value("softness", d.softness);
+			ink.ShapePower = p.value("shapePower", d.shapePower);
+			ink.Seed = p.value("seed", d.seed);
+			ink.Time = m_inkTime;
+
+			Math::Color color(d.color.x, d.color.y, d.color.z, p.value("opacity", d.opacity));
+			if (p.contains("color") && p["color"].is_array() && p["color"].size() >= 3)
+			{
+				color.x = p["color"][0].get<float>();
+				color.y = p["color"][1].get<float>();
+				color.z = p["color"][2].get<float>();
+			}
+
+			spr.DrawInkBlot((int)min.x, (int)min.y, (int)size.x, (int)size.y, ink, &color);
+		};
+
 	KdShaderManager::Instance().ChangeBlendState(KdBlendState::Alpha);
 	spr.Begin();
 
@@ -480,6 +527,7 @@ void UIEditor::RenderPreviewViewport()
 		UILayout l;
 		if (!ReadUILayout(*e, l) || l.world) continue;
 
+		drawInkBlot(*e, l);
 		drawImage(*e, l);
 		drawText(*e, l);
 	}
@@ -540,6 +588,12 @@ void UIEditor::DrawMainMenu()
 	ImGui::DragFloat("##snap", &m_snapValue, 0.5f, 1.0f, 256.0f, "%.0f");
 	ImGui::SameLine();
 	ImGui::Text("Elements : %d", (int)m_elements.size());
+
+	ImGui::SameLine();
+	ImGui::SetNextItemWidth(160.0f);
+	ImGui::SliderFloat("Ink Preview", &m_inkProgress, 0.0f, 1.0f);
+	ImGui::SameLine();
+	ImGui::Checkbox("Loop", &m_inkLoop);
 
 	ImGui::End();
 }
@@ -606,6 +660,8 @@ void UIEditor::DrawHierarchy()
 	if (ImGui::Button("+ Text")) { AddElement("Text"); }
 	ImGui::SameLine();
 	if (ImGui::Button("+ Button")) { AddElement("Button"); }
+	ImGui::SameLine();
+	if (ImGui::Button("+ Ink")) { AddElement("Ink"); }
 
 	ImGui::BeginDisabled(FindSelected() == nullptr);
 	if (ImGui::Button("- Remove")) { RemoveSelected(); }
@@ -990,6 +1046,12 @@ void UIEditor::AddElement(const std::string& preset)
 		ComponentEntry text = MakeEntry("Text");
 		text.params["text"] = "Text";
 		e.components = { transform, text };
+	}
+	else if (preset == "Ink")
+	{
+		// sizeが最終的な染みの範囲
+		transform.params["size"] = { 900.0f, 400.0f };
+		e.components = { transform, MakeEntry("InkBlot") };
 	}
 	else
 	{

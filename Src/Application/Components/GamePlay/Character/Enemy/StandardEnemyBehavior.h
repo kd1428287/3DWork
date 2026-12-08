@@ -16,6 +16,7 @@ class StandardEnemyBehavior : public IEnemyBehavior
 public:
 	void OnStaggered(EnemyAIController* owner, bool isLarge, float duration) override;
 	void OnAttackDeflected(EnemyAIController* owner, const Events::AttackDeflected& event) override;
+	void OnAttackInterrupted(EnemyAIController* owner) override;
 	void OnDied(EnemyAIController* owner) override;
 	void OnBroken(EnemyAIController* owner, bool byHealth) override;
 	void OnFatalized(EnemyAIController* owner) override;

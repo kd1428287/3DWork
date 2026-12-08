@@ -28,7 +28,7 @@ COMPONENT_PARAMS_DEFINE_TYPE(AttackChargeData,
 
 
 COMPONENT_PARAMS_DEFINE_TYPE(AttackDamageData,
-	damage, postureDamage, guardDamageRatio, guardPostureDamageRatio, parryPostureDamage, isParryable, isReboundable)
+	damage, postureDamage, guardDamageRatio, guardPostureDamageRatio, parryPostureDamage, isParryable, isReboundable, canInterrupt)
 
 COMPONENT_PARAMS_DEFINE_TYPE(DeflectReaction, recoilChain, recoilStrength)
 

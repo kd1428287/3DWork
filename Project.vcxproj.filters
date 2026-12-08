@@ -307,6 +307,9 @@
     <Filter Include="Src\Application\Components\GamePlay\Character\Enemy\Mutant">
       <UniqueIdentifier>{73d19c47-74d2-44e0-9813-cb645e39f124}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\Components\Graphics\UI\Ink">
+      <UniqueIdentifier>{9a5350d1-60c0-4f3f-9027-50885bd74ee9}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -1359,6 +1362,12 @@
     <ClInclude Include="Src\Application\Editor\Tools\FatalityCueEditor.h">
       <Filter>Src\Application\Editor\Tools</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\Components\Graphics\UI\Ink\InkBlotComponent.h">
+      <Filter>Src\Application\Components\Graphics\UI\Ink</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Scene\BaseScene\UIInkSpreadEffect.h">
+      <Filter>Src\Application\Scene\BaseScene</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -2033,6 +2042,9 @@
     </FxCompile>
     <FxCompile Include="Src\Framework\Shader\StandardShader\KdStandardShader_PS_LitFluid.hlsl">
       <Filter>Src\Framework\Shader\StandardShader</Filter>
+    </FxCompile>
+    <FxCompile Include="Src\Framework\Shader\SpriteShader\KdSpriteShader_PS_Ink.hlsl">
+      <Filter>Src\Framework\Shader\SpriteShader</Filter>
     </FxCompile>
   </ItemGroup>
 </Project>

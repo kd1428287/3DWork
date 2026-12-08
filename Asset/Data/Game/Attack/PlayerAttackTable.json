@@ -628,7 +628,8 @@
           "guardPostureDamageRatio": 0.5,
           "parryPostureDamage": 60.0,
           "isParryable": true,
-          "isReboundable": true
+          "isReboundable": true,
+          "canInterrupt": true
         },
         "visualData": {
           "hitFeedback": [

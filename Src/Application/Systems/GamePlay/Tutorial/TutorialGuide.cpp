@@ -1,4 +1,4 @@
-﻿#include "TutorialGuide.h"
+#include "TutorialGuide.h"
 #include "Application/main.h"
 #include "Application/Core/EventBus/EventBus.h"
 #include "Application/Core/EventBus/Events/InputLockEvents.h"
@@ -9,6 +9,10 @@ namespace
 {
 	// 説明を閉じる入力
 	constexpr const char* kCloseAction = "UIConfirm";
+
+	// 説明ページの表示演出(UIScreenDirectorに登録済みの名前)と、開閉にかける秒数
+	constexpr const char* kGuideEffect = "InkSpread";
+	constexpr float kGuideDuration = 0.7f;
 }
 
 void TutorialGuide::Init(EventBus& bus)
@@ -102,7 +106,8 @@ void TutorialGuide::RequestScreen(bool visible, bool instant)
 	Events::UIScreenRequest e;
 	e.screen = screen_;
 	e.visible = visible;
-	if (instant) e.duration = 0.0f;
+	e.effect = kGuideEffect;
+	e.duration = instant ? 0.0f : kGuideDuration;
 	bus_->Publish(e);
 }
 

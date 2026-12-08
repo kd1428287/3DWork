@@ -1,9 +1,10 @@
-﻿#include "UIScreenDirector.h"
+#include "UIScreenDirector.h"
 #include <algorithm>
 #include "Application/main.h"
 #include "Application/Definitions/UI/UIData.h"
 #include "Application/Factories/Prefab/PrefabFactory.h"
 #include "UIFadeEffect.h"
+#include "UIInkSpreadEffect.h"
 
 namespace
 {
@@ -16,6 +17,7 @@ UIScreenDirector::UIScreenDirector(ObjectManager& objManager, EventBus& bus)
 	: objManager_(objManager), bus_(bus)
 {
 	fade_ = effects_.emplace(kDefaultEffect, std::make_unique<UIFadeEffect>()).first->second.get();
+	effects_.emplace("InkSpread", std::make_unique<UIInkSpreadEffect>());
 
 	requestSub_ = bus_.SubscribeScoped<Events::UIScreenRequest>(
 		[this](const Events::UIScreenRequest& e) { OnRequest(e); });

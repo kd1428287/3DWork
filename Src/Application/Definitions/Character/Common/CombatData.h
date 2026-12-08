@@ -1,4 +1,5 @@
-﻿#pragma once
+
+#pragma once
 #include <string>
 #include "nlohmann/json.hpp"
 #include "CharacterDefinitionCommon.h"
@@ -21,6 +22,7 @@ struct AttackDamageData
 	float parryPostureDamage = 40.0f;	  // パリィされた場合の自身への体幹ダメージ
 	bool  isParryable = true;			  // パリィ可能かどうか
 	bool  isReboundable = true;			  // パリィ時怯むかどうか
+	bool  canInterrupt = false;			  // 溜め中の中断可能な敵攻撃(isInterruptible)を中断できるか
 };
 
 // 攻撃がパリィされて弾かれた時の、攻撃側自身の反応。弾かれた時の中断などのフラグは、ここへ足す。
@@ -100,3 +102,5 @@ struct AttackData
 	// このAttackのActiveフェーズで有効化するWeaponSetComponent上のスロット名
 	std::vector<std::string> weaponSlots = { "Main" };
 };
+
+

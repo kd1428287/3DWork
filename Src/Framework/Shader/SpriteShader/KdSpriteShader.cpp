@@ -1,4 +1,4 @@
-﻿#include "Framework/KdFramework.h"
+#include "Framework/KdFramework.h"
 
 #include "KdSpriteShader.h"
 
@@ -54,11 +54,22 @@ bool KdSpriteShader::Init()
 		}
 	}
 
+	// インクの染み用ピクセルシェーダ
+	{
+		#include "KdSpriteShader_PS_Ink.shaderInc"
+
+		if (FAILED(KdDirect3D::Instance().WorkDev()->CreatePixelShader(compiledBuffer, sizeof(compiledBuffer), nullptr, &m_PS_Ink))) {
+			Release();
+			return false;
+		}
+	}
+
 	//-------------------------------------
 	// 定数バッファ作成
 	//-------------------------------------
 	m_cb0.Create();
 	m_cb1.Create();
+	m_cbInk.Create();
 
 	return true;
 }
@@ -67,9 +78,11 @@ void KdSpriteShader::Release()
 {
 	KdSafeRelease(m_VS);
 	KdSafeRelease(m_PS);
+	KdSafeRelease(m_PS_Ink);
 	KdSafeRelease(m_VLayout);
 	m_cb0.Release();
 	m_cb1.Release();
+	m_cbInk.Release();
 }
 
 void KdSpriteShader::Begin(bool linear, bool disableZBuffer)
@@ -200,6 +213,33 @@ void KdSpriteShader::DrawTex(const KdTexture* tex, int x, int y, int w, int h, c
 	KdDirect3D::Instance().WorkDevContext()->PSSetShaderResources(0, 1, &srv);
 
 	// この関数でBeginした場合は、Endしておく
+	if (!bBgn)End();
+}
+
+// DrawTexの四角形生成を流用し、PSだけをインク用へ差し替えて描く
+void KdSpriteShader::DrawInkBlot(int x, int y, int w, int h, const InkBlotParams& params, const Math::Color* color)
+{
+	if (w <= 0 || h <= 0) return;
+
+	const bool bBgn = m_isBegin;
+	if (!bBgn)Begin();
+
+	float* v = m_cbInk.Work().v;
+	v[0] = params.Progress;		v[1] = params.Aspect;
+	v[2] = params.NoiseScale;	v[3] = params.Roughness;
+	v[4] = params.Tendril;		v[5] = params.TendrilFreq;
+	v[6] = params.Softness;		v[7] = params.ShapePower;
+	v[8] = params.Seed;			v[9] = params.Time;
+	m_cbInk.Write();
+
+	ID3D11DeviceContext* devCon = KdDirect3D::Instance().WorkDevContext();
+	devCon->PSSetConstantBuffers(2, 1, m_cbInk.GetAddress());
+	devCon->PSSetShader(m_PS_Ink, 0, 0);
+
+	DrawTex(KdDirect3D::Instance().GetWhiteTex().get(), x, y, w, h, nullptr, color, Math::Vector2(0.0f, 0.0f));
+
+	devCon->PSSetShader(m_PS, 0, 0);
+
 	if (!bBgn)End();
 }
 

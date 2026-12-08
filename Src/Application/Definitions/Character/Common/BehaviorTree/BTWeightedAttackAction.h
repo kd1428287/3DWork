@@ -1,4 +1,5 @@
-﻿#pragma once
+
+#pragma once
 #include <algorithm>
 #include <random>
 #include "IBTNode.h"
@@ -22,6 +23,7 @@
 //   void NotifyAttackCompleted(float)
 //   void SetVulnerable(bool)
 //   void SetAttackCommitted(bool)
+//   void SetInterruptible(bool)
 //   void PlayTelegraphEffect(const EnemyAttackTelegraphData&, float convergeDuration)
 //   void FinishTelegraphEffect()
 //   void StopTelegraphEffect()
@@ -33,6 +35,8 @@
 // 向き: EnemyAttackDefinition::facingに従い、Windup/Activeの間だけターゲットへ滑らかに向き直る
 //       (Recoveryでは追従しない)。windupTurnSpeedが0以下の技は、開始時に一度だけ瞬時に正対する。
 //       追従の解除はフェーズ移行時とReset()で行う(解除し忘れると移動方向への自動追従が効かなくなる)。
+// 溜め: chargeData.isEnabledの技はWindupの前にChargeフェーズ(chargeTime)を挟む。
+//       中断可能な技(isInterruptible)は、溜め中だけSetInterruptible(true)にする。
 // 隙: SetVulnerable(true)はRecovery中だけ。完了・中断どちらでも抜ける時にfalseへ戻す。
 // 怯み無効: SetAttackCommitted(true)はWindup開始〜Active終了まで。Recovery移行とReset()でfalseへ戻す。
 // インターバル: Recovery完了時にNotifyAttackCompleted()を呼ぶ。中断(Reset)時は呼ばない。
@@ -63,6 +67,10 @@ public:
 
 		const AttackPhaseData& phaseData = current_->attackData.phaseData;
 		switch (phase_) {
+		case Phase::Charge:
+			if (elapsed_ >= current_->attackData.chargeData.chargeTime) BeginWindup(context);
+			break;
+
 		case Phase::Windup:
 			// 判定発生のleadTime前に、予備動作エフェクトを1回だけ出す
 			if (!telegraphFired_ && current_->telegraph.type != TelegraphType::None &&
@@ -146,8 +154,11 @@ public:
 			lastContext_->StopFacingTarget();
 		}
 
-		// 完了・中断どちらでも怯み無効を解除する
-		if (lastContext_ != nullptr) lastContext_->SetAttackCommitted(false);
+		// 完了・中断どちらでも怯み無効と溜め中の中断可能状態を解除する
+		if (lastContext_ != nullptr) {
+			lastContext_->SetAttackCommitted(false);
+			lastContext_->SetInterruptible(false);
+		}
 
 		phase_ = Phase::NotStarted;
 		elapsed_ = 0.0f;
@@ -155,11 +166,11 @@ public:
 	}
 
 private:
-	// Windup/Activeのturn速度が正なら追従し、それ以外(0以下、Recovery)は解除する
+	// Charge/Windup/Activeのturn速度が正なら追従し、それ以外(0以下、Recovery)は解除する
 	void UpdateFacing(T* context) const
 	{
 		float turnSpeed = 0.0f;
-		if (phase_ == Phase::Windup) turnSpeed = current_->facing.windupTurnSpeed;
+		if (phase_ == Phase::Charge || phase_ == Phase::Windup) turnSpeed = current_->facing.windupTurnSpeed;
 		else if (phase_ == Phase::Active) turnSpeed = current_->facing.activeTurnSpeed;
 
 		if (turnSpeed > 0.0f) {
@@ -170,13 +181,10 @@ private:
 		}
 	}
 
-	// 技の開始(最初の技・コンボの次の段で共用)。Windupを初期化する
+	// 技の開始(最初の技・コンボの次の段で共用)。溜めが有効ならChargeから、無ければWindupから始める
 	void StartAttack(T* context, const EnemyAttackDefinition* def)
 	{
 		current_ = def;
-		phase_ = Phase::Windup;
-		elapsed_ = 0.0f;
-		telegraphFired_ = false;
 		comboChecked_ = false;
 		windupDuration_ = def->attackData.phaseData.windup.duration;
 
@@ -185,9 +193,29 @@ private:
 		if (def->facing.windupTurnSpeed <= 0.0f) {
 			context->FaceHorizontalTarget(context->GetTargetPositionOrSelf());
 		}
-		context->PlayAnimation(def->attackData.phaseData.windup);
-		context->SetWeaponWindEmitting(def->attackData.weaponSlots, true, def->attackData.visualData.windPreset);
-		context->SetAttackCommitted(true);	// Windup開始から怯み無効
+		context->SetAttackCommitted(true);	// 溜め/Windup開始から怯み無効
+
+		const AttackChargeData& charge = def->attackData.chargeData;
+		if (charge.isEnabled) {
+			phase_ = Phase::Charge;
+			elapsed_ = 0.0f;
+			telegraphFired_ = false;
+			context->PlayAnimation(charge.clip);
+			context->SetInterruptible(def->isInterruptible);
+			return;
+		}
+		BeginWindup(context);
+	}
+
+	// Windupへ入る(溜め完了時・溜め無しの技の開始で共用)
+	void BeginWindup(T* context)
+	{
+		phase_ = Phase::Windup;
+		elapsed_ = 0.0f;
+		telegraphFired_ = false;
+		context->SetInterruptible(false);
+		context->PlayAnimation(current_->attackData.phaseData.windup);
+		context->SetWeaponWindEmitting(current_->attackData.weaponSlots, true, current_->attackData.visualData.windPreset);
 	}
 
 	// キャンセル開始に達したら1回だけリンクを判定し、繋がれば次の段を始める
@@ -206,7 +234,7 @@ private:
 		return true;
 	}
 
-	enum class Phase { NotStarted, Windup, Active, Recovery };
+	enum class Phase { NotStarted, Charge, Windup, Active, Recovery };
 	Phase phase_ = Phase::NotStarted;
 	float elapsed_ = 0.0f;
 	float windupDuration_ = 0.0f;	// 今回抽選したWindupの長さ
@@ -218,3 +246,5 @@ private:
 
 	ChooseFn chooseAttack_;
 };
+
+

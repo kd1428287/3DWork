@@ -116,6 +116,10 @@ void EnemyAIController::Awake()
 	parrySucceededSubscriber_ = localBus.SubscribeScoped<Events::AttackDeflected>(
 		[this](const Events::AttackDeflected& e) { OnAttackDeflected(e); });
 
+	// 溜め中に中断できる攻撃を受けた時の中断用(ダメージ処理はHitReactionComponentが行う)
+	attackHitSubscriber_ = localBus.SubscribeScoped<Events::AttackHit>(
+		[this](const Events::AttackHit& e) { OnAttackHit(e); });
+
 	// HP0(Down)で崩れへ入る。Life消費は致命完了(FatalityFinished)まで遅れる
 	downSubscriber_ = localBus.SubscribeScoped<Events::Down>(
 		[this](const Events::Down&) { EnterBroken(true); });
@@ -642,6 +646,14 @@ void EnemyAIController::OnAttackDeflected(const Events::AttackDeflected& e)
 	if (behavior_) behavior_->OnAttackDeflected(this, e);
 }
 
+void EnemyAIController::OnAttackHit(const Events::AttackHit& e)
+{
+	if (isDead_ || state_ != CombatState::Normal || !isInterruptible_ || !e.damageData.canInterrupt) return;
+
+	isInterruptible_ = false;	// 1回の溜めにつき1度だけ中断する
+	if (behavior_) behavior_->OnAttackInterrupted(this);
+}
+
 // --- 崩れ(Broken) / 致命(Fatalizing) --------------------------------------
 void EnemyAIController::EnterBroken(bool byHealth)
 {
@@ -674,6 +686,7 @@ void EnemyAIController::AbortCurrentAction()
 	SetWeaponWindEmitting(std::vector<std::string>(windSlots_), false);
 	if (weaponSet_ != nullptr) weaponSet_->StopAllAttacks();	// 判定とTrailが残らないように
 	isVulnerable_ = true;	// ハイパーアーマー解除
+	isInterruptible_ = false;
 }
 
 void EnemyAIController::UpdateCombatState(float deltaTime)

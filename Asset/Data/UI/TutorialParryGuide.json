@@ -60,7 +60,65 @@
             ],
             "position": [
               0.0,
-              200.0
+              0.0
+            ],
+            "rotation": 0.0,
+            "scale": [
+              1.0,
+              1.0
+            ],
+            "size": [
+              1200.0,
+              600.0
+            ],
+            "space": "Screen",
+            "worldOffset": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "type": "UITransform"
+        },
+        {
+          "params": {
+            "color": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "noiseScale": 1.2000000476837158,
+            "opacity": 0.8500000238418579,
+            "roughness": 0.25,
+            "seed": 0.0,
+            "shapePower": 3.0,
+            "softness": 0.07999999821186066,
+            "tendril": 0.15000000596046448,
+            "tendrilFreq": 2.5
+          },
+          "type": "InkBlot"
+        }
+      ],
+      "id": 5,
+      "name": "Ink5",
+      "parent": 0,
+      "visible": true
+    },
+    {
+      "components": [
+        {
+          "params": {
+            "anchor": [
+              0.5,
+              0.5
+            ],
+            "pivot": [
+              0.5,
+              0.5
+            ],
+            "position": [
+              0.0,
+              160.0
             ],
             "scale": [
               1.6,
@@ -148,7 +206,7 @@
               1.0
             ],
             "outlineWidth": 2.0,
-            "text": "敵の攻撃に合わせて右クリックでガードすると、パリィで弾き返せる。\n攻撃の直前に入力しよう。"
+            "text": "敵の攻撃に合わせて\n右クリックでガードすると、パリィで弾き返せる。\n攻撃の直前に入力しよう。"
           },
           "type": "Text"
         }
@@ -172,7 +230,7 @@
             ],
             "position": [
               0.0,
-              -250.0
+              -150.0
             ],
             "scale": [
               1.0,
@@ -215,7 +273,7 @@
       "visible": true
     }
   ],
-  "nextId": 5,
+  "nextId": 6,
   "refSize": [
     1280.0,
     720.0

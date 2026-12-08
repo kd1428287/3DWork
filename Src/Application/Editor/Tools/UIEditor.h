@@ -173,6 +173,11 @@ private:
 	KdTexture	m_previewTex;				// 基準解像度のオフスクリーンRT
 	bool		m_previewRendered = false;	// RenderPreviewViewport()が1度でも描けたか
 
+	// InkBlotのプレビュー(進行度スライダーとループ再生)
+	float	m_inkProgress = 1.0f;
+	bool	m_inkLoop = false;
+	float	m_inkTime = 0.0f;
+
 	std::unordered_map<std::string, std::shared_ptr<KdTexture>>	m_texCache;
 	std::unordered_map<std::string, TextBlock>					m_textCache;
 

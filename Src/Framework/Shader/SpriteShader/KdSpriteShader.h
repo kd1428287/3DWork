@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 //===================================================
 //
@@ -13,6 +13,21 @@ public:
 	{
 		Math::Vector3 Pos;
 		Math::Vector2 UV;
+	};
+
+	// インクの染みの見た目(HLSL側cbInkの並びと同じ順でGPUへ転送される)
+	struct InkBlotParams
+	{
+		float Progress = 0.0f;		// 広がり(0〜1)
+		float Aspect = 1.0f;		// 矩形の幅/高さ
+		float NoiseScale = 1.2f;
+		float Roughness = 0.25f;	// 縁の凹凸
+		float Tendril = 0.15f;		// にじみ(触手)
+		float TendrilFreq = 2.5f;
+		float Softness = 0.08f;
+		float ShapePower = 3.0f;	// 最終形。2=楕円、大きいほど角丸矩形
+		float Seed = 0.0f;
+		float Time = 0.0f;
 	};
 
 	//===========================================
@@ -95,6 +110,10 @@ public:
 		DrawTex(tex.lock().get(), x, y, tex.lock().get()->GetInfo().Width, tex.lock().get()->GetInfo().Height, srcRect, color, pivot);
 	}
 
+	// インクの染みを描画(矩形は左下基準。DrawTexと同じ座標系)
+	// ・color			… 墨色+不透明度(RGBA)
+	void DrawInkBlot(int x, int y, int w, int h, const InkBlotParams& params, const Math::Color* color);
+
 	// 点を描画
 	// ・x				… 点のX座標
 	// ・y				… 点のY座標
@@ -151,6 +170,7 @@ private:
 	ID3D11InputLayout*		m_VLayout = nullptr;		// 頂点レイアウト
 
 	ID3D11PixelShader*		m_PS = nullptr;				// ピクセルシェーダー
+	ID3D11PixelShader*		m_PS_Ink = nullptr;			// インクの染み用ピクセルシェーダー
 
 	// 定数バッファ
 	struct cbSprite {
@@ -166,6 +186,12 @@ private:
 		Math::Matrix		mProj;
 	};
 	KdConstantBuffer<cbProjection>	m_cb1;
+
+	// インクの染み用(HLSL側cbInkと並びを一致させる。InkBlotParamsの10個+パディング)
+	struct cbInk {
+		float				v[12] = {};
+	};
+	KdConstantBuffer<cbInk>	m_cbInk;
 
 	// Flag
 	bool					m_isBegin = false;

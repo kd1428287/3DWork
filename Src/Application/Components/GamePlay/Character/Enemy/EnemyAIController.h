@@ -1,3 +1,4 @@
+
 #pragma once
 #include "Application/Definitions/Character/Enemy/EnemyAIData.h"
 #include "Application/Definitions/Character/Enemy/EnemyBlackboardKeys.h"
@@ -144,6 +145,8 @@ public:
 	// Windup/Active中はtrue。通常被弾の怯みを無視する判定に使う(BTWeightedAttackActionが書き換える)。
 	void SetAttackCommitted(bool committed) { isAttackCommitted_ = committed; }
 	bool IsAttackCommitted() const { return isAttackCommitted_; }
+	// 中断可能な溜め中はtrue。canInterruptの攻撃を受けると攻撃を中断する(BTWeightedAttackActionが書き換える)。
+	void SetInterruptible(bool interruptible) { isInterruptible_ = interruptible; }
 
 	// --- 予備動作エフェクト ---
 	// convergeDuration秒後に収束しきる追従エフェクトを出す。
@@ -173,6 +176,7 @@ private:
 	Math::Vector3 ComputeTelegraphPosition() const;
 	TransformComponent* FindPlayerTransform() const;
 	void OnAttackDeflected(const Events::AttackDeflected& e);
+	void OnAttackHit(const Events::AttackHit& e);
 	void OnDied();
 	void ApplyRootMotion();
 
@@ -217,6 +221,7 @@ private:
 
 	float attackCooldownTimer_ = 0.0f;
 	bool isVulnerable_ = false;	// Recovery中。IsHyperArmor()が参照する
+	bool isInterruptible_ = false;	// 中断可能な溜め中。canInterruptの攻撃で攻撃を中断する
 	bool isAttackCommitted_ = false;	// Windup/Active中。通常被弾の怯み要求を捨てる
 	size_t patrolIndex_ = 0;
 
@@ -238,9 +243,12 @@ private:
 	EnemyAttackTelegraphData telegraphData_;
 
 	ScopedSubscriber parrySucceededSubscriber_;
+	ScopedSubscriber attackHitSubscriber_;
 	ScopedSubscriber diedSubscriber_;
 	ScopedSubscriber enemyKillSubscriber_;
 	ScopedSubscriber downSubscriber_;
 	ScopedSubscriber resurrectSubscriber_;
 	ScopedSubscriber attackPermissionSubscriber_;
 };
+
+

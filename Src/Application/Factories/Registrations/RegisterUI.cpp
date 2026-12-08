@@ -1,4 +1,4 @@
-// UI(ゲージ・テキスト・画像・ボタン)とボス識別のコンポーネント登録。
+﻿// UI(ゲージ・テキスト・画像・ボタン)とボス識別のコンポーネント登録。
 
 #include <sstream>
 
@@ -22,6 +22,7 @@
 #include "Application/Components/Graphics/UI/UITransformComponent.h"
 #include "Application/Components/Graphics/UI/Text/TextComponent.h"
 #include "Application/Components/Graphics/UI/Image/UIImageComponent.h"
+#include "Application/Components/Graphics/UI/Ink/InkBlotComponent.h"
 #include "Application/Components/Graphics/UI/Button/SelectableComponent.h"
 
 using namespace Registration;
@@ -38,19 +39,19 @@ NLOHMANN_JSON_SERIALIZE_ENUM(UITrigger, {
 	{ UITrigger::Deselect, "Deselect" },
 	})
 
-// 不明な文字列は先頭の値になる
-NLOHMANN_JSON_SERIALIZE_ENUM(GaugeBarType, {
-	{ GaugeBarType::Health, "Health" },
-	{ GaugeBarType::Posture, "Posture" },
-	{ GaugeBarType::Ink, "Ink" },
-	})
+	// 不明な文字列は先頭の値になる
+	NLOHMANN_JSON_SERIALIZE_ENUM(GaugeBarType, {
+		{ GaugeBarType::Health, "Health" },
+		{ GaugeBarType::Posture, "Posture" },
+		{ GaugeBarType::Ink, "Ink" },
+		})
 
-NLOHMANN_JSON_SERIALIZE_ENUM(GaugeRole, {
-	{ GaugeRole::Player, "Player" },
-	{ GaugeRole::Boss, "Boss" },
-	})
+		NLOHMANN_JSON_SERIALIZE_ENUM(GaugeRole, {
+			{ GaugeRole::Player, "Player" },
+			{ GaugeRole::Boss, "Boss" },
+			})
 
-	// 接続を伴う型のparams。ODR違反を避けるため、マクロも含めて無名名前空間に入れる。
+			// 接続を伴う型のparams。ODR違反を避けるため、マクロも含めて無名名前空間に入れる。
 	namespace
 {
 	// UTF-8をShift-JIS(CP932)へ変換する。変換できない文字は'?'になる。
@@ -142,6 +143,38 @@ NLOHMANN_JSON_SERIALIZE_ENUM(GaugeRole, {
 		auto* image = ctx.Add<UIImageComponent>();
 		image->SetColor(Math::Color(p.color[0], p.color[1], p.color[2], p.color[3]));
 		image->SetTexture(JsonUtf8ToSjis(p.texture));
+	}
+
+	// 広がるインクの染み。範囲(最終形の大きさ)は、同じオブジェクトのUITransformで指定する(必須)。
+	// 進行度は画面の演出(effect=InkSpread)が設定する。colorはRGB、opacityは不透明度。
+	// shapePowerは最終形(2=楕円、大きいほど角丸矩形)
+	struct InkBlotParams
+	{
+		std::array<float, 3> color = { 0.0f, 0.0f, 0.0f };
+		float                opacity = 0.85f;
+		float                noiseScale = 1.2f;
+		float                roughness = 0.25f;
+		float                tendril = 0.15f;
+		float                tendrilFreq = 2.5f;
+		float                softness = 0.08f;
+		float                shapePower = 3.0f;
+		float                seed = 0.0f;
+	};
+	COMPONENT_PARAMS_DEFINE_TYPE(InkBlotParams, color, opacity, noiseScale, roughness, tendril, tendrilFreq, softness, shapePower, seed)
+
+		void BuildInkBlot(BuildContext& ctx, const InkBlotParams& p)
+	{
+		InkBlotConfig config;
+		config.color = Math::Vector3(p.color[0], p.color[1], p.color[2]);
+		config.opacity = p.opacity;
+		config.noiseScale = p.noiseScale;
+		config.roughness = p.roughness;
+		config.tendril = p.tendril;
+		config.tendrilFreq = p.tendrilFreq;
+		config.softness = p.softness;
+		config.shapePower = p.shapePower;
+		config.seed = p.seed;
+		ctx.Add<InkBlotComponent>()->SetConfig(config);
 	}
 
 	// Selectableのアクション1件。idは登録済みのアクションID、paramはその引数
@@ -289,6 +322,7 @@ void RegisterUIComponents(ComponentRegistry& registry)
 	registry.AddWithParams<UITransformParams>("UITransform", BuildUITransform);
 	registry.AddWithParams<TextParams>("Text", BuildText);
 	registry.AddWithParams<UIImageParams>("UIImage", BuildUIImage);
+	registry.AddWithParams<InkBlotParams>("InkBlot", BuildInkBlot);
 	registry.AddWithParams<SelectableParams>("Selectable", BuildSelectable);
 
 	RegisterUIActions();

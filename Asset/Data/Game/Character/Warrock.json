@@ -556,6 +556,19 @@
             "alignDuration": 0.8,
             "cues": [
               {
+                "phase": 0.20333334803581238,
+                "anchor": "Victim",
+                "bone": "mixamorig:Spine1",
+                "offset": [
+                  -4.0,
+                  0.0,
+                  -30.0
+                ],
+                "direction": [
+                  -1.0,
+                  1.0,
+                  -1.0
+                ],
                 "actions": [
                   {
                     "name": "InkHitEffect",
@@ -581,23 +594,39 @@
                     "recover": 0.0,
                     "scale": 0.0,
                     "type": "HitStop"
+                  },
+                  {
+                    "frequency": 2.0,
+                    "intensity": 0.800000011920929,
+                    "perSecond": 1.5,
+                    "posAmplitude": [
+                      0.05,
+                      0.05,
+                      0.0
+                    ],
+                    "rotAmplitude": [
+                      0.1,
+                      0.1,
+                      0.15
+                    ],
+                    "type": "CameraShake"
                   }
-                ],
+                ]
+              },
+              {
+                "phase": 0.3500000238418579,
                 "anchor": "Victim",
                 "bone": "mixamorig:Spine1",
-                "direction": [
-                  -1.0,
-                  1.0,
-                  -1.0
-                ],
                 "offset": [
                   -4.0,
                   0.0,
-                  -30.0
+                  -10.0
                 ],
-                "phase": 0.20333334803581238
-              },
-              {
+                "direction": [
+                  0.0,
+                  1.0,
+                  -1.0
+                ],
                 "actions": [
                   {
                     "name": "InkHitEffect",
@@ -605,22 +634,22 @@
                     "reflect": false,
                     "type": "Effect"
                   }
-                ],
+                ]
+              },
+              {
+                "phase": 0.46000003814697266,
                 "anchor": "Victim",
                 "bone": "mixamorig:Spine1",
+                "offset": [
+                  4.0,
+                  -10.0,
+                  -30.0
+                ],
                 "direction": [
-                  0.0,
+                  2.0,
                   1.0,
                   -1.0
                 ],
-                "offset": [
-                  -4.0,
-                  0.0,
-                  -10.0
-                ],
-                "phase": 0.3500000238418579
-              },
-              {
                 "actions": [
                   {
                     "name": "",
@@ -632,21 +661,24 @@
                     "normalBlend": 0.5,
                     "reflect": false,
                     "type": "Effect"
+                  },
+                  {
+                    "frequency": 2.0,
+                    "intensity": 0.5,
+                    "perSecond": 1.5,
+                    "posAmplitude": [
+                      0.05,
+                      0.05,
+                      0.0
+                    ],
+                    "rotAmplitude": [
+                      0.1,
+                      0.1,
+                      0.15
+                    ],
+                    "type": "CameraShake"
                   }
-                ],
-                "anchor": "Victim",
-                "bone": "mixamorig:Spine1",
-                "direction": [
-                  2.0,
-                  1.0,
-                  -1.0
-                ],
-                "offset": [
-                  4.0,
-                  -10.0,
-                  -30.0
-                ],
-                "phase": 0.46000003814697266
+                ]
               }
             ],
             "halfAngle": 1.0472,
@@ -709,11 +741,11 @@
               "duration": 5.0,
               "useRootMotion": true
             },
-			"GetUp": {
-				"animationName": "Roaring",
-				"duration": 3.0,
-				"useRootMotion": true
-			},
+            "GetUp": {
+              "animationName": "Roaring",
+              "duration": 3.0,
+              "useRootMotion": true
+            },
             "HitReaction": {
               "animationName": "Hit_Middle",
               "duration": 0.4

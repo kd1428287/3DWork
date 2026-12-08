@@ -1,3 +1,4 @@
+
 #pragma once
 
 #include "EnemyAIData.h"
@@ -30,7 +31,7 @@ COMPONENT_PARAMS_DEFINE_TYPE(EnemyAttackTelegraphData,
 COMPONENT_PARAMS_DEFINE_TYPE(EnemyComboLink, nextAttackId, chance, minRange, maxRange, priority)
 
 COMPONENT_PARAMS_DEFINE_TYPE(EnemyAttackDefinition,
-	id, name,isEntry, comboLinks,intervalAfter, attackData, minRange, maxRange, weight, facing, telegraph)
+	id, name,isEntry, comboLinks,intervalAfter, attackData, minRange, maxRange, weight, isInterruptible, facing, telegraph)
 
 COMPONENT_PARAMS_DEFINE_TYPE(EnemyMovementAnimationData,
 	idle, walk, run)
@@ -77,3 +78,5 @@ COMPONENT_PARAMS_DEFINE_TYPE(EnemyAIData,
 	movementAnimations, oneShotAnimations, postDeathLingerSeconds,
 	brokenDurationSeconds, brokenTimeoutHealRatio, fatalityTimeoutSeconds,
 	rootMotionBoneName, fatality)
+
+
