@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "_comment": "rectsは仮の値(全て[0,0,16,16])。実際の切り出し範囲に書き換えること。Controllerのkeysは、パッド側の入力コードが決まってから追加する",
+  "texture": "Asset/Textures/UI/Icon/gdb-xbox-2.png",
+  "frames": {
+    "Pad_A": [0, 0, 16, 16],
+    "Pad_B": [0, 0, 16, 16],
+    "Pad_X": [0, 0, 16, 16],
+    "Pad_Y": [0, 0, 16, 16],
+    "Pad_LB": [0, 0, 16, 16],
+    "Pad_RB": [0, 0, 16, 16],
+    "Pad_LT": [0, 0, 16, 16],
+    "Pad_RT": [0, 0, 16, 16],
+    "Pad_Start": [0, 0, 16, 16],
+    "Pad_DPad": [0, 0, 16, 16]
+  },
+  "keys": {
+    "Controller": []
+  },
+  "actions": {
+  }
+}

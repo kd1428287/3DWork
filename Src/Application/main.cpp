@@ -6,6 +6,7 @@
 
 #include "Editor/EditorHost.h"
 #include "Systems/LoadList.h"
+#include "Application/Components/Graphics/UI/SpriteAtlas.h"
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // エントリーポイント
@@ -329,6 +330,10 @@ bool Application::Init(int w, int h)
 	KdFontManager::Instance().AddFontResource(L"Asset/Data/Font/衡山毛筆フォント.ttf");
 	KdFontManager::Instance().AddFont(0, L"衡山毛筆フォント", 32);
 
+	// テキスト内のキー・ボタン画像。スプライトシートの切り出し範囲と、キーとの対応をJSONで定義する(仮データ)
+	SpriteAtlas::Instance().Load("Asset/Data/UI/Atlas/KeyboardAtlas.json");
+	SpriteAtlas::Instance().Load("Asset/Data/UI/Atlas/XboxAtlas.json");
+
 	//===================================================================
 	// ゲーム固有の初期化
 	//===================================================================
@@ -339,7 +344,7 @@ bool Application::Init(int w, int h)
 
 	// ボタンの登録
 	keyboardDevice->AddButton("Evade", new KdInputButtonForWindows(VK_SPACE));
-	keyboardDevice->AddButton("Attack", new KdInputButtonForWindows({ 'Z', VK_LBUTTON }));
+	keyboardDevice->AddButton("Attack", new KdInputButtonForWindows({ VK_LBUTTON }));
 	keyboardDevice->AddButton("Guard", new KdInputButtonForWindows({ VK_RBUTTON }));
 	keyboardDevice->AddButton("Dash", new KdInputButtonForWindows({ VK_LSHIFT }));
 	keyboardDevice->AddButton("Pause", new KdInputButtonForWindows({ 'T' }));

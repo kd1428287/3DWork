@@ -364,6 +364,8 @@
     <ClInclude Include="Src\Application\Components\Graphics\UI\Gauge\GaugeComponent.h" />
     <ClInclude Include="Src\Application\Components\Graphics\UI\Image\UIImageComponent.h" />
     <ClInclude Include="Src\Application\Components\Graphics\UI\Ink\InkBlotComponent.h" />
+    <ClInclude Include="Src\Application\Components\Graphics\UI\SpriteAtlas.h" />
+    <ClInclude Include="Src\Application\Components\Graphics\UI\SpriteFrame.h" />
     <ClInclude Include="Src\Application\Components\Graphics\UI\Text\TextComponent.h" />
     <ClInclude Include="Src\Application\Components\Graphics\UI\UITransformComponent.h" />
     <ClInclude Include="Src\Application\Components\Physics\Collision\BodySurfaceQuery.h" />
@@ -466,6 +468,7 @@
     <ClInclude Include="Src\Application\Definitions\Prefab\Prefab.h" />
     <ClInclude Include="Src\Application\Definitions\Prefab\PrefabIO.h" />
     <ClInclude Include="Src\Application\Definitions\UI\GaugeBarStyle.h" />
+    <ClInclude Include="Src\Application\Definitions\UI\SpriteAtlasData.h" />
     <ClInclude Include="Src\Application\Definitions\UI\UIData.h" />
     <ClInclude Include="Src\Application\Editor\Common\ComponentInspector.h" />
     <ClInclude Include="Src\Application\Editor\Common\EditorFileUI.h" />
@@ -654,6 +657,7 @@
     <ClCompile Include="Src\Application\Components\Graphics\Render\WireFrameComponent.cpp" />
     <ClCompile Include="Src\Application\Components\Graphics\UI\Button\SelectableComponent.cpp" />
     <ClCompile Include="Src\Application\Components\Graphics\UI\Image\UIImageComponent.cpp" />
+    <ClCompile Include="Src\Application\Components\Graphics\UI\SpriteAtlas.cpp" />
     <ClCompile Include="Src\Application\Components\Graphics\UI\Text\TextComponent.cpp" />
     <ClCompile Include="Src\Application\Components\Graphics\UI\UITransformComponent.cpp" />
     <ClCompile Include="Src\Application\Core\Scene\SceneManager.cpp" />
@@ -670,6 +674,7 @@
     <ClCompile Include="Src\Application\Definitions\Loaders\UILoader.cpp" />
     <ClCompile Include="Src\Application\Definitions\Map\MapData.cpp" />
     <ClCompile Include="Src\Application\Definitions\Prefab\PrefabIO.cpp" />
+    <ClCompile Include="Src\Application\Definitions\UI\SpriteAtlasData.cpp" />
     <ClCompile Include="Src\Application\Definitions\UI\UIData.cpp" />
     <ClCompile Include="Src\Application\Editor\Common\ComponentInspector.cpp" />
     <ClCompile Include="Src\Application\Editor\Common\EditorFileUI.cpp" />

@@ -21,6 +21,15 @@ public:
 
 	void Update();
 
+	// 直近で入力のあったデバイスの登録名。入力が無い間は前回のまま
+	const std::string& GetLastActiveDevice() const { return m_lastActiveDevice; }
+	// 直近デバイスが切り替わるたびに増える(表示の更新判定用)
+	uint32_t GetLastActiveDeviceVersion() const { return m_lastActiveDeviceVersion; }
+
+	// deviceのactionボタンに割り当てられた入力コード(VK_*など)を返す。deviceが空なら直近のデバイス
+	// 未登録のデバイス・ボタンならfalse(assertしない)
+	bool GetButtonCodes(std::string_view action, std::vector<int>& out, std::string_view device = "") const;
+
 	// trueの間、アプリが前面にない時は全入力を無効化する(既定ON)
 	void SetRequireFocus(bool enable) { m_requireFocus = enable; }
 
@@ -60,6 +69,9 @@ private:
 	std::unordered_map<std::string, std::unique_ptr<KdInputCollector>> m_pInputDevices;
 
 	bool m_requireFocus = true;
+
+	std::string m_lastActiveDevice;
+	uint32_t m_lastActiveDeviceVersion = 0;
 };
 
 
@@ -114,6 +126,9 @@ public:
 	void AddAxis(std::string_view name, std::shared_ptr<KdInputAxisBase> spAxis);
 
 	const std::shared_ptr<KdInputButtonBase> GetButton(std::string_view name) const;
+
+	// ボタンに割り当てられた入力コードを取得する。未登録ならfalse(GetButtonと違いassertしない)
+	bool GetButtonCodes(std::string_view name, std::vector<int>& out) const;
 
 	const std::shared_ptr<KdInputAxisBase> GetAxis(std::string_view name) const;
 

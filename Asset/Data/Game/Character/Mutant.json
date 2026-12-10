@@ -547,7 +547,7 @@
               "relativeYaw": 3.14159
             },
             "playerClip": {
-              "animationName": "TODO_PlayerFatalityClip",
+              "animationName": "Execution07_Root",
               "useRootMotion": true
             }
           },
@@ -590,11 +590,11 @@
               "animationName": "Died",
               "duration": 2.0
             },
-            "Fatalized": {
-              "animationName": "TODO_FatalizedClip",
-              "duration": 3.0,
-              "useRootMotion": true
-            },
+			"Fatalized": {
+				"animationName": "Executed07_Root",
+				"duration": 3.0,
+				"useRootMotion": true
+			},
             "HitReaction": {
               "animationName": "Kockback",
               "duration": 1.5,

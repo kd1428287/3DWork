@@ -1,4 +1,4 @@
-
+﻿
 //#include <algorithm>
 //#include <cassert>
 //#include <cfloat>
@@ -466,18 +466,18 @@ void EnemyAIController::PlayAnimationIfChanged(const std::string& name, bool loo
 	PlayAnimation(name, loop);
 }
 
-void EnemyAIController::PlayAnimation(const std::string& name, bool loop, float targetDurationSeconds, bool useRootMotion)
-{
-	currentAnimationName_ = name;
-	if (modelAnimatorComponent_ != nullptr) {
-		modelAnimatorComponent_->SetRootMotionEnabled(useRootMotion);
-		modelAnimatorComponent_->Play(name, loop, targetDurationSeconds);
-	}
-	// ルートモーション中は向きの自動追従を止める
-	if (facingDirectionComponent_ != nullptr) {
-		facingDirectionComponent_->SetUpdateEnabled(!useRootMotion);
-	}
-}
+//void EnemyAIController::PlayAnimation(const std::string& name, bool loop, float targetDurationSeconds, bool useRootMotion)
+//{
+//	currentAnimationName_ = name;
+//	if (modelAnimatorComponent_ != nullptr) {
+//		modelAnimatorComponent_->SetRootMotionEnabled(useRootMotion);
+//		modelAnimatorComponent_->Play(name, loop, targetDurationSeconds);
+//	}
+//	// ルートモーション中は向きの自動追従を止める
+//	if (facingDirectionComponent_ != nullptr) {
+//		facingDirectionComponent_->SetUpdateEnabled(!useRootMotion);
+//	}
+//}
 
 void EnemyAIController::PlayAnimation(const MotionClipData& clip)
 {

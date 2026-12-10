@@ -246,11 +246,11 @@ void GPUParticleShader::Draw(ID3D11ShaderResourceView* particleSRV, UINT maxPart
 
 	KdShaderManager& shaderMgr = KdShaderManager::Instance();
 
-	// シェーダーのセット(頂点バッファを使わないためInputLayoutは不要＝nullptrでOK)
+	// シェーダーのセット
 	shaderMgr.SetVertexShader(m_VS);
 	DevCon->IASetInputLayout(nullptr);
 
-	// エフェクト層へ描く間は、マスクを使わず専用ブレンドで描く(液体の密度描画は従来のまま)
+	// エフェクト層へ描く間は、マスクを使わず専用ブレンドで描く
 	const bool effectLayer = shaderMgr.m_postProcessShader.IsEffectLayerActive() && blendMode != ParticleBlendMode::LiquidInk;
 	const bool isAlpha = (blendMode == ParticleBlendMode::Alpha);
 

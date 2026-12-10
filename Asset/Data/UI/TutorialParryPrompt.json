@@ -1,21 +1,9 @@
 {
-  "version": 2,
-  "refSize": [
-    1280.0,
-    720.0
-  ],
-  "nextId": 2,
   "elements": [
     {
-      "id": 1,
-      "parent": 0,
-      "name": "Prompt",
-      "visible": true,
       "components": [
         {
-          "type": "UITransform",
           "params": {
-            "space": "Screen",
             "anchor": [
               0.5,
               0.5
@@ -25,42 +13,54 @@
               0.5
             ],
             "position": [
-              0.0,
-              -160.0
+              -1.86883544921875,
+              -159.99996948242188
+            ],
+            "scale": [
+              1.6,
+              1.6
             ],
             "size": [
               0.0,
               0.0
             ],
-            "scale": [
-              1.6,
-              1.6
-            ]
-          }
+            "space": "Screen"
+          },
+          "type": "UITransform"
         },
         {
-          "type": "Text",
           "params": {
-            "text": "今だ！ ガードしよう",
-            "fontNo": 0,
-            "antiAliasing": 3,
             "align": "Center",
+            "antiAliasing": 3,
             "color": [
               1.0,
               1.0,
               1.0,
               1.0
             ],
-            "outlineWidth": 2.0,
+            "fontNo": 0,
             "outlineColor": [
               0.0,
               0.0,
               0.0,
               1.0
-            ]
-          }
+            ],
+            "outlineWidth": 2.0,
+            "text": "今だ！ (*Guard*)ガードしよう"
+          },
+          "type": "Text"
         }
-      ]
+      ],
+      "id": 1,
+      "name": "Prompt",
+      "parent": 0,
+      "visible": true
     }
-  ]
+  ],
+  "nextId": 2,
+  "refSize": [
+    1280.0,
+    720.0
+  ],
+  "version": 2
 }

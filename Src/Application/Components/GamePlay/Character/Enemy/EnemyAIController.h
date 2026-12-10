@@ -1,4 +1,4 @@
-
+﻿
 #pragma once
 #include "Application/Definitions/Character/Enemy/EnemyAIData.h"
 #include "Application/Definitions/Character/Enemy/EnemyBlackboardKeys.h"
@@ -127,7 +127,7 @@ public:
 	// --- アニメーション ---
 	// 同じアニメを毎フレーム再生し直さないためのラッパー。
 	void PlayAnimationIfChanged(const std::string& name, bool loop);
-	void PlayAnimation(const std::string& name, bool loop = false, float targetDurationSeconds = -1.0f, bool useRootMotion = false);
+	//void PlayAnimation(const std::string& name, bool loop = false, float targetDurationSeconds = -1.0f, bool useRootMotion = false);
 	void PlayAnimation(const MotionClipData& clip);
 
 	// --- 武器 ---

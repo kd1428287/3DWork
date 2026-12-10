@@ -21,6 +21,23 @@ void KdInputManager::Update()
 	{
 		device.second->Update(focused);
 	}
+
+	// 入力のあったデバイスを記録する。同フレームに複数あれば現在のものを優先
+	bool keep = false;
+	std::string next;
+	for (auto& device : m_pInputDevices)
+	{
+		if (device.second->GetActiveState() != KdInputCollector::ActiveState::Enable) continue;
+		if (!device.second->IsSomethingInput()) continue;
+
+		if (device.first == m_lastActiveDevice) keep = true;
+		else if (next.empty()) next = device.first;
+	}
+	if (!keep && !next.empty())
+	{
+		m_lastActiveDevice = next;
+		++m_lastActiveDeviceVersion;
+	}
 }
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
@@ -150,6 +167,19 @@ bool KdInputManager::SetAxisConfineToWindowCenter(std::string_view name, bool en
 }
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// 指定デバイスのボタンに割り当てられた入力コードを取得する
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+bool KdInputManager::GetButtonCodes(std::string_view action, std::vector<int>& out, std::string_view device) const
+{
+	const std::string key = device.empty() ? m_lastActiveDevice : std::string(device);
+
+	auto it = m_pInputDevices.find(key);
+	if (it == m_pInputDevices.end() || !it->second) return false;
+
+	return it->second->GetButtonCodes(action, out);
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // 入力コレクター（入力デバイス）の追加
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 void KdInputManager::AddDevice(std::string_view name, KdInputCollector* pDevice)
@@ -163,6 +193,13 @@ void KdInputManager::AddDevice(std::string_view name, KdInputCollector* pDevice)
 void KdInputManager::AddDevice(std::string_view name, std::unique_ptr<KdInputCollector>& pDevice)
 {
 	m_pInputDevices[name.data()] = std::move(pDevice);
+
+	// 最初に登録したデバイスを初期値にする
+	if (m_lastActiveDevice.empty())
+	{
+		m_lastActiveDevice = name.data();
+		++m_lastActiveDeviceVersion;
+	}
 }
 
 const std::unique_ptr<KdInputCollector>& KdInputManager::GetDevice(std::string_view name) const
@@ -195,6 +232,8 @@ std::unique_ptr<KdInputCollector>& KdInputManager::WorkDevice(std::string_view n
 void KdInputManager::Release()
 {
 	m_pInputDevices.clear();
+	m_lastActiveDevice.clear();
+	++m_lastActiveDeviceVersion;
 }
 
 
@@ -347,6 +386,15 @@ const std::shared_ptr<KdInputButtonBase> KdInputCollector::GetButton(std::string
 	}
 
 	return buttonIter->second;
+}
+
+bool KdInputCollector::GetButtonCodes(std::string_view name, std::vector<int>& out) const
+{
+	auto it = m_spButtons.find(std::string(name));
+	if (it == m_spButtons.end() || !it->second) return false;
+
+	it->second->GetCode(out);
+	return true;
 }
 
 const std::shared_ptr<KdInputAxisBase> KdInputCollector::GetAxis(std::string_view name) const

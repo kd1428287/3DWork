@@ -1476,164 +1476,6 @@
         ],
         "leadTime": 0.4000000059604645
       }
-    },
-    {
-      "id": "Charge_Slam",
-      "name": "Charge_Slam",
-      "isEntry": true,
-      "comboLinks": [],
-      "intervalAfter": -1.0,
-      "attackData": {
-        "chargeData": {
-          "isEnabled": true,
-          "chargeTime": 1.2000000476837158,
-          "clip": {
-            "animationName": "Roaring",
-            "loop": false,
-            "duration": 8.0,
-            "useRootMotion": true,
-            "blendDuration": 0.20000000298023224,
-            "startFrame": 0,
-            "endFrame": 270,
-            "isForce": true,
-            "segments": [
-              {
-                "from": 0.8999999761581421,
-                "to": 1.0,
-                "weight": 1.0,
-                "ease": "Linear"
-              },
-              {
-                "from": 1.0,
-                "to": 0.800000011920929,
-                "weight": 1.0,
-                "ease": "Linear"
-              },
-              {
-                "from": 0.800000011920929,
-                "to": 1.0,
-                "weight": 1.0,
-                "ease": "Linear"
-              },
-              {
-                "from": 1.0,
-                "to": 0.0,
-                "weight": 1.0,
-                "ease": "Linear"
-              }
-            ]
-          },
-          "failedAttackId": ""
-        },
-        "damageData": {
-          "damage": 40.0,
-          "postureDamage": 40.0,
-          "guardDamageRatio": 0.10000000149011612,
-          "guardPostureDamageRatio": 1.0,
-          "parryPostureDamage": 50.0,
-          "isParryable": true,
-          "isReboundable": true,
-          "canInterrupt": false
-        },
-        "visualData": {
-          "hitFeedback": [
-            {
-              "name": "Asset/Sounds/Game/Hit.wav",
-              "pitchRandom": 0.0,
-              "type": "SE"
-            },
-            {
-              "intensity": 1.0,
-              "type": "CameraShake"
-            },
-            {
-              "delay": 0.0,
-              "duration": 0.15,
-              "type": "HitStop"
-            }
-          ],
-          "deflected": {
-            "recoilChain": "LeftArm",
-            "recoilStrength": 1.0
-          },
-          "trailName": "",
-          "trailShape": "",
-          "windPreset": "EnemyAura"
-        },
-        "moveData": {
-          "stepDistance": 2.0,
-          "stepDuration": 0.0,
-          "engageDistance": 2.5,
-          "stepDirection": [
-            0.0,
-            0.0,
-            0.0
-          ]
-        },
-        "phaseData": {
-          "windup": {
-            "animationName": "Roaring",
-            "loop": false,
-            "duration": 0.5,
-            "useRootMotion": true,
-            "blendDuration": 0.20000000298023224,
-            "startFrame": 0,
-            "endFrame": 70,
-            "isForce": true,
-            "segments": []
-          },
-          "active": {
-            "animationName": "Roaring",
-            "loop": false,
-            "duration": 0.1899999976158142,
-            "useRootMotion": false,
-            "blendDuration": 0.0,
-            "startFrame": 70,
-            "endFrame": 90,
-            "isForce": true,
-            "segments": []
-          },
-          "recovery": {
-            "animationName": "Roaring",
-            "loop": false,
-            "duration": 0.6499999761581421,
-            "useRootMotion": false,
-            "blendDuration": 0.0,
-            "startFrame": 90,
-            "endFrame": 324,
-            "isForce": true,
-            "segments": []
-          }
-        },
-        "cancelData": {
-          "recoveryMoveCancelStart": 0.20000000298023224,
-          "recoveryEvadeCancelStart": 0.20000000298023224,
-          "recoveryAttackCancelStart": 0.20000000298023224,
-          "comboWindowAfterRecovery": 0.20000000298023224
-        },
-        "weaponSlots": [
-          "Off"
-        ]
-      },
-      "minRange": 0.0,
-      "maxRange": 4.5,
-      "weight": 1000.0,
-      "isInterruptible": true,
-      "facing": {
-        "windupTurnSpeed": 3.0,
-        "activeTurnSpeed": 0.0
-      },
-      "telegraph": {
-        "type": "Normal",
-        "effectName": "PreConverge",
-        "anchorSlot": "Off",
-        "offset": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "leadTime": 0.4000000059604645
-      }
     }
   ],
   "gapCloserAttacks": [
@@ -1713,7 +1555,7 @@
             "useRootMotion": true,
             "blendDuration": 0.20000000298023224,
             "startFrame": 0,
-            "endFrame": 95,
+            "endFrame": 105,
             "isForce": true,
             "segments": [
               {
@@ -1736,7 +1578,7 @@
             "duration": 0.12999999523162842,
             "useRootMotion": true,
             "blendDuration": 0.0,
-            "startFrame": 95,
+            "startFrame": 105,
             "endFrame": 115,
             "isForce": true,
             "segments": []

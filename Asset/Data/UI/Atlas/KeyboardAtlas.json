@@ -1,0 +1,318 @@
+{
+	"version": 1,
+	"_comment": "切り出し範囲はgdb-keyboard-2.pngの左上キーボード基準(1キー16px)。マウスは濃淡からの推定",
+	"texture": "Asset/Textures/UI/Icon/gdb-keyboard-2.png",
+	"frames": {
+		"Key_Enter": [ 244, 64, 24, 16 ],
+		"Key_Shift": [ 36, 80, 24, 16 ],
+		"Key_Space": [ 100, 96, 104, 16 ],
+		"Key_Up": [ 320, 80, 16, 16 ],
+		"Key_Down": [ 320, 96, 16, 16 ],
+		"Key_Left": [ 304, 96, 16, 16 ],
+		"Key_Right": [ 336, 96, 16, 16 ],
+		"Key_Esc": [ 32, 16, 16, 16 ],
+		"Key_Tab": [ 36, 48, 24, 16 ],
+		"Key_Ctrl": [ 36, 96, 24, 16 ],
+		"Key_Alt": [ 68, 96, 24, 16 ],
+		"Key_Backspace": [ 260, 32, 24, 16 ],
+		"Key_Q": [ 64, 48, 16, 16 ],
+		"Key_W": [ 80, 48, 16, 16 ],
+		"Key_E": [ 96, 48, 16, 16 ],
+		"Key_R": [ 112, 48, 16, 16 ],
+		"Key_T": [ 128, 48, 16, 16 ],
+		"Key_Y": [ 144, 48, 16, 16 ],
+		"Key_U": [ 160, 48, 16, 16 ],
+		"Key_I": [ 176, 48, 16, 16 ],
+		"Key_O": [ 192, 48, 16, 16 ],
+		"Key_P": [ 208, 48, 16, 16 ],
+		"Key_A": [ 64, 64, 16, 16 ],
+		"Key_S": [ 80, 64, 16, 16 ],
+		"Key_D": [ 96, 64, 16, 16 ],
+		"Key_F": [ 112, 64, 16, 16 ],
+		"Key_G": [ 128, 64, 16, 16 ],
+		"Key_H": [ 144, 64, 16, 16 ],
+		"Key_J": [ 160, 64, 16, 16 ],
+		"Key_K": [ 176, 64, 16, 16 ],
+		"Key_L": [ 192, 64, 16, 16 ],
+		"Key_Z": [ 64, 80, 16, 16 ],
+		"Key_X": [ 80, 80, 16, 16 ],
+		"Key_C": [ 96, 80, 16, 16 ],
+		"Key_V": [ 112, 80, 16, 16 ],
+		"Key_B": [ 128, 80, 16, 16 ],
+		"Key_N": [ 144, 80, 16, 16 ],
+		"Key_M": [ 160, 80, 16, 16 ],
+		"Key_1": [ 64, 32, 16, 16 ],
+		"Key_2": [ 80, 32, 16, 16 ],
+		"Key_3": [ 96, 32, 16, 16 ],
+		"Key_4": [ 112, 32, 16, 16 ],
+		"Key_5": [ 128, 32, 16, 16 ],
+		"Key_6": [ 144, 32, 16, 16 ],
+		"Key_7": [ 160, 32, 16, 16 ],
+		"Key_8": [ 176, 32, 16, 16 ],
+		"Key_9": [ 192, 32, 16, 16 ],
+		"Key_0": [ 208, 32, 16, 16 ],
+		"Key_F1": [ 64, 16, 16, 16 ],
+		"Key_F2": [ 80, 16, 16, 16 ],
+		"Key_F3": [ 96, 16, 16, 16 ],
+		"Key_F4": [ 112, 16, 16, 16 ],
+		"Key_F5": [ 128, 16, 16, 16 ],
+		"Key_F6": [ 144, 16, 16, 16 ],
+		"Key_F7": [ 160, 16, 16, 16 ],
+		"Key_F8": [ 176, 16, 16, 16 ],
+		"Key_F9": [ 192, 16, 16, 16 ],
+		"Key_F10": [ 208, 16, 16, 16 ],
+		"Key_F11": [ 224, 16, 16, 16 ],
+		"Key_F12": [ 240, 16, 16, 16 ],
+		"Mouse_L": [ 503, 34, 18, 29 ],
+		"Mouse_R": [ 535, 2, 18, 29 ]
+	},
+	"keys": {
+		"Keyboard": [
+			{
+				"code": "VK_RETURN",
+				"frame": "Key_Enter"
+			},
+			{
+				"code": "Z",
+				"frame": "Key_Z"
+			},
+			{
+				"code": "VK_UP",
+				"frame": "Key_Up"
+			},
+			{
+				"code": "VK_DOWN",
+				"frame": "Key_Down"
+			},
+			{
+				"code": "VK_LEFT",
+				"frame": "Key_Left"
+			},
+			{
+				"code": "VK_RIGHT",
+				"frame": "Key_Right"
+			},
+			{
+				"code": "W",
+				"frame": "Key_W"
+			},
+			{
+				"code": "A",
+				"frame": "Key_A"
+			},
+			{
+				"code": "S",
+				"frame": "Key_S"
+			},
+			{
+				"code": "D",
+				"frame": "Key_D"
+			},
+			{
+				"code": "VK_SPACE",
+				"frame": "Key_Space"
+			},
+			{
+				"code": "VK_LSHIFT",
+				"frame": "Key_Shift"
+			},
+			{
+				"code": "T",
+				"frame": "Key_T"
+			},
+			{
+				"code": "VK_LBUTTON",
+				"frame": "Mouse_L"
+			},
+			{
+				"code": "VK_RBUTTON",
+				"frame": "Mouse_R"
+			},
+			{
+				"code": "VK_ESCAPE",
+				"frame": "Key_Esc"
+			},
+			{
+				"code": "VK_TAB",
+				"frame": "Key_Tab"
+			},
+			{
+				"code": "VK_LCONTROL",
+				"frame": "Key_Ctrl"
+			},
+			{
+				"code": "VK_BACK",
+				"frame": "Key_Backspace"
+			},
+			{
+				"code": "Q",
+				"frame": "Key_Q"
+			},
+			{
+				"code": "E",
+				"frame": "Key_E"
+			},
+			{
+				"code": "R",
+				"frame": "Key_R"
+			},
+			{
+				"code": "Y",
+				"frame": "Key_Y"
+			},
+			{
+				"code": "U",
+				"frame": "Key_U"
+			},
+			{
+				"code": "I",
+				"frame": "Key_I"
+			},
+			{
+				"code": "O",
+				"frame": "Key_O"
+			},
+			{
+				"code": "P",
+				"frame": "Key_P"
+			},
+			{
+				"code": "F",
+				"frame": "Key_F"
+			},
+			{
+				"code": "G",
+				"frame": "Key_G"
+			},
+			{
+				"code": "H",
+				"frame": "Key_H"
+			},
+			{
+				"code": "J",
+				"frame": "Key_J"
+			},
+			{
+				"code": "K",
+				"frame": "Key_K"
+			},
+			{
+				"code": "L",
+				"frame": "Key_L"
+			},
+			{
+				"code": "X",
+				"frame": "Key_X"
+			},
+			{
+				"code": "C",
+				"frame": "Key_C"
+			},
+			{
+				"code": "V",
+				"frame": "Key_V"
+			},
+			{
+				"code": "B",
+				"frame": "Key_B"
+			},
+			{
+				"code": "N",
+				"frame": "Key_N"
+			},
+			{
+				"code": "M",
+				"frame": "Key_M"
+			},
+			{
+				"code": "1",
+				"frame": "Key_1"
+			},
+			{
+				"code": "2",
+				"frame": "Key_2"
+			},
+			{
+				"code": "3",
+				"frame": "Key_3"
+			},
+			{
+				"code": "4",
+				"frame": "Key_4"
+			},
+			{
+				"code": "5",
+				"frame": "Key_5"
+			},
+			{
+				"code": "6",
+				"frame": "Key_6"
+			},
+			{
+				"code": "7",
+				"frame": "Key_7"
+			},
+			{
+				"code": "8",
+				"frame": "Key_8"
+			},
+			{
+				"code": "9",
+				"frame": "Key_9"
+			},
+			{
+				"code": "0",
+				"frame": "Key_0"
+			},
+			{
+				"code": "F1",
+				"frame": "Key_F1"
+			},
+			{
+				"code": "F2",
+				"frame": "Key_F2"
+			},
+			{
+				"code": "F3",
+				"frame": "Key_F3"
+			},
+			{
+				"code": "F4",
+				"frame": "Key_F4"
+			},
+			{
+				"code": "F5",
+				"frame": "Key_F5"
+			},
+			{
+				"code": "F6",
+				"frame": "Key_F6"
+			},
+			{
+				"code": "F7",
+				"frame": "Key_F7"
+			},
+			{
+				"code": "F8",
+				"frame": "Key_F8"
+			},
+			{
+				"code": "F9",
+				"frame": "Key_F9"
+			},
+			{
+				"code": "F10",
+				"frame": "Key_F10"
+			},
+			{
+				"code": "F11",
+				"frame": "Key_F11"
+			},
+			{
+				"code": "F12",
+				"frame": "Key_F12"
+			}
+		]
+	},
+	"actions": {}
+}

@@ -260,13 +260,13 @@ private:
 	float lockPitchMax_ = 1.2f;
 
 	// ロック中どれだけ左右にずらして構えるか
-	float lockOnYawBias_ = 0.5f;
+	float lockOnYawBias_ = 0.0f;
 	// ロック中の位置の見下ろし角度
-	float lockOnPositionPitch_ = 0.35f;
+	float lockOnPositionPitch_ = 0.15f;
 	// ロック中、追従の中心をY方向にずらす量(負で下がる)
 	float lockOnAnchorOffsetY_ = -0.4f;
 	// ロック対象の注視点をY方向にずらす量(正で上がる)
-	float lockOnTargetOffsetY_ = 1.0f;
+	float lockOnTargetOffsetY_ = 1.5f;
 
 	// ロック対象方向の水平成分がこれ以下の場合は向きを更新しない閾値
 	static constexpr float kMinDirectionLengthSq = 1e-6f;

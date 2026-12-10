@@ -1,4 +1,4 @@
-#include "Framework/KdFramework.h"
+﻿#include "Framework/KdFramework.h"
 
 #include <algorithm>
 #include <cmath>
@@ -294,24 +294,42 @@ namespace
 		Params p_;
 	};
 
-	// ---- Distortion(項目なし。あれば出す。後勝ち)----
+	// ---- Distortion(衝撃波の歪み。後勝ち)----
 	class DistortionAction final : public IFeedbackAction
 	{
 	public:
-		struct Params {};
+		struct Params
+		{
+			float radius = 0.45f;		// 広がる最大半径
+			float duration = 0.7f;		// 再生時間(秒)
+			float strength = 0.03f;		// 歪みの強さ
+		};
 
-		DistortionAction() = default;
-		explicit DistortionAction(Params) {}
+		explicit DistortionAction(Params p) : p_(p) {}
 
-		static Params Parse(const json&) { return {}; }
-		static ordered_json Defaults() { return ordered_json::object(); }
+		static Params Parse(const json& j)
+		{
+			Params p;
+			p.radius = std::max(0.0f, j.value("radius", p.radius));
+			p.duration = std::max(0.01f, j.value("duration", p.duration));	// 0割り防止
+			p.strength = std::max(0.0f, j.value("strength", p.strength));
+			return p;
+		}
+		static ordered_json Defaults()
+		{
+			const Params d;
+			return ordered_json{ { "radius", Rounded(d.radius) }, { "duration", Rounded(d.duration) }, { "strength", Rounded(d.strength) } };
+		}
 
 		void Play(const FeedbackContext& ctx) const override
 		{
-			KdShaderManager::Instance().m_postProcessShader.AddShockwaveWorld(ctx.hit.hitPos, 0.45f, 0.7f, 0.03f);
+			KdShaderManager::Instance().m_postProcessShader.AddShockwaveWorld(ctx.hit.hitPos, p_.duration, p_.radius, p_.strength);
 		}
 		FeedbackPolicy Policy() const override { return FeedbackPolicy::Replace; }
 		int Order() const override { return kOrderDistortion; }
+
+	private:
+		Params p_;
 	};
 
 	template <typename Action>

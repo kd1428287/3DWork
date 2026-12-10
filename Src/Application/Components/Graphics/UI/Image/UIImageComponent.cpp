@@ -1,6 +1,7 @@
 ﻿#include "Framework/KdFramework.h"
 
 #include "UIImageComponent.h"
+#include "../SpriteAtlas.h"
 #include "Application/Components/Graphics/UI/UITransformComponent.h"
 
 void UIImageComponent::Awake()
@@ -10,7 +11,7 @@ void UIImageComponent::Awake()
 
 void UIImageComponent::SetTexture(const std::string& path)
 {
-	m_texture = nullptr;
+	m_frame = SpriteFrame();
 	if (path.empty()) return;
 
 	if (!KdFileExistence(path))
@@ -19,7 +20,19 @@ void UIImageComponent::SetTexture(const std::string& path)
 		return;
 	}
 
-	m_texture = KdAssets::Instance().m_textures.GetData(path);
+	m_frame.texture = KdAssets::Instance().m_textures.GetData(path);
+}
+
+void UIImageComponent::SetFrame(const std::string& name)
+{
+	SpriteFrame frame;
+	if (!SpriteAtlas::Instance().GetFrame(name, frame))
+	{
+		OutputDebugStringA(("UIImageComponent: frame not found: " + name + "\n").c_str());
+		m_frame = SpriteFrame();
+		return;
+	}
+	m_frame = frame;
 }
 
 void UIImageComponent::DrawSprite()
@@ -48,11 +61,11 @@ void UIImageComponent::DrawSprite()
 	const Math::Vector2 scale = ui_->GetScale();
 	const Math::Vector2 pivot = ui_->GetPivot();
 
-	// sizeが0ならテクスチャの大きさで表示する
+	// sizeが0なら画像(切り出し範囲)の大きさで表示する
 	Math::Vector2 size(ui_->GetSize().x * scale.x, ui_->GetSize().y * scale.y);
-	if (size.x == 0.0f && size.y == 0.0f && m_texture)
+	if (size.x == 0.0f && size.y == 0.0f && m_frame.IsValid())
 	{
-		size = Math::Vector2(m_texture->GetWidth() * scale.x, m_texture->GetHeight() * scale.y);
+		size = Math::Vector2(m_frame.Width() * scale.x, m_frame.Height() * scale.y);
 	}
 	if (size.x <= 0.0f || size.y <= 0.0f) return;
 
@@ -65,10 +78,10 @@ void UIImageComponent::DrawSprite()
 	const bool rotated = ui_->GetRotation() != 0.0f;
 	if (rotated) shader.SetMatrix(ui_->GetRotationMatrix(base));
 
-	if (m_texture)
+	if (m_frame.IsValid())
 	{
-		// pivot(0,0)で左下基準になる
-		shader.DrawTex(m_texture.get(), (int)min.x, (int)min.y, (int)(size.x + 0.5f), (int)(size.y + 0.5f), nullptr, &color, Math::Vector2(0.0f, 0.0f));
+		// pivot(0,0)で左下基準になる。srcがあればその範囲だけ表示する
+		shader.DrawTex(m_frame.texture.get(), (int)min.x, (int)min.y, (int)(size.x + 0.5f), (int)(size.y + 0.5f), m_frame.SrcRect(), &color, Math::Vector2(0.0f, 0.0f));
 	}
 	else
 	{

@@ -3,6 +3,102 @@
 #include "TextComponent.h"
 #include "Application/Components/Graphics/UI/UITransformComponent.h"
 
+// ボタン名 -> (デバイス名 -> 画像)。デバイス名が空なら共通
+static std::unordered_map<std::string, std::unordered_map<std::string, SpriteFrame>>& IconTable()
+{
+	static std::unordered_map<std::string, std::unordered_map<std::string, SpriteFrame>> table;
+	return table;
+}
+
+// デバイス名 -> 入力コードと画像の並び。並び順がそのまま表示の優先順位
+static std::unordered_map<std::string, std::vector<std::pair<int, SpriteFrame>>>& KeyIconTable()
+{
+	static std::unordered_map<std::string, std::vector<std::pair<int, SpriteFrame>>> table;
+	return table;
+}
+
+// 1. 名前の直接指定 2. 割り当てキーの画像 3. 共通の直接指定、の順で探す
+static const SpriteFrame* FindIcon(const std::string& name)
+{
+	auto& input = KdInputManager::Instance();
+	const std::string& device = input.GetLastActiveDevice();
+
+	auto named = IconTable().find(name);
+
+	if (named != IconTable().end())
+	{
+		auto dev = named->second.find(device);
+		if (dev != named->second.end()) return &dev->second;
+	}
+
+	auto keys = KeyIconTable().find(device);
+	std::vector<int> codes;
+	if (keys != KeyIconTable().end() && input.GetButtonCodes(name, codes))
+	{
+		for (auto& key : keys->second)
+		{
+			if (std::find(codes.begin(), codes.end(), key.first) != codes.end()) return &key.second;
+		}
+	}
+
+	if (named != IconTable().end())
+	{
+		auto common = named->second.find("");
+		if (common != named->second.end()) return &common->second;
+	}
+	return nullptr;
+}
+
+// 画像1枚をそのまま使うフレームを作る
+static bool MakeFrameFromPath(const std::string& path, SpriteFrame& out)
+{
+	if (!KdFileExistence(path))
+	{
+		OutputDebugStringA(("TextComponent: icon texture not found: " + path + "\n").c_str());
+		return false;
+	}
+
+	out = SpriteFrame();
+	out.texture = KdAssets::Instance().m_textures.GetData(path);
+	return out.IsValid();
+}
+
+void TextComponent::RegisterKeyIcon(int code, const SpriteFrame& frame, const std::string& device)
+{
+	if (!frame.IsValid()) return;
+
+	auto& list = KeyIconTable()[device];
+	for (auto& key : list)
+	{
+		if (key.first == code) { key.second = frame; return; }
+	}
+	list.emplace_back(code, frame);
+}
+
+void TextComponent::RegisterKeyIcon(int code, const std::string& path, const std::string& device)
+{
+	SpriteFrame frame;
+	if (MakeFrameFromPath(path, frame)) RegisterKeyIcon(code, frame, device);
+}
+
+void TextComponent::RegisterIcon(const std::string& name, const SpriteFrame& frame, const std::string& device)
+{
+	if (!frame.IsValid()) return;
+	IconTable()[name][device] = frame;
+}
+
+void TextComponent::RegisterIcon(const std::string& name, const std::string& path, const std::string& device)
+{
+	SpriteFrame frame;
+	if (MakeFrameFromPath(path, frame)) RegisterIcon(name, frame, device);
+}
+
+void TextComponent::ClearIcons()
+{
+	IconTable().clear();
+	KeyIconTable().clear();
+}
+
 void TextComponent::Awake()
 {
 	ui_ = GetOwner()->GetComponent<UITransformComponent>();
@@ -32,11 +128,59 @@ void TextComponent::SetAntiAliasing(int level)
 	m_dirty = true;
 }
 
+void TextComponent::ParseLine(const std::string& line, Line& out)
+{
+	std::string run;
+
+	// 溜めた文字列を1要素にする
+	auto flush = [&]()
+	{
+		if (run.empty()) return;
+		Segment seg;
+		seg.text = KdFontManager::Instance().CreateFontTexture(m_fontNo, run, m_antiAliasing);
+		out.segments.push_back(seg);
+		run.clear();
+	};
+
+	// '(' '*' ')'はShift-JISの2バイト目に現れないので、1バイトずつ見て安全
+	size_t i = 0;
+	while (i < line.size())
+	{
+		if (line.compare(i, 2, "(*") == 0)
+		{
+			const size_t close = line.find("*)", i + 2);
+			if (close != std::string::npos)
+			{
+				const std::string name = line.substr(i + 2, close - (i + 2));
+
+				m_hasIconToken = true;
+
+				const SpriteFrame* frame = FindIcon(name);
+				if (frame)
+				{
+					flush();
+					Segment seg;
+					seg.icon = *frame;
+					out.segments.push_back(seg);
+					i = close + 2;
+					continue;
+				}
+				// 未登録は文字列のまま表示する(気づけるように)
+				OutputDebugStringA(("TextComponent: icon not found: " + name + "\n").c_str());
+			}
+		}
+		run += line[i++];
+	}
+	flush();
+}
+
 void TextComponent::Rebuild()
 {
 	m_dirty = false;
 	m_lines.clear();
 	m_lineHeight = 0;
+	m_hasIconToken = false;
+	m_builtDeviceVersion = KdInputManager::Instance().GetLastActiveDeviceVersion();
 
 	// '\n'で行に分割(Shift-JISの2バイト目に0x0Aは現れないので安全)
 	size_t start = 0;
@@ -47,17 +191,54 @@ void TextComponent::Rebuild()
 
 		if (!line.empty() && line.back() == '\r') line.pop_back();
 
-		auto sprite = KdFontManager::Instance().CreateFontTexture(m_fontNo, line, m_antiAliasing);
+		Line l;
+		ParseLine(line, l);
 
 		// 行の高さは全文字テクスチャの最大値
-		for (auto& ch : sprite->GetTexList())
+		for (auto& seg : l.segments)
 		{
-			if (ch->FontTex) m_lineHeight = std::max(m_lineHeight, (float)ch->FontTex->GetInfo().Height);
+			if (!seg.text) continue;
+			for (auto& ch : seg.text->GetTexList())
+			{
+				if (ch->FontTex) m_lineHeight = std::max(m_lineHeight, (float)ch->FontTex->GetInfo().Height);
+			}
 		}
-		m_lines.push_back(sprite);
+		m_lines.push_back(std::move(l));
 
 		if (end == std::string::npos) break;
 		start = end + 1;
+	}
+
+	// アイコンのみの文字列は、アイコン自身の高さを行の高さにする
+	if (m_lineHeight <= 0.0f)
+	{
+		for (auto& l : m_lines)
+		{
+			for (auto& seg : l.segments)
+			{
+				if (seg.icon.IsValid()) m_lineHeight = std::max(m_lineHeight, (float)seg.icon.Height());
+			}
+		}
+	}
+
+	// 行の高さが決まってから、アイコンの大きさと行の幅を確定する
+	for (auto& l : m_lines)
+	{
+		l.width = 0;
+		for (auto& seg : l.segments)
+		{
+			if (seg.text)
+			{
+				seg.width = (float)seg.text->GetTotalWidth();
+			}
+			else if (seg.icon.IsValid() && seg.icon.Height() > 0)
+			{
+				// 縦横比を保って、高さを行の高さに合わせる(切り出し範囲の比率)
+				seg.height = m_lineHeight * m_iconScale;
+				seg.width = seg.height * seg.icon.Width() / seg.icon.Height();
+			}
+			l.width += seg.width;
+		}
 	}
 }
 
@@ -82,6 +263,11 @@ void TextComponent::DrawSprite()
 	Math::Color outlineColor = m_outlineColor;
 	color.w *= alpha;
 	outlineColor.w *= alpha;
+	// アイコンは色を付けず、alphaだけ反映する
+	const Math::Color iconColor(1.0f, 1.0f, 1.0f, alpha);
+
+	// 入力デバイスが切り替わったら、アイコンを選び直す
+	if (m_hasIconToken && m_builtDeviceVersion != KdInputManager::Instance().GetLastActiveDeviceVersion()) m_dirty = true;
 
 	if (m_dirty) Rebuild();
 	if (m_lines.empty()) return;
@@ -95,7 +281,7 @@ void TextComponent::DrawSprite()
 	// 文字ブロックの大きさ(拡大率適用後)
 	const float lineH = m_lineHeight * scale.y;
 	float blockW = 0.0f;
-	for (auto& line : m_lines) blockW = std::max(blockW, line->GetTotalWidth() * scale.x);
+	for (auto& line : m_lines) blockW = std::max(blockW, line.width * scale.x);
 	const float blockH = lineH * (float)m_lines.size();
 
 	// pivotがブロックのどこかを基準点に合わせる。Y上向きなので上端はbase.y + blockH*(1-pivot.y)
@@ -104,7 +290,7 @@ void TextComponent::DrawSprite()
 
 	auto& shader = KdShaderManager::Instance().m_spriteShader;
 
-	// pass0=アウトライン / pass1=本体。縁を全部描いてから本体を重ねる
+	// pass0=アウトライン / pass1=本体とアイコン。縁を全部描いてから本体を重ねる
 	for (int pass = 0; pass < 2; ++pass)
 	{
 		if (pass == 0 && m_outlineWidth <= 0) continue;
@@ -112,35 +298,55 @@ void TextComponent::DrawSprite()
 		float py = y;
 		for (auto& line : m_lines)
 		{
-			const float lineW = line->GetTotalWidth() * scale.x;
+			const float lineW = line.width * scale.x;
 
 			float x = left;
 			if (m_align == Align::Center)		x += (blockW - lineW) * 0.5f;
 			else if (m_align == Align::Right)	x += blockW - lineW;
 
-			for (auto& ch : line->GetTexList())
+			for (auto& seg : line.segments)
 			{
-				if (!ch->FontTex) continue;
-
-				const float w = ch->FontTex->GetInfo().Width * scale.x;
-				const float h = ch->FontTex->GetInfo().Height * scale.y;
-
-				if (pass == 0)
+				// アイコン(縁は付けないが、文字送りはpass0でも進める)
+				if (seg.icon.IsValid())
 				{
-					// 縁は両側にoutline分はみ出す。文字送りは変えない
-					if (auto o = ch->GetOutlineTex(m_outlineWidth))
+					const float w = seg.width * scale.x;
+					const float h = seg.height * scale.y;
+					if (pass == 1)
 					{
-						const float ox = m_outlineWidth * scale.x;
-						const float oy = m_outlineWidth * scale.y;
-						shader.DrawTex(o.get(), (int)(x - ox), (int)(py - oy), (int)(w + ox * 2.0f + 0.5f), (int)(h + oy * 2.0f + 0.5f), nullptr, &outlineColor, Math::Vector2(0.0f, 0.0f));
+						// 行の中で縦中央に合わせる
+						const float iy = py + (lineH - h) * 0.5f;
+						shader.DrawTex(seg.icon.texture.get(), (int)x, (int)iy, (int)(w + 0.5f), (int)(h + 0.5f), seg.icon.SrcRect(), &iconColor, Math::Vector2(0.0f, 0.0f));
 					}
+					x += w;
+					continue;
 				}
-				else
+
+				if (!seg.text) continue;
+
+				for (auto& ch : seg.text->GetTexList())
 				{
-					// pivot(0,0)で左下基準になる
-					shader.DrawTex(ch->FontTex.get(), (int)x, (int)py, (int)(w + 0.5f), (int)(h + 0.5f), nullptr, &color, Math::Vector2(0.0f, 0.0f));
+					if (!ch->FontTex) continue;
+
+					const float w = ch->FontTex->GetInfo().Width * scale.x;
+					const float h = ch->FontTex->GetInfo().Height * scale.y;
+
+					if (pass == 0)
+					{
+						// 縁は両側にoutline分はみ出す。文字送りは変えない
+						if (auto o = ch->GetOutlineTex(m_outlineWidth))
+						{
+							const float ox = m_outlineWidth * scale.x;
+							const float oy = m_outlineWidth * scale.y;
+							shader.DrawTex(o.get(), (int)(x - ox), (int)(py - oy), (int)(w + ox * 2.0f + 0.5f), (int)(h + oy * 2.0f + 0.5f), nullptr, &outlineColor, Math::Vector2(0.0f, 0.0f));
+						}
+					}
+					else
+					{
+						// pivot(0,0)で左下基準になる
+						shader.DrawTex(ch->FontTex.get(), (int)x, (int)py, (int)(w + 0.5f), (int)(h + 0.5f), nullptr, &color, Math::Vector2(0.0f, 0.0f));
+					}
+					x += w;
 				}
-				x += w;
 			}
 			py -= lineH;
 		}

@@ -35,6 +35,11 @@ static const float kStretchMinLenMul = 1.0f;
 static const float kStretchMaxLenMul = 6.0f;
 static const float kStretchMinSpeed = 0.001f;
 
+// 近接フェードの閾値（単位はワールド空間の距離・奥行き）
+// fadeStart より近づくとフェード開始、fadeEnd 以下で完全透明(alpha = 0)
+static const float kNearFadeStart = 1.5f;
+static const float kNearFadeEnd = 0.3f;
+
 // 粒子ごとのノイズUVオフセット(インスタンスIDから疑似乱数を作る)
 float2 HashSeed(uint id)
 {
@@ -119,14 +124,20 @@ VSOutput main(uint vertID : SV_VertexID, uint instID : SV_InstanceID)
 		+ stretchRight * kQuadOffset[vertID].x * quadWidthLen
 		+ stretchUp * kQuadOffset[vertID].y * quadHeightLen;
 
-	Out.Pos = mul(float4(wPos, 1), g_mView);
-	Out.Pos = mul(Out.Pos, g_mProj);
+	float4 vPos = mul(float4(wPos, 1.0f), g_mView);
+	Out.Pos = mul(vPos, g_mProj);
 
 	Out.UV = kQuadUV[vertID];
 	Out.Seed = HashSeed(instID);
-	
-	// 発生直後(LifeRate=1)はColorStart、消滅直前(LifeRate=0)はColorへ補間
-	Out.Color = lerp(p.ColorStart, p.Color, 1 - Out.LifeRate);
 
+	// 発生直後(LifeRate=1)はColorStart、消滅直前(LifeRate=0)はColorへ補間
+	Out.Color = lerp(p.ColorStart, p.Color, 1.0f - Out.LifeRate);
+
+	// カメラ手前での「ぶつかり感」を抑える近接フェード
+	// ※g_mView が左手系で前方が +Z なら vPos.z、右手系で前方が -Z なら -vPos.z を使う
+	float camDist = vPos.z; // 必要に応じて符号を調整
+	float nearFade = saturate((camDist - kNearFadeEnd) / max(kNearFadeStart - kNearFadeEnd, 1e-5f));
+	Out.Color.a *= nearFade;
+	
 	return Out;
 }

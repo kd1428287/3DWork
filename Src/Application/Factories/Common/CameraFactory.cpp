@@ -1,4 +1,4 @@
-#include "CameraFactory.h"
+﻿#include "CameraFactory.h"
 #include "Application/Components/GamePlay/Camera/CameraComponent.h"
 #include "Application/Components/GamePlay/Camera/CameraFollowComponent.h"
 #include "Application/Components/GamePlay/Camera/CameraViewComponent.h"
@@ -24,7 +24,7 @@ GameObject* CameraFactory::CreateCamera(ObjectManager& objectManager, CameraTarg
 	camera->AddComponent<CameraOrbitComponent>();
 	camera->AddComponent<CameraViewComponent>();
 	follow->SetTarget(Handle<CameraTargetComponent>(target));
-	follow->SetDistance(5.0f);
+	follow->SetDistance(3.5f);
 	auto* collision = camera->AddComponent<CameraCollisionComponent>(); // Followより後
 	collision->SetPivotTarget(Handle<CameraTargetComponent>(target));
 	collision->SetPivotOffset(Math::Vector3(0.f, 0.f, 0.f));

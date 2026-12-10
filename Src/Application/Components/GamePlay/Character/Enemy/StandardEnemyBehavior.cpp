@@ -1,4 +1,4 @@
-
+﻿
 #include "StandardEnemyBehavior.h"
 #include "EnemyAIController.h"
 #include "Application/Definitions/Character/Enemy/EnemyBlackboardKeys.h"
@@ -138,12 +138,8 @@ bool StandardEnemyBehavior::PlayOneShotAnimation(EnemyAIController* owner, const
 	const auto it = table.find(key);
 	if (it == table.end()) return false;
 
-	if (loop) {
-		owner->PlayAnimation(it->second.animationName, true);
-	}
-	else {
-		owner->PlayAnimation(it->second.animationName, false, it->second.duration, it->second.useRootMotion);
-	}
+	owner->PlayAnimation(it->second);
+
 	return true;
 }
 

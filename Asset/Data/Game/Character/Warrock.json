@@ -610,6 +610,12 @@
                       0.15
                     ],
                     "type": "CameraShake"
+                  },
+                  {
+                    "duration": 0.7,
+                    "radius": 0.800000011920929,
+                    "strength": 0.10000000149011612,
+                    "type": "Distortion"
                   }
                 ]
               },
@@ -691,11 +697,11 @@
               ],
               "relativeYaw": 3.14159
             },
-            "playerClip": {
-              "animationName": "Execution05_Root",
-              "blendDuration": 1.0,
-              "useRootMotion": true
-            }
+			"playerClip": {
+				"animationName": "Execution05_Root",
+				"blendDuration": 1.0,
+				"useRootMotion": true
+			}
           },
           "loseTargetRange": 14.0,
           "maintainDistance": 3.0,
@@ -730,22 +736,25 @@
             },
             "Broken": {
               "animationName": "Stan_Idle",
-              "useRootMotion": true
+				"useRootMotion": true,
+				"blendDuration": 0.5
             },
             "Dying": {
               "animationName": "Died",
               "duration": 2.0
             },
-            "Fatalized": {
-              "animationName": "Executed05_Root",
-              "duration": 5.0,
-              "useRootMotion": true
-            },
-            "GetUp": {
-              "animationName": "Roaring",
-              "duration": 3.0,
-              "useRootMotion": true
-            },
+			"Fatalized": {
+				"animationName": "Executed05_Root",
+				"duration": 5.0,
+				"blendDuration": 3.0,
+				"useRootMotion": true
+			},
+			"GetUp": {
+				"animationName": "Getting_Up",
+				"duration": 3.0,
+				"blendDuration": 1.0,
+				"useRootMotion": true
+			},
             "HitReaction": {
               "animationName": "Hit_Middle",
               "duration": 0.4
