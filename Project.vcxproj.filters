@@ -310,6 +310,12 @@
     <Filter Include="Src\Application\Components\Graphics\UI\Ink">
       <UniqueIdentifier>{9a5350d1-60c0-4f3f-9027-50885bd74ee9}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\Components\GamePlay\Character\Judge">
+      <UniqueIdentifier>{6668cfa8-12b2-4a42-9095-b0e30dd84e45}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\Components\GamePlay\Character\Judge\Enemy">
+      <UniqueIdentifier>{fe1795df-1687-47f8-be8d-ec1ad9df853e}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -548,30 +554,6 @@
     </ClInclude>
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\Warrock\WarrockBehavior.h">
       <Filter>Src\Application\Components\GamePlay\Character\Enemy\Warrock</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraCollisionComponent.h">
-      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraComponent.h">
-      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraFollowComponent.h">
-      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraInputCompoent.h">
-      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraOrbitComponent.h">
-      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraShakeComponent.h">
-      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraTargetComponent.h">
-      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraViewComponent.h">
-      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
     </ClInclude>
     <ClInclude Include="Src\Application\Components\Graphics\Animation\ArmIKComponents.h">
       <Filter>Src\Application\Components\Graphics\Animation</Filter>
@@ -866,9 +848,6 @@
     </ClInclude>
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\CharacterInputBufferComponent.h">
       <Filter>Src\Application\Components\GamePlay\Character\Common</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyActions.h">
-      <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
     </ClInclude>
     <ClInclude Include="Src\Application\Editor\Common\KdPreviewPostProcess.h">
       <Filter>Src\Application\Editor\Common</Filter>
@@ -1377,6 +1356,102 @@
     <ClInclude Include="Src\Application\Definitions\UI\SpriteAtlasData.h">
       <Filter>Src\Application\Definitions\UI</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyTrace.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\ActionTicketSlot.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyAttackExecutor.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyReactionPlayer.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Judge\Enemy\EnemyJudge.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Judge\Enemy</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Judge\Enemy\EnemyRequestActions.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Judge\Enemy</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Judge\Enemy\EnemyTrees.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Judge\Enemy</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Judge\Enemy\EnemyActions.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Judge\Enemy</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Judge\ActionContract.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Judge</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Judge\IActionHost.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Judge</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Judge\IComboPolicy.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Judge</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Judge\IJudge.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Judge</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Judge\IJudgeSensors.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Judge</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\Graphics\Effect\ShapeEffectComponent.h">
+      <Filter>Src\Application\Components\Graphics\Effect</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\Graphics\Effect\ParticleEffectComponent.h">
+      <Filter>Src\Application\Components\Graphics\Effect</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\Graphics\Effect\EffectFollow.h">
+      <Filter>Src\Application\Components\Graphics\Effect</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\LockOnAim.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraCollisionComponent.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraComponent.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraDirectorComponent.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraFollowComponent.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraInputCompoent.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraOrbitComponent.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraShakeComponent.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraSmoothing.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraTargetComponent.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraTypes.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraViewComponent.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraZoomComponent.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\FixedPoseCameraController.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\ICameraView.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Effect\Common\EffectService.h">
+      <Filter>Src\Application\Effect\Common</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -1582,9 +1657,6 @@
     </ClCompile>
     <ClCompile Include="Src\Application\Core\Scene\SceneManager.cpp">
       <Filter>Src\Application\Core\Scene</Filter>
-    </ClCompile>
-    <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyActions.cpp">
-      <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
     </ClCompile>
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyAIController.cpp">
       <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
@@ -1888,6 +1960,39 @@
     </ClCompile>
     <ClCompile Include="Src\Application\Definitions\UI\SpriteAtlasData.cpp">
       <Filter>Src\Application\Definitions\UI</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyTrace.cpp">
+      <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyAttackExecutor.cpp">
+      <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyReactionPlayer.cpp">
+      <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Components\GamePlay\Character\Judge\Enemy\EnemyJudge.cpp">
+      <Filter>Src\Application\Components\GamePlay\Character\Judge\Enemy</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Components\GamePlay\Character\Judge\Enemy\EnemyRequestActions.cpp">
+      <Filter>Src\Application\Components\GamePlay\Character\Judge\Enemy</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Components\GamePlay\Character\Judge\Enemy\EnemyTrees.cpp">
+      <Filter>Src\Application\Components\GamePlay\Character\Judge\Enemy</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Components\GamePlay\Character\Judge\Enemy\EnemyActions.cpp">
+      <Filter>Src\Application\Components\GamePlay\Character\Judge\Enemy</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Components\Graphics\Effect\ShapeEffectComponent.cpp">
+      <Filter>Src\Application\Components\Graphics\Effect</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Components\Graphics\Effect\ParticleEffectComponent.cpp">
+      <Filter>Src\Application\Components\Graphics\Effect</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Factories\Registrations\RegisterEffect.cpp">
+      <Filter>Src\Application\Factories\Registrations</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Effect\Common\EffectService.cpp">
+      <Filter>Src\Application\Effect\Common</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

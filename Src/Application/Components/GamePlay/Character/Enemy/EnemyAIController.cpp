@@ -1,63 +1,20 @@
-﻿
-//#include <algorithm>
-//#include <cassert>
-//#include <cfloat>
-//#include <cmath>
-//#include <cstdlib>
 #include "EnemyAIController.h"
+#include <cassert>
+#include <cfloat>
+#include <cmath>
 #include "../Common/CharacterEvents.h"
+#include "Application/Core/EventBus/Events/EffectEvents.h"
 #include "Application/Core/EventBus/Events/AudioEvents.h"
 
 namespace
 {
-	// 0〜1の乱数(std::rand使用。要見直し)
-	float Random01()
+	// 技の要求はidで行うため、空idがあると攻撃できない。
+	[[maybe_unused]] bool HasEmptyAttackId(const EnemyAIData& data)
 	{
-		return static_cast<float>(std::rand()) / static_cast<float>(RAND_MAX);
-	}
-
-	// poolからpredを満たす技を重み付き抽選する。該当なしならnullptr。
-	template <typename Predicate>
-	const EnemyAttackDefinition* WeightedPick(const std::vector<EnemyAttackDefinition>& pool, Predicate pred)
-	{
-		float totalWeight = 0.0f;
-		for (const auto& atk : pool) {
-			if (pred(atk)) totalWeight += atk.weight;
-		}
-		if (totalWeight <= 0.0f) return nullptr;
-
-		float roll = Random01() * totalWeight;
-		for (const auto& atk : pool) {
-			if (!pred(atk)) continue;
-			roll -= atk.weight;
-			if (roll <= 0.0f) return &atk;
-		}
-
-		// 浮動小数の誤差で抜けた場合は最初の候補を返す
-		for (const auto& atk : pool) {
-			if (pred(atk)) return &atk;
-		}
-		return nullptr;
-	}
-
-	// 直前の技(exclude)を除いて抽選する。除くと候補が無くなる場合は除外しない。
-	const EnemyAttackDefinition* ChooseFrom(const std::vector<EnemyAttackDefinition>& pool, float dist,
-		const EnemyAttackDefinition* exclude)
-	{
-		auto inRange = [dist](const EnemyAttackDefinition& atk) {
-			return atk.isEntry && dist >= atk.minRange && dist <= atk.maxRange;
-			};
-
-		const EnemyAttackDefinition* picked = WeightedPick(pool,
-			[&](const EnemyAttackDefinition& atk) { return inRange(atk) && &atk != exclude; });
-		return picked != nullptr ? picked : WeightedPick(pool, inRange);
-	}
-
-	// 間合い内に入っている技が1つでもあるか
-	bool IsInAnyRange(const std::vector<EnemyAttackDefinition>& pool, float dist)
-	{
-		for (const auto& atk : pool) {
-			if (dist >= atk.minRange && dist <= atk.maxRange) return true;
+		for (const auto* pool : { &data.attacks, &data.gapCloserAttacks }) {
+			for (const auto& atk : *pool) {
+				if (atk.id.empty()) return true;
+			}
 		}
 		return false;
 	}
@@ -65,12 +22,33 @@ namespace
 
 // --- 生成・ライフサイクル -------------------------------------------------
 EnemyAIController::EnemyAIController(GameObject* owner, const EnemyAIData& data, std::unique_ptr<IEnemyBehavior> behavior)
-	: ComponentBase(owner), data_(data), behavior_(std::move(behavior))
-{}
+	: ComponentBase(owner), data_(data), behavior_(std::move(behavior)),
+	judge_(data_, [this](EnemyJudge* judge) { return behavior_->BuildTree(judge); }),
+	attackExecutor_(*this), reactionPlayer_(*this)
+{
+	attackExecutor_.SetComboPolicy(&judge_);
+
+	const uint32_t index = s_spawnCounter_++;
+	rng_.seed(s_debugSeed_.has_value() ? (*s_debugSeed_ + index) : std::random_device{}());
+}
+
+void EnemyAIController::OnDestroy()
+{
+	if (GameObject* anchor = telegraphAnchor_.Resolve()) {
+		GetOwner()->GetContext()->objectManager->Destroy(anchor);
+	}
+}
+
+void EnemyAIController::SetDebugSeed(uint32_t seed)
+{
+	s_debugSeed_ = seed;
+	s_spawnCounter_ = 0;
+}
 
 void EnemyAIController::Awake()
 {
 	assert(data_.ValidateAttacks() && "EnemyAIData: attack idの重複、またはcomboLinksの参照先不在");
+	assert(!HasEmptyAttackId(data_) && "EnemyAIData: attack idが空(技の要求はidで行う)");
 
 	GameObject* owner = GetOwner();
 	transform_ = owner->GetComponent<TransformComponent>();
@@ -126,12 +104,8 @@ void EnemyAIController::Awake()
 	resurrectSubscriber_ = localBus.SubscribeScoped<Events::Resurrect>(
 		[this](const Events::Resurrect&) { OnResurrected(); });
 
-	// 未設定だと条件がFailureになるため、許可を初期値にする
-	blackboard_.SetBool(EnemyBlackboardKeys::IsAttackAllowed, true);
 	attackPermissionSubscriber_ = localBus.SubscribeScoped<Events::AttackPermissionChanged>(
-		[this](const Events::AttackPermissionChanged& e) {
-			blackboard_.SetBool(EnemyBlackboardKeys::IsAttackAllowed, e.allowed);
-		});
+		[this](const Events::AttackPermissionChanged& e) { attackAllowed_ = e.allowed; });
 
 	// 演出を挟まず即死させる(残機も無視)
 	enemyKillSubscriber_ = GLOBALEVENT->SubscribeScoped<Events::EnemyKill>(
@@ -140,37 +114,40 @@ void EnemyAIController::Awake()
 			else if (healthComponent_ != nullptr) healthComponent_->SetCurrent(0);
 		});
 
-	root_ = behavior_->BuildTree(this);
+	judge_.BuildTree();
 	behavior_->OnSpawned(this);
 }
 
 void EnemyAIController::Update(float deltaTime)
 {
+	EnemyTrace::Tick(this);
+	if (EnemyTrace::IsEnabled() && transform_ != nullptr) {
+		const Math::Vector3 p = transform_->GetPosition();
+		const Math::Quaternion q = transform_->GetRotation();
+		EnemyTrace::Write(this, "POS %.3f %.3f %.3f ROT %.3f %.3f %.3f %.3f", p.x, p.y, p.z, q.x, q.y, q.z, q.w);
+	}
+
 	if (isDead_) {
 		despawnTimer_ -= deltaTime;
 		if (despawnTimer_ <= 0.0f) RequestDespawn();
 		return;
 	}
 
-	// 崩れ/致命中はBTを止める(演出はBehavior側のOnBroken/OnFatalizedが再生する)
+	// 崩れ/致命中は判断層を止める(演出はBehavior側のOnBroken/OnFatalizedが再生する)
 	if (state_ != CombatState::Normal) {
 		UpdateCombatState(deltaTime);
 		ApplyRootMotion();	// 致命アニメがルートモーションを使う場合のため
 		return;
 	}
 
-	if (attackCooldownTimer_ > 0.0f) {
-		attackCooldownTimer_ = std::max(attackCooldownTimer_ - deltaTime, 0.0f);
-	}
+	frameDeltaTime_ = deltaTime;
+	targetTransform_ = FindPlayerTransform();
 
-	// BTがTick()で参照できるよう、先にBlackboardへ状態を書き込む
-	blackboard_.SetBool(EnemyBlackboardKeys::IsAttackOnCooldown, attackCooldownTimer_ > 0.0f);
+	// 実行部品を先に進め、完了を同フレームの判断層が観測できるようにする
+	attackExecutor_.Tick(deltaTime);
+	reactionPlayer_.Tick(deltaTime);
 
-	UpdateTargetAcquisition();
-	blackboard_.SetBool(EnemyBlackboardKeys::IsTargetInAttackRange, IsTargetInAttackRange());
-	blackboard_.SetBool(EnemyBlackboardKeys::IsTargetInGapCloserRange, IsTargetInGapCloserRange());
-
-	if (root_ != nullptr) root_->Tick(this, deltaTime);
+	judge_.Tick(*this, *this, deltaTime);
 
 	UpdateTelegraphEffect();
 	ApplyRootMotion();
@@ -180,6 +157,108 @@ void EnemyAIController::Update(float deltaTime)
 Math::Vector3 EnemyAIController::GetDesiredVelocity()
 {
 	return desiredVelocity_;
+}
+
+// --- IActionHost ----------------------------------------------------------
+ActionTicket EnemyAIController::Request(const AttackRequest& request)
+{
+	if (!CanRequest(request)) {
+		EnemyTrace::Write(this, "REQ attack id=%s rejected", request.attackId.c_str());
+		return ActionTicket();
+	}
+
+	const uint32_t id = nextTicketId_++;
+	EnemyTrace::Write(this, "REQ attack id=%s ticket=%u", request.attackId.c_str(), id);
+	attackExecutor_.Start(*data_.FindAttack(request.attackId), frameDeltaTime_, id);
+	return ActionTicket{ id };
+}
+
+ActionTicket EnemyAIController::Request(const ReactionRequest& request)
+{
+	if (isDead_ || state_ != CombatState::Normal) return ActionTicket();
+
+	const uint32_t id = nextTicketId_++;
+	if (!reactionPlayer_.Start(request, frameDeltaTime_, id)) {
+		EnemyTrace::Write(this, "REQ reaction key=%s rejected", request.key.c_str());
+		return ActionTicket();
+	}
+	EnemyTrace::Write(this, "REQ reaction key=%s ticket=%u", request.key.c_str(), id);
+
+	// 反応は攻撃を中断する(旧BTのSelectorと同じく、反応の開始後に攻撃を止める)
+	attackExecutor_.Abort();
+	return ActionTicket{ id };
+}
+
+bool EnemyAIController::CanRequest(const AttackRequest& request) const
+{
+	return !isDead_ && state_ == CombatState::Normal
+		&& !attackExecutor_.IsRunning() && !reactionPlayer_.IsPlaying()
+		&& data_.FindAttack(request.attackId) != nullptr;
+}
+
+void EnemyAIController::Cancel(ActionTicket ticket)
+{
+	if (!ticket.IsValid()) return;
+	if (ticket.id == attackExecutor_.Slot().id) attackExecutor_.Abort();
+	else if (ticket.id == reactionPlayer_.Slot().id) reactionPlayer_.Abort();
+}
+
+// 現行のチケットでなければInterrupted(古いチケットの結果は保持しない)。
+ActionResult EnemyAIController::Query(ActionTicket ticket) const
+{
+	if (!ticket.IsValid()) return ActionResult::Rejected;
+	if (ticket.id == attackExecutor_.Slot().id) return attackExecutor_.Slot().result;
+	if (ticket.id == reactionPlayer_.Slot().id) return reactionPlayer_.Slot().result;
+	return ActionResult::Interrupted;
+}
+
+ActionPhaseInfo EnemyAIController::CurrentPhase() const
+{
+	if (attackExecutor_.IsRunning()) return { ActionKind::Attack, attackExecutor_.PhaseIndex(), attackExecutor_.Elapsed() };
+	if (reactionPlayer_.IsPlaying()) return { ActionKind::Reaction, 0, reactionPlayer_.Elapsed() };
+	return ActionPhaseInfo();
+}
+
+void EnemyAIController::SetMoveIntent(const MoveIntent& intent)
+{
+	if (intent.gait == Gait::Idle) {
+		StopMovement();
+		PlayAnimation(data_.movementAnimations.idle);
+		return;
+	}
+
+	SetMovementSpeed(intent.speed);
+	SetDesiredVelocity(intent.direction);
+	PlayAnimation(intent.gait == Gait::Run ? data_.movementAnimations.run : data_.movementAnimations.walk);
+}
+
+// --- IJudgeSensors --------------------------------------------------------
+Math::Vector3 EnemyAIController::SelfPosition() const
+{
+	return GetPosition();
+}
+
+bool EnemyAIController::TryGetTargetPosition(Math::Vector3& out) const
+{
+	if (targetTransform_ == nullptr || transform_ == nullptr) return false;
+	out = targetTransform_->GetPosition();
+	return true;
+}
+
+bool EnemyAIController::IsActionPermitted(ActionKind kind) const
+{
+	return kind != ActionKind::Attack || attackAllowed_;
+}
+
+const ReactionRequest* EnemyAIController::PendingReaction() const
+{
+	return reactionPlayer_.Pending();
+}
+
+float EnemyAIController::Random01() const
+{
+	// 上位24bitで0以上1未満にする
+	return static_cast<float>(rng_() >> 8) * (1.0f / 16777216.0f);
 }
 
 // --- IHitReactionQuery ----------------------------------------------------
@@ -265,12 +344,12 @@ const EnemyAIData& EnemyAIController::GetData() const
 
 Blackboard& EnemyAIController::GetBlackboard()
 {
-	return blackboard_;
+	return judge_.GetBlackboard();
 }
 
 const Blackboard& EnemyAIController::GetBlackboard() const
 {
-	return blackboard_;
+	return judge_.GetBlackboard();
 }
 
 Math::Vector3 EnemyAIController::GetPosition() const
@@ -281,48 +360,33 @@ Math::Vector3 EnemyAIController::GetPosition() const
 // --- 索敵 -----------------------------------------------------------------
 bool EnemyAIController::HasTarget() const
 {
-	return blackboard_.GetBoolOr(EnemyBlackboardKeys::HasTarget, false);
+	return judge_.HasTarget();
 }
 
 float EnemyAIController::DistanceToTarget() const
 {
-	return blackboard_.GetFloatOr(EnemyBlackboardKeys::DistanceToTarget, FLT_MAX);
+	return judge_.DistanceToTarget();
 }
 
 bool EnemyAIController::IsTargetInAttackRange() const
 {
-	return HasTarget() && IsInAnyRange(data_.attacks, DistanceToTarget());
+	return judge_.IsTargetInAttackRange();
 }
 
 bool EnemyAIController::IsTargetInGapCloserRange() const
 {
-	return HasTarget() && IsInAnyRange(data_.gapCloserAttacks, DistanceToTarget());
+	return judge_.IsTargetInGapCloserRange();
+}
+
+bool EnemyAIController::IsAttackOnCooldown() const
+{
+	return judge_.IsAttackOnCooldown();
 }
 
 Math::Vector3 EnemyAIController::GetTargetPositionOrSelf() const
 {
 	if (HasTarget() && targetTransform_ != nullptr) return targetTransform_->GetPosition();
 	return GetPosition();
-}
-
-void EnemyAIController::UpdateTargetAcquisition()
-{
-	targetTransform_ = FindPlayerTransform();
-	if (targetTransform_ == nullptr || transform_ == nullptr) {
-		blackboard_.SetBool(EnemyBlackboardKeys::HasTarget, false);
-		blackboard_.SetFloat(EnemyBlackboardKeys::DistanceToTarget, FLT_MAX);
-		return;
-	}
-
-	const float distSq = (targetTransform_->GetPosition() - transform_->GetPosition()).LengthSquared();
-
-	// ヒステリシス: 捕捉はdetectionRange、解除はloseTargetRangeで判定する
-	const bool wasTracking = blackboard_.GetBoolOr(EnemyBlackboardKeys::HasTarget, false);
-	const float range = wasTracking ? data_.loseTargetRange : data_.detectionRange;
-	const bool hasTarget = distSq <= range * range;
-
-	blackboard_.SetBool(EnemyBlackboardKeys::HasTarget, hasTarget);
-	blackboard_.SetFloat(EnemyBlackboardKeys::DistanceToTarget, std::sqrt(distSq));
 }
 
 TransformComponent* EnemyAIController::FindPlayerTransform() const
@@ -335,74 +399,30 @@ TransformComponent* EnemyAIController::FindPlayerTransform() const
 	return (player != nullptr) ? player->GetComponent<TransformComponent>() : nullptr;
 }
 
-// --- 技選択 ---------------------------------------------------------------
-const EnemyAttackDefinition* EnemyAIController::ChooseAttack() const
+// --- 反応 -----------------------------------------------------------------
+void EnemyAIController::RequestReaction(const std::string& oneShotAnimationKey, ReactionPriority priority)
 {
-	if (!HasTarget()) return nullptr;
-	lastAttack_ = ChooseFrom(data_.attacks, DistanceToTarget(), lastAttack_);
-	return lastAttack_;
+	reactionPlayer_.Request(oneShotAnimationKey, priority);
 }
 
-const EnemyAttackDefinition* EnemyAIController::ChooseGapCloserAttack() const
+void EnemyAIController::ClearPendingReaction()
 {
-	if (!HasTarget()) return nullptr;
-	lastAttack_ = ChooseFrom(data_.gapCloserAttacks, DistanceToTarget(), lastAttack_);
-	return lastAttack_;
-}
-
-const EnemyAttackDefinition* EnemyAIController::ResolveComboNext(const EnemyAttackDefinition& current) const
-{
-	if (!HasTarget()) return nullptr;
-	const float dist = DistanceToTarget();
-
-	// priorityの小さい順に評価する
-	std::vector<const EnemyComboLink*> links;
-	links.reserve(current.comboLinks.size());
-	for (const auto& link : current.comboLinks) links.push_back(&link);
-	std::stable_sort(links.begin(), links.end(),
-		[](const EnemyComboLink* a, const EnemyComboLink* b) { return a->priority < b->priority; });
-
-	for (const EnemyComboLink* link : links) {
-		if (dist < link->minRange || dist > link->maxRange) continue;
-		if (link->chance < 1.0f && Random01() > link->chance) continue;
-		if (const EnemyAttackDefinition* next = data_.FindAttack(link->nextAttackId)) return next;
-	}
-	return nullptr;
-}
-
-// --- 攻撃クールダウン -----------------------------------------------------
-bool EnemyAIController::IsAttackOnCooldown() const
-{
-	return blackboard_.GetBoolOr(EnemyBlackboardKeys::IsAttackOnCooldown, false);
-}
-
-void EnemyAIController::NotifyAttackCompleted(float intervalAfter)
-{
-	attackCooldownTimer_ = (intervalAfter >= 0.0f) ? intervalAfter : data_.attackIntervalDuration;
-}
-
-// --- 巡回 -----------------------------------------------------------------
-Math::Vector3 EnemyAIController::GetCurrentPatrolPoint() const
-{
-	if (data_.patrolPoints.empty()) return GetPosition();
-	return data_.patrolPoints[patrolIndex_ % data_.patrolPoints.size()];
-}
-
-void EnemyAIController::AdvanceToNextPatrolPoint()
-{
-	if (data_.patrolPoints.empty()) return;
-	patrolIndex_ = (patrolIndex_ + 1) % data_.patrolPoints.size();
+	reactionPlayer_.ClearPending();
 }
 
 // --- 移動 -----------------------------------------------------------------
 void EnemyAIController::SetDesiredVelocity(const Math::Vector3& velocity)
 {
+	if (EnemyTrace::IsEnabled() &&
+		(std::abs(velocity.x - desiredVelocity_.x) > 1e-3f || std::abs(velocity.z - desiredVelocity_.z) > 1e-3f)) {
+		EnemyTrace::Write(this, "VEL %.2f %.2f", velocity.x, velocity.z);
+	}
 	desiredVelocity_ = velocity;
 }
 
 void EnemyAIController::StopMovement()
 {
-	desiredVelocity_ = Math::Vector3::Zero;
+	SetDesiredVelocity(Math::Vector3::Zero);
 }
 
 void EnemyAIController::SetMovementSpeed(float speed)
@@ -460,30 +480,13 @@ void EnemyAIController::StopFacingTarget()
 }
 
 // --- アニメーション -------------------------------------------------------
-void EnemyAIController::PlayAnimationIfChanged(const std::string& name, bool loop)
-{
-	if (name == currentAnimationName_) return;
-	PlayAnimation(name, loop);
-}
-
-//void EnemyAIController::PlayAnimation(const std::string& name, bool loop, float targetDurationSeconds, bool useRootMotion)
-//{
-//	currentAnimationName_ = name;
-//	if (modelAnimatorComponent_ != nullptr) {
-//		modelAnimatorComponent_->SetRootMotionEnabled(useRootMotion);
-//		modelAnimatorComponent_->Play(name, loop, targetDurationSeconds);
-//	}
-//	// ルートモーション中は向きの自動追従を止める
-//	if (facingDirectionComponent_ != nullptr) {
-//		facingDirectionComponent_->SetUpdateEnabled(!useRootMotion);
-//	}
-//}
-
 void EnemyAIController::PlayAnimation(const MotionClipData& clip)
 {
+	if (clip.animationName != currentAnimationName_) EnemyTrace::Write(this, "ANIM %s", clip.animationName.c_str());
 	currentAnimationName_ = clip.animationName;
-	if (modelAnimatorComponent_ == nullptr) return;
-	modelAnimatorComponent_->Play(clip);
+	if (modelAnimatorComponent_ != nullptr) modelAnimatorComponent_->Play(clip);
+	// ルートモーション中は向きの自動追従を止める
+	if (facingDirectionComponent_ != nullptr) facingDirectionComponent_->SetUpdateEnabled(!clip.useRootMotion);
 }
 
 // --- 武器 -----------------------------------------------------------------
@@ -500,11 +503,13 @@ void EnemyAIController::SetWeapon(const std::string& slot, Handle<WeaponComponen
 
 void EnemyAIController::SetWeaponHitBoxEnabled(const std::vector<std::string>& slots, bool enabled)
 {
+	EnemyTrace::Write(this, "HITBOX %d", enabled ? 1 : 0);
 	if (weaponSet_ != nullptr) weaponSet_->SetHitBoxEnabled(slots, enabled);
 }
 
 void EnemyAIController::SetWeaponTrailEmitting(const std::vector<std::string>& slots, bool emitting)
 {
+	EnemyTrace::Write(this, "TRAIL %d", emitting ? 1 : 0);
 	if (weaponSet_ != nullptr) weaponSet_->SetTrailEmitting(slots, emitting);
 }
 
@@ -512,6 +517,7 @@ void EnemyAIController::SetWeaponWindEmitting(const std::vector<std::string>& sl
 {
 	if (weaponSet_ == nullptr) return;
 	if (emitting && preset.empty()) return;
+	EnemyTrace::Write(this, "WIND %d", emitting ? 1 : 0);
 
 	for (const std::string& slot : slots) {
 		WeaponComponent* weapon = weaponSet_->GetWeapon(slot);
@@ -545,12 +551,15 @@ void EnemyAIController::ApplyAttackVisualData(const std::vector<std::string>& sl
 
 void EnemyAIController::SetVulnerable(bool vulnerable)
 {
+	if (isVulnerable_ != vulnerable) EnemyTrace::Write(this, "VULNERABLE %d", vulnerable ? 1 : 0);
 	isVulnerable_ = vulnerable;
 }
 
 // --- 予備動作エフェクト ---------------------------------------------------
 void EnemyAIController::PlayTelegraphEffect(const EnemyAttackTelegraphData& data, float convergeDuration)
 {
+	EnemyTrace::Write(this, "TELEGRAPH_PLAY %.3f", convergeDuration);
+
 	// 判定発生までの残り時間を通知する(エフェクトの有無によらず発行する)
 	Events::AttackImminent imminent;
 	imminent.timeUntilActive = convergeDuration;
@@ -560,33 +569,53 @@ void EnemyAIController::PlayTelegraphEffect(const EnemyAttackTelegraphData& data
 
 	StopTelegraphEffect();	// 二重再生防止
 	telegraphData_ = data;
-	telegraphKey_ = "EnemyTelegraph_" + std::to_string(reinterpret_cast<uintptr_t>(this));
+
+	// エフェクトが追従する目印。更新中の生成になるため遅延追加で作る
+	GameObject* anchor = telegraphAnchor_.Resolve();
+	if (anchor == nullptr) {
+		anchor = GetOwner()->GetContext()->objectManager->InstantiateDeferred("TelegraphAnchor");
+		anchor->AddComponent<TransformComponent>();
+		telegraphAnchor_ = Handle<GameObject>(anchor);
+	}
+
+	const Math::Vector3 position = ComputeTelegraphPosition();
+	anchor->GetComponent<TransformComponent>()->SetPosition(position);
+	telegraphActive_ = true;
 
 	// 粒子の発生を収束時間の何割へばらけさせるか(収束時刻は全粒子で共通)
 	constexpr float kTelegraphSpawnSpread = 0.7f;
-	Events::PublishEffectFollowSpawn(GetOwner()->GetSceneEventBus(), telegraphKey_, data.effectName,
-		ComputeTelegraphPosition(), convergeDuration, kTelegraphSpawnSpread);
+	Events::PlayEffect e;
+	e.name = data.effectName;
+	e.position = position;
+	e.follow = telegraphAnchor_;
+	e.convergeDuration = convergeDuration;
+	e.spawnSpread = kTelegraphSpawnSpread;
+	GetOwner()->GetSceneEventBus().Publish(e);
 }
 
 void EnemyAIController::UpdateTelegraphEffect()
 {
-	if (telegraphKey_.empty() || transform_ == nullptr) return;
-	Events::PublishEffectPositionUpdate(GetOwner()->GetSceneEventBus(), telegraphKey_, ComputeTelegraphPosition());
+	if (!telegraphActive_ || transform_ == nullptr) return;
+	if (GameObject* anchor = telegraphAnchor_.Resolve()) {
+		anchor->GetComponent<TransformComponent>()->SetPosition(ComputeTelegraphPosition());
+	}
 }
 
 void EnemyAIController::FinishTelegraphEffect()
 {
-	if (telegraphKey_.empty()) return;
-	// 追従エフェクトは寿命で自動破棄されるためDetachしない
-	Events::PublishGenericEffect(GetOwner()->GetSceneEventBus(), std::string("Star"), ComputeTelegraphPosition());
-	telegraphKey_.clear();
+	if (!telegraphActive_) return;
+	EnemyTrace::Write(this, "TELEGRAPH_FINISH");
+	// 追従エフェクトは寿命で自動終了するためStopしない(目印の更新だけ止める)
+	Events::PublishPlayEffect(GetOwner()->GetSceneEventBus(), "Star", ComputeTelegraphPosition());
+	telegraphActive_ = false;
 }
 
 void EnemyAIController::StopTelegraphEffect()
 {
-	if (telegraphKey_.empty()) return;
-	Events::PublishEffectDetach(GetOwner()->GetSceneEventBus(), telegraphKey_);
-	telegraphKey_.clear();
+	if (!telegraphActive_) return;
+	EnemyTrace::Write(this, "TELEGRAPH_STOP");
+	Events::PublishStopEffect(GetOwner()->GetSceneEventBus(), telegraphAnchor_, telegraphData_.effectName, true);
+	telegraphActive_ = false;
 }
 
 Math::Vector3 EnemyAIController::ComputeTelegraphPosition() const
@@ -623,6 +652,7 @@ void EnemyAIController::PlaySE(const std::string& id) const
 
 void EnemyAIController::PlayAttackSwingSE() const
 {
+	EnemyTrace::Write(this, "SE_SWING");
 	PlaySE(sound_.attackSwing);
 }
 
@@ -659,13 +689,14 @@ void EnemyAIController::EnterBroken(bool byHealth)
 {
 	// 既にBroken/Fatalizingなら何もしない(HP0が重なってもLife消費は致命完了で1回だけ)
 	if (isDead_ || state_ != CombatState::Normal) return;
+	EnemyTrace::Write(this, "BROKEN byHealth=%d", byHealth ? 1 : 0);
 
 	state_ = CombatState::Broken;
 	brokenTimer_ = data_.brokenDurationSeconds;
 
 	AbortCurrentAction();
 	if (postureComponent_ != nullptr) postureComponent_->StopRegenPosture();
-	blackboard_.SetBool(EnemyBlackboardKeys::IsBroken, true);
+	judge_.GetBlackboard().SetBool(EnemyBlackboardKeys::IsBroken, true);
 
 	// 致命できる敵は、崩れに入った直後にプレイヤーへ正対し、その後は向きを固定する
 	// (致命の位置合わせが敵の向きを基準にするため、向きを毎回揃える)
@@ -680,6 +711,10 @@ void EnemyAIController::EnterBroken(bool byHealth)
 
 void EnemyAIController::AbortCurrentAction()
 {
+	// 攻撃と反応の実行部品を止める(攻撃中の怯み無効フラグもここで戻る)
+	attackExecutor_.Abort();
+	reactionPlayer_.Abort();
+
 	StopMovement();
 	StopFacingTarget();
 	StopTelegraphEffect();
@@ -728,8 +763,9 @@ void EnemyAIController::OnResurrected()
 
 void EnemyAIController::EnterNormal()
 {
+	EnemyTrace::Write(this, "NORMAL");
 	state_ = CombatState::Normal;
-	blackboard_.SetBool(EnemyBlackboardKeys::IsBroken, false);
+	judge_.GetBlackboard().SetBool(EnemyBlackboardKeys::IsBroken, false);
 
 	if (postureComponent_ != nullptr) {
 		postureComponent_->Reset();
@@ -738,7 +774,7 @@ void EnemyAIController::EnterNormal()
 	isVulnerable_ = false;
 
 	// 中断したBTノードの状態を引きずらないよう作り直す
-	if (behavior_) root_ = behavior_->BuildTree(this);
+	judge_.BuildTree();
 }
 
 void EnemyAIController::OnDied()
@@ -775,5 +811,3 @@ void EnemyAIController::RequestDespawn()
 	}
 	context->objectManager->Destroy(GetOwner());
 }
-
-

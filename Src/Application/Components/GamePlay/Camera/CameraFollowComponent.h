@@ -1,9 +1,32 @@
-﻿#pragma once
-#include "../Camera/CameraTargetComponent.h"
+#pragma once
+#include "CameraTypes.h"
+#include "CameraSmoothing.h"
+#include "CameraTargetComponent.h"
 #include "CameraOrbitComponent.h"
+#include "CameraZoomComponent.h"
+#include "LockOnAim.h"
+#include "../Character/Enemy/LockOnTargetComponent.h" // ロック注視点の取得元(下のFindLockAimSource参照)
 #include "../../Tags/ICameraTarget.h"
 
-// カメラの追従ロジック
+// ============================================================
+// カメラの追従ロジック(通常カメラ=「リグ」の姿勢を生成する)。
+//
+// 設計の要点:
+//   ・視線の真実はAimState(yaw/pitch)の1つだけ。
+//       通常時 : CameraOrbitComponentがマウス入力で更新する
+//       ロック時: このコンポーネントが対象方向へ滑らかに向ける(入力は無効)
+//     どちらもOrbit側のAimStateを書き換えるだけなので、ロックON/OFFで
+//     角度のコピーや同期処理は要らない(姿勢が連続する)。
+//   ・位置は通常時もロック時も同じ式(EvaluateArm)で求める。
+//     モードで変わるのはaimとArmParams(距離/アンカー高さ/yaw偏り)の目標値だけで、
+//     ArmParamsは毎フレーム目標値へ平滑化する。位置の飛びを吸収する
+//     専用のイージング(旧positionEaseOffset_)は不要。
+//   ・Transformには触らない。姿勢(CameraPose)を返すだけ(書き込みはCameraComponent)。
+//
+// 距離の決まり方:
+//   距離 = clamp(基準距離 × ズーム倍率 + ボス引き, 最小, 最大)
+//   ボス引きはロック中だけ加算される(LockOnAim::framingRadiusから算出)。
+// ============================================================
 class CameraFollowComponent : public ComponentBase {
 public:
 	explicit CameraFollowComponent(GameObject* owner) : ComponentBase(owner) {}
@@ -11,133 +34,36 @@ public:
 	void Awake() override {
 		transform_ = GetOwner()->GetComponent<TransformComponent>();
 
-		// 存在する場合のみマウス軌道回転を優先して使う
+		// 以下は存在する場合のみ使う(いずれも任意)
 		orbit_ = GetOwner()->GetComponent<CameraOrbitComponent>();
+		zoom_ = GetOwner()->GetComponent<CameraZoomComponent>();
 	}
+
+	// ---------------------------------------------------------------
+	// 設定
+	// ---------------------------------------------------------------
 
 	// 別オブジェクトのためHandleで受け取る
 	void SetTarget(Handle<CameraTargetComponent> target) { target_ = target; }
+
+	// 基準距離(ズーム倍率1.0、ボス引き無しのときの距離)
 	void SetDistance(const float& distance) { cameraDistance_ = distance; }
 
+	// ズーム/ボス引きを含めた最終距離の限界
+	void SetDistanceLimits(float minDistance, float maxDistance) {
+		minDistance_ = std::min(minDistance, maxDistance);
+		maxDistance_ = std::max(minDistance, maxDistance);
+	}
+
+	// 通常カメラのFOV(度)
+	void SetFov(float fov) { baseFov_ = fov; }
+
 	// 追従対象の向きにもカメラを合わせたい場合はtrue(三人称カメラ等)。
-	void SetFollowRotation(bool follow) { followRotation_ = follow; }
-
-	// ロック中、ロック対象への注視方向へ向き直る速さ
-	void SetLockOnTurnSpeed(float speed) { lockOnTurnSpeed_ = speed; }
-
-	// ロック中の見上げ/見下ろしの限界
-	void SetLockOnPitchLimits(float minPitch, float maxPitch) {
-		lockPitchMin_ = minPitch;
-		lockPitchMax_ = maxPitch;
+	// falseの場合、位置だけ追従し、向きは最初に取得した固定の向きを保つ。
+	void SetFollowRotation(bool follow) {
+		followRotation_ = follow;
+		fixedRotationCaptured_ = false;
 	}
-
-	// ロック中の位置の調整用
-	void SetLockOnShoulderOffset(float yawBias, float positionPitch) {
-		lockOnYawBias_ = yawBias;
-		lockOnPositionPitch_ = positionPitch;
-	}
-
-	// ロック中のみ、追従の中心を上下にずらす量(負で下げる)
-	void SetLockOnAnchorOffsetY(float offsetY) { lockOnAnchorOffsetY_ = offsetY; }
-
-	// ロック対象の注視点をY方向にずらす量(正で上がる)
-	void SetLockOnTargetOffsetY(float offsetY) { lockOnTargetOffsetY_ = offsetY; }
-
-	void Resolve(float deltaTime) {
-		if (transform_ == nullptr) return;
-
-		CameraTargetComponent* target = target_.Resolve();
-		if (target == nullptr) return;
-
-		const Math::Vector3 playerPos = target->GetFixationPoint();
-
-		// オービット操作の影響を受けない、ターゲット自体の移動だけをイージングする基準点
-		if (!anchorInitialized_) {
-			easedAnchorPosition_ = playerPos;
-			anchorInitialized_ = true;
-		}
-		else {
-			easedAnchorPosition_ = EaseTowards(easedAnchorPosition_, playerPos, deltaTime);
-		}
-
-		GameObject* lockedTarget = nullptr;
-		if (const SceneContext* context = GetOwner()->GetContext()) {
-			lockedTarget = context->lockedTarget.Resolve();
-		}
-
-		Math::Vector3 lockedPosition;
-		const bool positioned = (lockedTarget != nullptr) && ComputeLockedPosition(easedAnchorPosition_, lockedTarget, lockedPosition);
-		const bool isTransitioning = (positioned != wasPositionedLastFrame_);
-
-		// --- ロック状態の切り替わり時の向きの同期 ---
-		if (isTransitioning) {
-			if (positioned) {
-				// ロック開始の瞬間、lockYaw_/lockPitch_を「今実際にカメラが向いている方向」で初期化しておく
-				if (orbit_ != nullptr) {
-					lockYaw_ = orbit_->GetYaw();
-					lockPitch_ = std::clamp(orbit_->GetPitch(), lockPitchMin_, lockPitchMax_);
-				}
-				else if (transform_ != nullptr) {
-					const Math::Vector3 forward = transform_->GetForward();
-					const float horizontalLen = std::sqrt(forward.x * forward.x + forward.z * forward.z);
-					lockYaw_ = std::atan2(forward.x, forward.z);
-					lockPitch_ = std::clamp(std::atan2(-forward.y, horizontalLen), lockPitchMin_, lockPitchMax_);
-				}
-			}
-			else if (orbit_ != nullptr) {
-				// ロック解除の瞬間は逆に、orbit_側をロック中の向きに合わせておく
-				orbit_->SetYawPitch(lockYaw_, lockPitch_);
-			}
-		}
-
-		// 通常追従(非ロック時)の目標位置。上の同期が終わった後に計算する
-		// ことで、切り替わったフレームでも正しい基準(同期済みのorbit_)を使う。
-		const Math::Quaternion offsetRotation =
-			(orbit_ != nullptr) ? orbit_->GetOrbitRotation() : target->GetTargetRotation();
-		const Math::Vector3 followWorldOffset = Math::Vector3::Transform(Math::Vector3::Forward, offsetRotation) * cameraDistance_;
-		const Math::Vector3 followPosition = easedAnchorPosition_ + followWorldOffset;
-
-		// --- ロック状態の切り替わりを検出し、位置の飛びをイージングで吸収する ---
-		// ロックON/OFFの瞬間は目標位置の計算式そのものが変わるため、何もしないと
-		// カメラが瞬間移動してしまう。切り替わったフレームで「今の実位置」と
-		// 「切り替わった後の新しい目標位置」との差分(=横にずれていた量など)を
-		// positionEaseOffset_として保持しておき、以後は目標位置にこの差分を
-		// 足しながら時間経過で0へ減衰させることで、自然な遷移にする。
-		if (isTransitioning) {
-			const Math::Vector3 newTargetPosition = positioned ? lockedPosition : followPosition;
-			positionEaseOffset_ = transform_->GetPosition() - newTargetPosition;
-			positionEaseTimer_ = 0.0f;
-			wasPositionedLastFrame_ = positioned;
-		}
-
-		const Math::Vector3 easeOffset = ConsumePositionEaseOffset(deltaTime);
-
-		if (!positioned) {
-			wasLockedLastFrame_ = false;
-
-			// 基準点(easedAnchorPosition_)側で既にイージング済みのため、ここでは直接反映する
-			transform_->SetPosition(followPosition + easeOffset);
-
-			if (followRotation_) {
-				transform_->SetRotation(offsetRotation);
-			}
-			return;
-		}
-
-		// 基準点(easedAnchorPosition_)側で既にイージング済みのため、ここでは直接反映する
-		transform_->SetPosition(lockedPosition + easeOffset);
-
-		// followRotation_がtrueの場合のみ、その位置から対象への向きを
-		// 改めて計算する(向きを一切追従させたくない固定角カメラの場合は
-		// 位置だけロックに追従させ、向きには触れない)。
-		if (followRotation_ && !TryLookAtLockedTarget(lockedTarget, deltaTime)) {
-			wasLockedLastFrame_ = false;
-			orbit_->SetYawPitch(lockYaw_, lockPitch_);
-		}
-	}
-
-	// ロック状態切り替え時のイージングにかける秒数
-	void SetPositionEaseDuration(float duration) { positionEaseDuration_ = duration; }
 
 	// ターゲット自体の水平方向(XZ)移動に対する追従イージング速度(オービット操作には影響しない)
 	void SetFollowEaseSpeed(float speed) { followEaseSpeed_ = speed; }
@@ -145,143 +71,293 @@ public:
 	// ターゲット自体の垂直方向(Y)移動に対する追従イージング速度。デフォルト0=イージングなしで即座に追従(浮遊感対策)
 	void SetFollowEaseSpeedVertical(float speed) { followEaseSpeedVertical_ = speed; }
 
-private:
-	// プレイヤー→対象の水平方向を基準にロック中のカメラ位置を計算する
-	bool ComputeLockedPosition(const Math::Vector3& playerPos, GameObject* lockedTarget, Math::Vector3& outPosition) const {
-		TransformComponent* targetTransform = lockedTarget->GetComponent<TransformComponent>();
-		if (targetTransform == nullptr) return false;
+	// 距離/アンカー高さ/yaw偏り/FOVの目標値への追従の速さ(秒、小さいほど素早い)。
+	// ズーム操作・ロックON/OFF・ボスへのロック切り替えの遷移の滑らかさを決める。
+	void SetParamSmoothTime(float seconds) { paramSmoothTime_ = seconds; }
 
-		Math::Vector3 toTarget = targetTransform->GetPosition() - playerPos;
-		toTarget.y = 0.0f;
-		const float horizontalLenSq = toTarget.x * toTarget.x + toTarget.z * toTarget.z;
-		if (horizontalLenSq <= kMinDirectionLengthSq) return false;
+	// 【互換】旧イージング秒数API。ArmParamsの平滑化時間に換算して使う
+	// (旧: EaseOutCubicの全体時間 / 新: 臨界減衰の収束目安時間)。
+	void SetPositionEaseDuration(float duration) { paramSmoothTime_ = duration * 0.4f; }
 
-		const float aimYaw = std::atan2(toTarget.x, toTarget.z);
+	// --- ロック中 ---
 
-		const Math::Quaternion positionRotation =
-			Math::Quaternion::CreateFromYawPitchRoll(aimYaw + lockOnYawBias_, lockOnPositionPitch_, 0.0f);
+	// ロック中、対象方向へ向き直る速さ(秒、小さいほど素早い)
+	void SetLockOnTurnSmoothTime(float seconds) { lockTurnSmoothTime_ = seconds; }
 
-		const Math::Vector3 worldOffset = Math::Vector3::Transform(Math::Vector3::Forward, positionRotation) * cameraDistance_;
-		// 追従の中心を下げる。切り替え時の位置の飛びはpositionEaseOffset_が吸収する
-		outPosition = playerPos + Math::Vector3(0.0f, lockOnAnchorOffsetY_, 0.0f) + worldOffset;
+	// 【互換】旧API(rad/s)。1/speedを平滑化時間として使う。
+	void SetLockOnTurnSpeed(float speed) { lockTurnSmoothTime_ = (speed > 0.0f) ? (1.0f / speed) : 0.0f; }
+
+	// ロック中の見上げ/見下ろしの限界
+	void SetLockOnPitchLimits(float minPitch, float maxPitch) {
+		lockPitchMin_ = std::min(minPitch, maxPitch);
+		lockPitchMax_ = std::max(minPitch, maxPitch);
+	}
+
+	// ロック中の構え。yawBias: 左右の偏り(肩越し)、basePitch: 基準の見下ろし角。
+	void SetLockOnShoulderOffset(float yawBias, float basePitch) {
+		lockOnYawBias_ = yawBias;
+		lockBasePitch_ = basePitch;
+	}
+
+	// 対象の高低差を視線に反映する度合い(0=反映しない、1=対象の高さへ完全に向ける)
+	void SetLockOnPitchFollow(float follow) { lockPitchFollow_ = std::clamp(follow, 0.0f, 1.0f); }
+
+	// ロック中のみ、追従の中心を上下にずらす量(負で下げる)
+	void SetLockOnAnchorOffsetY(float offsetY) { lockOnAnchorOffsetY_ = offsetY; }
+
+	// ロック対象がLockOnTargetComponentを持たない場合の注視点のYずらし量(フォールバック専用)
+	void SetLockOnTargetOffsetY(float offsetY) { lockOnTargetOffsetY_ = offsetY; }
+
+	// ボス引き: ロック中、framingRadiusがrefRadiusを超えた分だけgain倍して距離に足す(最大maxPullback)。
+	void SetBossPullback(float refRadius, float gain, float maxPullback) {
+		bossRefRadius_ = refRadius;
+		bossPullbackGain_ = gain;
+		bossMaxPullback_ = std::max(0.0f, maxPullback);
+	}
+
+	// イベントカメラ終了時などに、通常カメラの向きを指定姿勢の向きへ合わせる。
+	void AdoptAim(const CameraPose& pose) {
+		const AimState aim = AimFromViewDirection(ViewDirectionFromRotation(pose.rotation));
+		WriteAim(aim);
+		yawVelocity_ = 0.0f;
+		pitchVelocity_ = 0.0f;
+	}
+
+	// ---------------------------------------------------------------
+	// 毎フレームの姿勢生成。ターゲットが無ければfalse(outPoseは変更しない)。
+	// deltaTimeはカメラ用の時間(0なら停止)。
+	// ---------------------------------------------------------------
+	bool Resolve(float deltaTime, CameraPose& outPose) {
+		CameraTargetComponent* target = target_.Resolve();
+		if (target == nullptr) return false;
+
+		UpdateAnchor(target->GetFixationPoint(), deltaTime);
+
+		// --- 視線 ---
+		LockOnAim lockAim;
+		const bool locked = TryGetLockAim(lockAim);
+
+		AimState aim = ReadAim(target, locked);
+		if (locked) {
+			DriveLockAim(aim, lockAim, deltaTime);
+			WriteAim(aim);
+			if (orbit_ != nullptr) aim = orbit_->GetAim(); // Orbit側のクランプ後の値を使う
+		}
+		else {
+			lockYawValid_ = false;
+			yawVelocity_ = 0.0f;
+			pitchVelocity_ = 0.0f;
+		}
+		if (orbit_ != nullptr) orbit_->SetInputSuppressed(locked);
+
+		// --- 腕のパラメータ ---
+		UpdateParams(locked ? &lockAim : nullptr, deltaTime);
+
+		// --- 姿勢 ---
+		CameraPose pose = EvaluateArm(easedAnchor_, aim, params_);
+
+		if (!followRotation_) {
+			// 向きを一切追従させない固定角カメラ: 位置だけ追従する
+			if (!fixedRotationCaptured_ && transform_ != nullptr) {
+				fixedRotation_ = transform_->GetRotation();
+				fixedRotationCaptured_ = true;
+			}
+			pose.rotation = fixedRotation_;
+		}
+
+		outPose = pose;
 		return true;
 	}
 
-	// positionEaseOffset_を経過時間に応じて0へ減衰させ、その時点の値を返す。
-	// 呼び出すたびにタイマーを進める(1回のResolve()につき1回呼ぶ想定)。
-	// 減衰カーブはEaseOutCubic(最初は速く減り、終端でなめらかに0へ収束する)。
-	Math::Vector3 ConsumePositionEaseOffset(float deltaTime) {
-		if (positionEaseTimer_ >= positionEaseDuration_ || positionEaseOffset_.LengthSquared() <= kEaseOffsetEpsilonSq) {
-			return Math::Vector3::Zero;
+private:
+	// ---------------------------------------------------------------
+	// アンカー(オービット操作の影響を受けない、ターゲット自体の移動だけを
+	// イージングした基準点)
+	// ---------------------------------------------------------------
+	void UpdateAnchor(const Math::Vector3& targetPoint, float deltaTime) {
+		if (!anchorInitialized_) {
+			easedAnchor_ = targetPoint;
+			anchorInitialized_ = true;
+			return;
 		}
 
-		positionEaseTimer_ = std::min(positionEaseTimer_ + deltaTime, positionEaseDuration_);
-		const float t = (positionEaseDuration_ > 0.0f) ? (positionEaseTimer_ / positionEaseDuration_) : 1.0f;
-
-		const float remainingRatio = std::pow(1.0f - t, 3.0f);
-		return positionEaseOffset_ * remainingRatio;
-	}
-
-	// currentからdesiredへ、水平(XZ)と垂直(Y)を別速度でイージング接近させる(垂直を分けるのは浮遊感対策)。
-	// 追従基準点(easedAnchorPosition_)の平滑化に使う
-	Math::Vector3 EaseTowards(const Math::Vector3& current, const Math::Vector3& desired, float deltaTime) const {
 		const float horizontalT = (followEaseSpeed_ > 0.0f) ? (1.0f - std::exp(-followEaseSpeed_ * deltaTime)) : 1.0f;
 		const float verticalT = (followEaseSpeedVertical_ > 0.0f) ? (1.0f - std::exp(-followEaseSpeedVertical_ * deltaTime)) : 1.0f;
 
-		return Math::Vector3(
-			current.x + (desired.x - current.x) * horizontalT,
-			current.y + (desired.y - current.y) * verticalT,
-			current.z + (desired.z - current.z) * horizontalT
-		);
+		easedAnchor_.x += (targetPoint.x - easedAnchor_.x) * horizontalT;
+		easedAnchor_.y += (targetPoint.y - easedAnchor_.y) * verticalT;
+		easedAnchor_.z += (targetPoint.z - easedAnchor_.z) * horizontalT;
 	}
 
-	// 現在のカメラ位置からlockedTargetを見る回転を計算
-	bool TryLookAtLockedTarget(GameObject* target, float deltaTime) {
-		TransformComponent* targetTransform = target->GetComponent<TransformComponent>();
+	// ---------------------------------------------------------------
+	// 視線(AimState)の入出力
+	// ---------------------------------------------------------------
+	AimState ReadAim(CameraTargetComponent* target, bool locked) {
+		if (orbit_ != nullptr) return orbit_->GetAim();
+
+		// Orbitが無い構成: 通常時は追従対象の向きの背後から見る(旧挙動)
+		if (!locked) {
+			fallbackAim_ = AimFromViewDirection(ViewDirectionFromRotation(target->GetTargetRotation()));
+		}
+		return fallbackAim_;
+	}
+
+	void WriteAim(const AimState& aim) {
+		if (orbit_ != nullptr) orbit_->SetAim(aim);
+		else fallbackAim_ = aim;
+	}
+
+	// ---------------------------------------------------------------
+	// ロック中の視線の駆動
+	//   yaw  : アンカー→対象の水平方向へ向ける
+	//   pitch: 基準の見下ろし角 − 対象の高低差の角度×lockPitchFollow_
+	// 対象との水平距離が近すぎるときは、yawを更新せず直前の値を保つ
+	// (足元に潜られたときに向きが激しく反転しないように)。
+	// ---------------------------------------------------------------
+	void DriveLockAim(AimState& aim, const LockOnAim& lockAim, float deltaTime) {
+		const Math::Vector3 toTarget = lockAim.point - easedAnchor_;
+		const float horizontalLen = std::sqrt(toTarget.x * toTarget.x + toTarget.z * toTarget.z);
+
+		if (horizontalLen > kMinLockHorizontalDistance) {
+			lockYaw_ = std::atan2(toTarget.x, toTarget.z);
+			lockYawValid_ = true;
+		}
+		else if (!lockYawValid_) {
+			lockYaw_ = aim.yaw; // ロック開始時点から近すぎる: 今の向きを保つ
+			lockYawValid_ = true;
+		}
+
+		const float angleToTarget = std::atan2(toTarget.y, std::max(horizontalLen, kMinLockHorizontalDistance));
+		const float desiredPitch = std::clamp(lockBasePitch_ - angleToTarget * lockPitchFollow_, lockPitchMin_, lockPitchMax_);
+
+		aim.yaw = CameraMath::SmoothDampAngle(aim.yaw, lockYaw_, yawVelocity_, lockTurnSmoothTime_, deltaTime);
+		aim.pitch = CameraMath::SmoothDamp(aim.pitch, desiredPitch, pitchVelocity_, lockTurnSmoothTime_, deltaTime);
+	}
+
+	// ---------------------------------------------------------------
+	// 腕のパラメータ(距離/アンカー高さ/yaw偏り/FOV)を目標値へ平滑化する
+	// ---------------------------------------------------------------
+	void UpdateParams(const LockOnAim* lockAim, float deltaTime) {
+		const bool locked = (lockAim != nullptr);
+
+		const float zoom = (zoom_ != nullptr) ? zoom_->GetZoomScale() : 1.0f;
+		float distance = cameraDistance_ * zoom;
+		if (locked) distance += ComputeBossPullback(lockAim->framingRadius);
+		distance = std::clamp(distance, minDistance_, maxDistance_);
+
+		ArmParams goal;
+		goal.distance = distance;
+		goal.anchorOffsetY = locked ? lockOnAnchorOffsetY_ : 0.0f;
+		goal.yawBias = locked ? lockOnYawBias_ : 0.0f;
+		goal.fov = baseFov_;
+
+		if (!paramsInitialized_) {
+			params_ = goal;
+			paramsInitialized_ = true;
+			return;
+		}
+
+		params_.distance = CameraMath::SmoothDamp(params_.distance, goal.distance, distanceVelocity_, paramSmoothTime_, deltaTime);
+		params_.anchorOffsetY = CameraMath::SmoothDamp(params_.anchorOffsetY, goal.anchorOffsetY, anchorOffsetVelocity_, paramSmoothTime_, deltaTime);
+		params_.yawBias = CameraMath::SmoothDamp(params_.yawBias, goal.yawBias, yawBiasVelocity_, paramSmoothTime_, deltaTime);
+		params_.fov = CameraMath::SmoothDamp(params_.fov, goal.fov, fovVelocity_, paramSmoothTime_, deltaTime);
+	}
+
+	float ComputeBossPullback(float framingRadius) const {
+		return std::clamp((framingRadius - bossRefRadius_) * bossPullbackGain_, 0.0f, bossMaxPullback_);
+	}
+
+	// ---------------------------------------------------------------
+	// ロック注視点の取得
+	// ---------------------------------------------------------------
+
+	// 注視点を提供するソースを探す。
+	// ここだけがLockOnTargetComponentという具象型を知っている。
+	// GetComponent<インターフェース型>が使えるエンジン側の対応が入ったら、
+	// この関数だけをILockOnAimSource検索に置き換えればよい。
+	const ILockOnAimSource* FindLockAimSource(GameObject* lockedTarget) const {
+		return lockedTarget->GetComponent<LockOnTargetComponent>();
+	}
+
+	bool TryGetLockAim(LockOnAim& out) {
+		const SceneContext* context = GetOwner()->GetContext();
+		if (context == nullptr) return false;
+
+		GameObject* lockedTarget = context->lockedTarget.Resolve();
+		if (lockedTarget == nullptr) return false;
+
+		if (const ILockOnAimSource* source = FindLockAimSource(lockedTarget)) {
+			return source->TryGetAim(out);
+		}
+
+		// フォールバック: LockOnTargetComponentが無い対象(ルート位置+固定オフセット)
+		TransformComponent* targetTransform = lockedTarget->GetComponent<TransformComponent>();
 		if (targetTransform == nullptr) return false;
-
-		const Math::Vector3 aimPoint = targetTransform->GetPosition() + Math::Vector3(0.0f, lockOnTargetOffsetY_, 0.0f);
-		const Math::Vector3 dir = aimPoint - transform_->GetPosition();
-		const float horizontalLenSq = dir.x * dir.x + dir.z * dir.z;
-		if (horizontalLenSq <= kMinDirectionLengthSq) return false;
-
-		const float horizontalLen = std::sqrt(horizontalLenSq);
-		const float desiredYaw = std::atan2(dir.x, dir.z);
-		const float desiredPitch = std::atan2(-dir.y, horizontalLen);
-
-		if (!wasLockedLastFrame_) {
-			const float maxDelta = lockOnTurnSpeed_ * deltaTime;
-			lockYaw_ = ApproachAngle(lockYaw_, desiredYaw, maxDelta);
-			lockPitch_ = std::clamp(ApproachAngle(lockPitch_, desiredPitch, maxDelta), lockPitchMin_, lockPitchMax_);
-		}
-		else {
-			const float maxDelta = lockOnTurnSpeed_ * deltaTime;
-			lockYaw_ = ApproachAngle(lockYaw_, desiredYaw, maxDelta);
-			lockPitch_ = std::clamp(ApproachAngle(lockPitch_, desiredPitch, maxDelta), lockPitchMin_, lockPitchMax_);
-		}
-		wasLockedLastFrame_ = true;
-
-		transform_->SetRotation(Math::Quaternion::CreateFromYawPitchRoll(lockYaw_, lockPitch_, 0.0f));
+		out.point = targetTransform->GetPosition() + Math::Vector3(0.0f, lockOnTargetOffsetY_, 0.0f);
+		out.framingRadius = 0.0f;
 		return true;
 	}
 
-	// 角度(ラジアン)をcurrentからtargetへ、1フレームあたり最大maxDeltaだけ近づける
-	static float ApproachAngle(float current, float target, float maxDelta) {
-		const float diff = std::atan2(std::sin(target - current), std::cos(target - current));
-		if (diff > maxDelta) return current + maxDelta;
-		if (diff < -maxDelta) return current - maxDelta;
-		return current + diff;
-	}
-
+	// ---------------------------------------------------------------
+	// 参照
+	// ---------------------------------------------------------------
 	TransformComponent* transform_ = nullptr;
 	CameraOrbitComponent* orbit_ = nullptr;        // 同一GameObjectの兄弟コンポーネントなので生ポインタのまま
+	CameraZoomComponent* zoom_ = nullptr;          // 同上(任意)
 	Handle<CameraTargetComponent> target_;         // 別GameObjectの参照なのでHandle化
-	float cameraDistance_ = 5.f;
+
+	// ---------------------------------------------------------------
+	// 設定値
+	// ---------------------------------------------------------------
+	float cameraDistance_ = 5.0f;
+	float minDistance_ = 1.5f;
+	float maxDistance_ = 30.0f;
+	float baseFov_ = 60.0f;
 	bool followRotation_ = true;
-	// 水平(XZ)方向の追従イージング速度。0以下で従来通り瞬間追従
+	float paramSmoothTime_ = 0.15f;
+
+	// 水平(XZ)方向の追従イージング速度。0以下で瞬間追従
 	float followEaseSpeed_ = 8.0f;
 	// 垂直(Y)方向の追従イージング速度。デフォルト0=イージングなしで即座に追従(浮遊感対策)
 	float followEaseSpeedVertical_ = 0.0f;
 
-	// オービット操作の影響を受けない、ターゲット自体の移動をイージングした基準点
-	Math::Vector3 easedAnchorPosition_ = Math::Vector3::Zero;
-	bool anchorInitialized_ = false;
-
-	// ロック中の向き
-	float lockYaw_ = 0.0f;
-	float lockPitch_ = 0.0f;
-	bool wasLockedLastFrame_ = false; // ロックし始めた瞬間かどうかの判定に使う
-
-	// ロック中にyaw/pitchを対象方向へ近づける速さ
-	float lockOnTurnSpeed_ = 6.0f;
-
-	// ロック中の見上げ/見下ろしの限界
+	// ロック
+	float lockTurnSmoothTime_ = 0.15f;
 	float lockPitchMin_ = -1.2f;
 	float lockPitchMax_ = 1.2f;
-
-	// ロック中どれだけ左右にずらして構えるか
+	float lockBasePitch_ = 0.15f;       // ロック中の基準の見下ろし角
+	float lockPitchFollow_ = 0.5f;
 	float lockOnYawBias_ = 0.0f;
-	// ロック中の位置の見下ろし角度
-	float lockOnPositionPitch_ = 0.15f;
-	// ロック中、追従の中心をY方向にずらす量(負で下がる)
 	float lockOnAnchorOffsetY_ = -0.4f;
-	// ロック対象の注視点をY方向にずらす量(正で上がる)
 	float lockOnTargetOffsetY_ = 1.5f;
 
-	// ロック対象方向の水平成分がこれ以下の場合は向きを更新しない閾値
-	static constexpr float kMinDirectionLengthSq = 1e-6f;
+	// ボス引き(framingRadiusが標準サイズを超える敵だけカメラを引く)
+	float bossRefRadius_ = 1.5f;
+	float bossPullbackGain_ = 1.0f;
+	float bossMaxPullback_ = 6.0f;
 
-	// --- ロック状態切り替え時の位置イージング -----------------------
-	// ロックON/OFFが切り替わった瞬間の「実位置 - 新しい目標位置」を保持し、
-	// 以後のフレームで目標位置に足しながら0へ減衰させる差分ベクトル。
-	Math::Vector3 positionEaseOffset_ = Math::Vector3::Zero;
-	float positionEaseTimer_ = 0.0f;
-	// イージングにかける秒数。0にすると従来通り瞬間切り替えになる。
-	float positionEaseDuration_ = 0.35f;
-	// 前フレームでComputeLockedPositionが成功していた(=ロック位置を使っていた)か。
-	// wasLockedLastFrame_(向きの角度補間用)とは別管理。
-	bool wasPositionedLastFrame_ = false;
+	// 対象との水平距離がこれ未満のときは、ロックのyawを更新せず保つ(メートル)
+	static constexpr float kMinLockHorizontalDistance = 0.5f;
 
-	// イージングオフセットがこれ以下になったら完了とみなす閾値
-	static constexpr float kEaseOffsetEpsilonSq = 1e-6f;
+	// ---------------------------------------------------------------
+	// 状態
+	// ---------------------------------------------------------------
+	Math::Vector3 easedAnchor_ = Math::Vector3::Zero;
+	bool anchorInitialized_ = false;
+
+	AimState fallbackAim_;           // Orbitが無い構成でのAimState
+	float lockYaw_ = 0.0f;
+	bool lockYawValid_ = false;
+	float yawVelocity_ = 0.0f;
+	float pitchVelocity_ = 0.0f;
+
+	ArmParams params_;
+	bool paramsInitialized_ = false;
+	float distanceVelocity_ = 0.0f;
+	float anchorOffsetVelocity_ = 0.0f;
+	float yawBiasVelocity_ = 0.0f;
+	float fovVelocity_ = 0.0f;
+
+	Math::Quaternion fixedRotation_ = Math::Quaternion::Identity;
+	bool fixedRotationCaptured_ = false;
 };

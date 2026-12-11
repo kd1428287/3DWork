@@ -1,4 +1,4 @@
-﻿#include "Application/main.h"
+#include "Application/main.h"
 #include "ShapeEffectInstance.h"
 #include "Framework/Shader/KdShaderManager.h"
 
@@ -69,7 +69,7 @@ void ShapeEffectInstance::Init(const ShapeEffectParams& params, const std::vecto
 	if (!params_.NoiseTexturePath.empty()) { noiseTexture_ = textureProvider->GetTexture(params_.NoiseTexturePath); }
 }
 
-void ShapeEffectInstance::Draw(const Math::Matrix& base) const
+void ShapeEffectInstance::Draw(const Math::Matrix& base, float scale) const
 {
 	if (!texture_) { return; }
 
@@ -89,7 +89,9 @@ void ShapeEffectInstance::Draw(const Math::Matrix& base) const
 		const float localTime = time_ - part.Delay;
 		if (localTime < 0.0f) { continue; }
 
-		const EffectPose pose = part.Motion->Evaluate(localTime);
+		EffectPose pose = part.Motion->Evaluate(localTime);
+		pose.pos *= scale;
+		pose.scale *= scale;
 
 		info.World = (part.Billboard == ShapeBillboardMode::None)
 			? ComposeWorld(pose, base)

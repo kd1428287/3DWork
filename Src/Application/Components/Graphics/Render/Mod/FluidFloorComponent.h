@@ -53,8 +53,8 @@ public:
 		// 足音のFootDustなど、指定IDのエフェクトが出た位置から波紋を出す
 		if (!rippleEffectId_.empty())
 		{
-			rippleSub_ = GetOwner()->GetContext()->eventBus->SubscribeScoped<Events::GenericEffectSpawn>(
-				[this](const Events::GenericEffectSpawn& e) { if (e.Id == rippleEffectId_) { AddRipple(e.Position); } });
+			rippleSub_ = GetOwner()->GetContext()->eventBus->SubscribeScoped<Events::PlayEffect>(
+				[this](const Events::PlayEffect& e) { if (e.name == rippleEffectId_) { AddRipple(e.position); } });
 		}
 	}
 

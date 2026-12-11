@@ -1,9 +1,13 @@
-﻿#pragma once
-
+#pragma once
+#include "CameraTypes.h"
 #include "Application/Core/Math/PerlinNoise.h"
 
-// カメラシェイクを計算だけする
+// カメラシェイクを計算する。
 // ノイズはPerlinNoise::Shared()のfbmを使う(軸ごとにY座標をずらして無相関化)。
+//
+// Apply()は最終姿勢(CameraPose)にだけ揺れを載せる。Transformの現在値へ
+// 掛け戻さないので、回転が累積して戻らない問題は起きない。
+// 揺れはカメラのローカル軸で与える。
 class CameraShakeComponent : public ComponentBase {
 public:
 	explicit CameraShakeComponent(GameObject* owner) : ComponentBase(owner) {}
@@ -15,6 +19,21 @@ public:
 
 	// 現在の外傷値
 	float GetTrauma() const { return trauma_; }
+
+	// 揺れを計算してposeに載せる。
+	// weight: 0..1。イベントカメラ中などで揺れを弱める/止めるときに使う。
+	// weightが0でもtraumaの減衰は進める。
+	void Apply(CameraPose& pose, float deltaTime, float weight = 1.0f) {
+		Resolve(deltaTime);
+		if (weight <= 0.0f || trauma_ <= 0.0f) return;
+
+		pose.position += Math::Vector3::Transform(posOffset_, pose.rotation) * weight;
+
+		const Math::Quaternion offset = (weight >= 1.0f)
+			? rotOffset_
+			: Math::Quaternion::Slerp(Math::Quaternion::Identity, rotOffset_, weight);
+		pose.rotation = offset * pose.rotation; // ローカル軸で回す
+	}
 
 	void Resolve(float deltaTime) {
 		time_ += deltaTime;

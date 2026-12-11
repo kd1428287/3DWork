@@ -1,9 +1,11 @@
-﻿#pragma once
+#pragma once
 #include "GameObject.h"
 #include <array>
 
 class ColliderRegistry;
 class SlashTrailDispatcher;
+class ShapeEffectDispatcher;
+class EffectDispatcher;
 
 // ============================================================
 // ObjectManager: GameObjectの集合を管理する。
@@ -34,6 +36,15 @@ public:
 		auto obj = std::make_unique<GameObject>(name, &context_);
 		GameObject* rawPtr = obj.get();
 		objects_.push_back(std::move(obj));
+		return rawPtr;
+	}
+
+	// 更新中(オブジェクトの走査中)にも呼べるInstantiate。実体は即座に作って返すが、
+	// objects_への登録はFlush()まで遅らせる(Handleは返した時点から有効)。
+	GameObject* InstantiateDeferred(const std::string& name = "GameObject") {
+		auto obj = std::make_unique<GameObject>(name, &context_);
+		GameObject* rawPtr = obj.get();
+		pendingAdd_.push_back(std::move(obj));
 		return rawPtr;
 	}
 
@@ -119,6 +130,10 @@ public:
 	// Scene側が「このフレームの処理は全部終わった」と判断した
 	// タイミング(例: PostUpdateの最後)で明示的に呼ぶ。
 	void Flush() {
+		// 遅延追加分を登録する(破棄予約済みのものは、直後の破棄処理でまとめて消える)
+		for (auto& obj : pendingAdd_) { objects_.push_back(std::move(obj)); }
+		pendingAdd_.clear();
+
 		if (hasPendingDestroy_) {
 			// 削除中のデストラクタがDestroy()を呼んでも次回のFlushで拾えるよう、先に下ろす
 			hasPendingDestroy_ = false;
@@ -184,6 +199,8 @@ public:
 		context_.activeCamera = camera;
 	}
 	void SetDispatcher(SlashTrailDispatcher* dispatcher) { context_.slashTrailDispatcher = dispatcher; }
+	void SetShapeEffectDispatcher(ShapeEffectDispatcher* dispatcher) { context_.shapeEffectDispatcher = dispatcher; }
+	void SetEffectDispatcher(EffectDispatcher* dispatcher) { context_.effectDispatcher = dispatcher; }
 
 	void SetMasks(uint8_t masks) { currentUpdateMask_ = masks; }
 	void AddMask(uint8_t mask) { currentUpdateMask_ |= mask; }
@@ -210,6 +227,7 @@ private:
 	}
 
 	std::vector<std::unique_ptr<GameObject>> objects_;
+	std::vector<std::unique_ptr<GameObject>> pendingAdd_;	// InstantiateDeferred()で作った、登録待ちのオブジェクト
 	bool hasPendingDestroy_ = false;
 	std::vector<Handle<ComponentBase>> pendingAwakeComponents_;
 	SceneContext context_;

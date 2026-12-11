@@ -57,11 +57,11 @@
                 },
                 "Core": {
                     "Enabled": true,
-                    "WidthScale": 0.30000001192092896,
+                    "WidthScale": 0.17800000309944153,
                     "Color": [
-                        0.20000000298023224,
-                        0.0,
-                        0.0
+                        0.43627452850341797,
+                        0.3253189027309418,
+                        0.017108803614974022
                     ],
                     "TailAlpha": 0.0,
                     "BlendMode": "Alpha",
@@ -206,6 +206,78 @@
                         0.20000000298023224,
                         0.0,
                         0.0
+                    ],
+                    "TailAlpha": 0.0,
+                    "BlendMode": "Alpha",
+                    "DrawPassFlags": [
+                        "Default"
+                    ]
+                },
+                "TexturePath": "Trail/ink_line_.png"
+            }
+        },
+        {
+            "Name": "InkTrail_1_",
+            "Params": {
+                "Record": {
+                    "MinSampleDistance": 0.019999999552965164,
+                    "MaxSamples": 192,
+                    "MaxRecordingTime": 10.0,
+                    "SpeedSmoothingTime": 0.05000000074505806
+                },
+                "Stroke": {
+                    "Length": 8.0,
+                    "HeadTaperLength": 0.6000000238418579
+                },
+                "Width": {
+                    "SpeedReference": 12.0,
+                    "MinScale": 0.3499999940395355,
+                    "MaxScale": 1.7999999523162842
+                },
+                "Spline": {
+                    "Enabled": true,
+                    "Subdivisions": 16,
+                    "MaxPoints": 768
+                },
+                "Dissolve": {
+                    "Time": 0.75,
+                    "NoiseTexturePath": "Noise/ink_noise__.png",
+                    "NoiseScaleU": 0.10000000149011612,
+                    "NoiseScaleV": 1.0,
+                    "ScrollU": 0.0,
+                    "ScrollV": 0.0,
+                    "Softness": 1.0,
+                    "EdgeWidth": 0.05000000074505806,
+                    "EdgeColor": [
+                        1.0,
+                        0.5,
+                        0.10000000149011612
+                    ],
+                    "EdgeIntensity": 0.0
+                },
+                "Ink": {
+                    "ColdColor": [
+                        0.0010000000474974513,
+                        0.0010000000474974513,
+                        0.0010000000474974513
+                    ],
+                    "HotColor": [
+                        0.0010000000474974513,
+                        0.0010000000474974513,
+                        0.0010000000474974513
+                    ],
+                    "BlendMode": "Alpha",
+                    "DrawPassFlags": [
+                        "Default"
+                    ]
+                },
+                "Core": {
+                    "Enabled": true,
+                    "WidthScale": 0.17800000309944153,
+                    "Color": [
+                        0.5686274766921997,
+                        0.4188462793827057,
+                        0.0027873809449374676
                     ],
                     "TailAlpha": 0.0,
                     "BlendMode": "Alpha",

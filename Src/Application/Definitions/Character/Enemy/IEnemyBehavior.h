@@ -1,27 +1,30 @@
+﻿
 
 #pragma once
+#include <memory>
 #include "../Common/BehaviorTree/IBTNode.h"
 #include "Application/Components/GamePlay/Character/Common/AttackSourceComponent.h"
 #include "Application/Core/EventBus/Events/CombatEvents.h"
 
 class EnemyAIController;
+class EnemyJudge;
 
 struct EnemyBehaviorConfig {
 
 };
 
 // 敵種ごとの判断(BTの構築)と固有の反応(被弾/死亡/登場時)をまとめたインターフェース。
-// 移動・アニメ・索敵・武器制御などの実行層はEnemyAIControllerが共通で持つ。
+// BuildTree()は判断層(EnemyJudge)のBTを返す。反応のOnXxxは実行側(EnemyAIController)から呼ばれる。
 // 現状はWarrockBehaviorの要件を基準に形を決めており、BruteBehaviorは追従できていない部分がある。
 class IEnemyBehavior
 {
 public:
 	virtual ~IEnemyBehavior() = default;
 
-	// BTを組み立てる。EnemyAIController::Awake()から1回だけ呼ばれる。
-	virtual std::unique_ptr<IBTNode<EnemyAIController>> BuildTree(EnemyAIController* owner) = 0;
+	// BTを組み立てる。EnemyJudge::BuildTree()から呼ばれる(Awake時と崩れ復帰時)。
+	virtual std::unique_ptr<IBTNode<EnemyJudge>> BuildTree(EnemyJudge* owner) = 0;
 
-	// 生成直後(BuildTree()の後)に1回だけ呼ばれる。例: Warrockの登場時Roar。
+	// 生成直後(BTの構築後)に1回だけ呼ばれる。例: Warrockの登場時Roar。
 	virtual void OnSpawned(EnemyAIController* owner) {}
 
 	// 通常被弾の処理後に、EnemyAIController::EnterStagger()経由で呼ばれる。
@@ -50,4 +53,3 @@ public:
 	// 死亡から消滅までの猶予秒数。Dying尺+余白をowner->GetData()から算出するためownerを受け取る。
 	virtual float GetDespawnDelay(const EnemyAIController* owner) const { return 1.5f; }
 };
-

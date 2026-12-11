@@ -1,9 +1,10 @@
+﻿
 #pragma once
 #include "../StandardEnemyBehavior.h"
 
-// チュートリアル用Mutantの判断層。BTは「近づく→Swipe」のみ(割り込み演出はStandardEnemyBehavior)。
+// チュートリアル用Mutantの振る舞い。BTはEnemyTrees::BuildMutant()(近づいてSwipeのみ)。
 class MutantBehavior : public StandardEnemyBehavior
 {
 public:
-	std::unique_ptr<IBTNode<EnemyAIController>> BuildTree(EnemyAIController* owner) override;
+	std::unique_ptr<IBTNode<EnemyJudge>> BuildTree(EnemyJudge* owner) override;
 };

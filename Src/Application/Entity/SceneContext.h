@@ -8,6 +8,8 @@ class ObjectManager;
 class GameObject;
 class LockOnTargetComponent;
 class SlashTrailDispatcher;
+class ShapeEffectDispatcher;
+class EffectDispatcher;
 
 // ============================================================
 // GameObjectが生成時に1つだけ紐付けられる、Scene全体で共有される
@@ -55,6 +57,8 @@ struct SceneContext {
 	Handle<GameObject> boss;
 
 	SlashTrailDispatcher* slashTrailDispatcher = nullptr;
+	ShapeEffectDispatcher* shapeEffectDispatcher = nullptr;
+	EffectDispatcher* effectDispatcher = nullptr;
 
 	// スケールされていない、フレームの生の経過時間。
 	// 個々のGameObjectのtimeScale_の影響を受けないため、

@@ -11,6 +11,7 @@
 #include "Application/Effect/Particle/EffectDispatcher.h"
 #include "Application/Effect/SlashTrail/SlashTrailDispatcher.h"
 #include "Application/Effect/Shape/ShapeEffectDispatcher.h"
+#include "Application/Effect/Common/EffectService.h"
 #include "Application/Effect/Shell/WindShellDispatcher.h"
 
 // factory
@@ -52,11 +53,6 @@ namespace
 	// ShapeEffect検証用(確認後に削除)
 	const Math::Vector3 kShapeTestCenter = { 0.0f, 3.5f, 0.0f };					// プレイヤー付近へ合わせる
 
-	// 中心を軸にyaw回転する基準点
-	Math::Matrix ShapeTestBase(float yaw)
-	{
-		return Math::Matrix::CreateFromYawPitchRoll(yaw, 0.0f, 0.0f) * Math::Matrix::CreateTranslation(kShapeTestCenter);
-	}
 #endif
 
 	// マーカーの位置・向きでPrefabを生成する。読み込みに失敗したらnullptr
@@ -81,30 +77,27 @@ void GameScene::OnUpdate(float deltaTime)
 	if (GetAsyncKeyState(VK_F7) & 0x8000) { result_->Start(); }
 
 	// ShapeEffect検証用(確認後に削除)
-	// F8：A(Alpha)を発生し、基準点を毎フレーム回転させる。F9：B(Add)を固定で発生し、1.2秒で強制終了させる
+	// F8：Alpha版を発生。F9：Add版を1.2秒で強制終了する設定で発生
 	{
 		static bool prevF8 = false;
 		static bool prevF9 = false;
-		static float angle = 0.0f;
 
 		const bool f8 = (GetAsyncKeyState(VK_F8) & 0x8000) != 0;
 		const bool f9 = (GetAsyncKeyState(VK_F9) & 0x8000) != 0;
 
-		if (f8 && !prevF8)
+		auto spawn = [this](const char* name, const Math::Vector3& pos, float maxDuration)
 		{
-			angle = 0.0f;
-			Events::PublishShapeEffectAttach(*localBus_, "shape_test_a", "ShapeTestAlpha", ShapeTestBase(angle));
-		}
-		if (f9 && !prevF9)
-		{
-			Events::PublishShapeEffectAttach(*localBus_, "shape_test_b", "ShapeTestAdd",
-				Math::Matrix::CreateTranslation(kShapeTestCenter + Math::Vector3(0.0f, 0.0f, 2.0f)), 1.2f);
-		}
+			Events::PlayEffect e;
+			e.name = name;
+			e.position = pos;
+			e.maxDuration = maxDuration;
+			localBus_->Publish(e);
+		};
+
+		if (f8 && !prevF8) { spawn("ShapeTestAlpha", kShapeTestCenter, 0.0f); }
+		if (f9 && !prevF9) { spawn("ShapeTestAdd", kShapeTestCenter + Math::Vector3(0.0f, 0.0f, 2.0f), 1.2f); }
 		prevF8 = f8;
 		prevF9 = f9;
-
-		angle += deltaTime * DirectX::XM_PIDIV2;	// 90度/秒
-		Events::PublishShapeEffectBaseUpdate(*localBus_, "shape_test_a", ShapeTestBase(angle));
 	}
 
 	// WindShell検証用(確認後に削除)
@@ -147,7 +140,6 @@ void GameScene::OnUpdate(float deltaTime)
 void GameScene::OnPreDraw(float deltaTime)
 {
 	effectDispatcher_->Update(deltaTime);
-	shapeEffectDispatcher_->Update(deltaTime);
 	windShellDispatcher_->Update(deltaTime);
 }
 
@@ -155,7 +147,7 @@ void GameScene::OnDrawEffects()
 {
 	effectDispatcher_->Draw(ParticleDrawPass::Default);
 	slashTrailDispatcher_->Draw(ParticleDrawPass::Default);
-	shapeEffectDispatcher_->Draw(ParticleDrawPass::Default);
+	shapeEffectDispatcher_->Flush(ParticleDrawPass::Default);
 	windShellDispatcher_->Draw(ParticleDrawPass::Default);
 	effectDispatcher_->DrawLiquid();
 }
@@ -164,7 +156,7 @@ void GameScene::OnDrawBright()
 {
 	effectDispatcher_->Draw(ParticleDrawPass::Bright);
 	slashTrailDispatcher_->Draw(ParticleDrawPass::Bright);
-	shapeEffectDispatcher_->Draw(ParticleDrawPass::Bright);
+	shapeEffectDispatcher_->Flush(ParticleDrawPass::Bright);
 }
 
 void GameScene::OnDrawSprite()
@@ -278,10 +270,14 @@ void GameScene::BuildSystems()
 	collisionSystem_ = std::make_unique<CollisionSystem>();
 
 	effectDispatcher_ = std::make_unique<EffectDispatcher>();
-	effectDispatcher_->Init(*localBus_);
+	effectDispatcher_->Init();
+	objManager_->SetEffectDispatcher(effectDispatcher_.get());
 
 	shapeEffectDispatcher_ = std::make_unique<ShapeEffectDispatcher>();
-	shapeEffectDispatcher_->Init(*localBus_);
+	shapeEffectDispatcher_->Init();
+	objManager_->SetShapeEffectDispatcher(shapeEffectDispatcher_.get());
+
+	effectService_ = std::make_unique<EffectService>(*localBus_, *objManager_, *effectDispatcher_, *shapeEffectDispatcher_);
 
 	windShellDispatcher_ = std::make_unique<WindShellDispatcher>();
 	windShellDispatcher_->Init(*localBus_);
@@ -301,6 +297,7 @@ void GameScene::BuildSystems()
 		[this](float dt) { colliderRegistry_->Refresh(*objManager_); },
 		[this](float dt) { collisionSystem_->Update(*colliderRegistry_); },
 		[this](float dt) { slashTrailDispatcher_->Update(dt); },
+		[this](float dt) { effectService_->Update(); },
 		[this](float dt) { objManager_->PostUpdate(dt); },
 		[this](float dt) { objManager_->Flush(); }
 	);

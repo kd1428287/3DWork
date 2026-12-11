@@ -1,26 +1,28 @@
-﻿#pragma once
-#include "../Camera/CameraTargetComponent.h"
+#pragma once
+#include "CameraTargetComponent.h"
+#include "CameraTypes.h"
 
-// カメラの貫通防止を責務とする
+// カメラの貫通防止を責務とする。
+// CameraComponent::PostUpdate()から、Follow(姿勢生成)の直後に呼ばれる。
+// Transformには触らず、受け取ったCameraPoseの位置だけを補正する。
 
 // --- 既知の制約 ---------------------------------------------------
 //   - ピボット自体が地形の内部にめり込んでいる場合、レイが
 //     「当たらない」と誤判定され、逆にカメラが壁を素通りする
 //     (fail-openする)。未解決。
 //   - 除外できる自己ヒット対象はpivotTargetの持ち主1体のみ。
-//     プレイヤーに追従する別GameObjectの装備等は除外されない。
+//     プレイヤーに追従する別GameObjectの装備等は除外されない
+//     (ただし判定カテゴリがGround|CameraBumpに限られるため実害は小さい)。
 //   - sweepRadius_はSphere/Capsule/Boxにしか効かず、地形(Mesh/Polygon)
 //     には効かない(RaycastSystem::SphereCastClosestのコメント参照)。
 //     つまり地形カテゴリに対しては実質半径0のレイキャストと同じで、
 //     地形の角のすり抜けは今のところ防げていない。未解決。
+//   - イベントカメラ(CameraDirectorComponent)の出力はこの補正の対象外。
+//     補正が掛かるのはFollowの出力(通常カメラ)だけ。
 //
 class CameraCollisionComponent : public ComponentBase {
 public:
 	explicit CameraCollisionComponent(GameObject* owner) : ComponentBase(owner) {}
-
-	void Awake() override {
-		transform_ = GetOwner()->GetComponent<TransformComponent>();
-	}
 
 	// カメラの太さの近似半径
 	void SetSweepRadius(float radius) { sweepRadius_ = radius; }
@@ -28,7 +30,7 @@ public:
 	// 別GameObjectのコンポーネントを参照するため、Handle<T>で受け取る。
 	void SetPivotTarget(Handle<CameraTargetComponent> target) { pivotTarget_ = target; }
 
-	// ピボットをターゲット原点から少し上に持ち上げる
+	// ピボットをターゲットの注視点から少し上に持ち上げる
 	void SetPivotOffset(const Math::Vector3& offset) { pivotOffset_ = offset; }
 
 	// 壁面からどれだけ手前で止めるか(めり込み防止の余白)。
@@ -37,12 +39,8 @@ public:
 	// 障害物が無くなった後、desiredへ戻る速度(m/s)。
 	void SetPullOutSpeed(float speed) { pullOutSpeed_ = speed; }
 
-	// CameraComponent::PostUpdate()から、CameraFollowComponent::Resolve()の
-	// 直後に呼ばれる想定。クラス冒頭の「実行タイミング」コメント参照。
-	// 単体では自動的に呼ばれない。
-	void Resolve(float deltaTime) {
-		if (transform_ == nullptr) return;
-
+	// pose.position(Followが決めた理想位置)を、壁に当たらない位置へ補正する。
+	void Apply(CameraPose& pose, float deltaTime) {
 		CameraTargetComponent* pivotTarget = pivotTarget_.Resolve();
 		if (pivotTarget == nullptr) return;
 
@@ -50,55 +48,53 @@ public:
 		const ColliderRegistry* registry = context ? context->colliderRegistry : nullptr;
 		if (registry == nullptr) return; // GroundSensorComponentと同じく、1フレーム目は判定をスキップ
 
-		// 自己ヒット除外対象はここで導出する(独立フィールドとして
-		// 別途保持しない)。
+		// 自己ヒット除外対象はここで導出する(独立フィールドとして別途保持しない)。
 		GameObject* ignoreOwner = pivotTarget->GetOwner();
 
 		const Math::Vector3 pivot = pivotTarget->GetFixationPoint() + pivotOffset_;
-		const Math::Vector3 desired = transform_->GetPosition(); // Followが決めた理想位置
+		const Math::Vector3 desired = pose.position;
 
 		const Math::Vector3 toDesired = desired - pivot;
 		const float desiredDistance = toDesired.Length();
-		float targetDistance = desiredDistance;
+		if (desiredDistance <= 1e-4f) return; // ピボットとほぼ同位置: 補正のしようがない
 
-		if (desiredDistance > 1e-4f) {
-			const Math::Vector3 dir = toDesired / desiredDistance;
+		const Math::Vector3 dir = toDesired / desiredDistance;
 
-			RaycastSystem::Hit hit;
-			const bool blocked = RaycastSystem::SphereCastClosest(
-				*registry, pivot, dir, desiredDistance, sweepRadius_,
-				ColliderCategory::Ground | ColliderCategory::CameraBump,
-				hit, ignoreOwner);
+		// 「理想距離に対する到達比率」で状態を持つ。
+		// 絶対距離で持つと、ズーム/ロックで理想距離が変わっただけで
+		// 戻り速度制限に引っかかって遅れるため。
+		float targetRatio = 1.0f;
 
-			if (blocked) {
-				targetDistance = std::max(0.0f, hit.result.distance - skinWidth_);
-			}
-		}
-		else {
-			targetDistance = 0.0f;
+		RaycastSystem::Hit hit;
+		const bool blocked = RaycastSystem::SphereCastClosest(
+			*registry, pivot, dir, desiredDistance, sweepRadius_,
+			ColliderCategory::Ground | ColliderCategory::CameraBump,
+			hit, ignoreOwner);
+
+		if (blocked) {
+			targetRatio = std::clamp((hit.result.distance - skinWidth_) / desiredDistance, 0.0f, 1.0f);
 		}
 
 		// 近づく方向は瞬時に反映(めり込みを確実に防ぐ)。
 		// 離れる方向(障害物解消後にdesiredへ戻す)だけ緩やかに補間する。
-		if (targetDistance < currentDistance_ || currentDistance_ < 0.0f) {
-			currentDistance_ = targetDistance;
+		if (targetRatio < ratio_) {
+			ratio_ = targetRatio;
 		}
 		else {
-			currentDistance_ = std::min(targetDistance,
-				currentDistance_ + pullOutSpeed_ * deltaTime);
+			ratio_ = std::min(targetRatio, ratio_ + (pullOutSpeed_ / desiredDistance) * deltaTime);
 		}
 
-		const Math::Vector3 finalDir = (desiredDistance > 1e-4f) ? (toDesired / desiredDistance) : Math::Vector3::Zero;
-		transform_->SetPosition(pivot + finalDir * currentDistance_);
+		if (ratio_ < 1.0f) {
+			pose.position = pivot + dir * (desiredDistance * ratio_);
+		}
 	}
 
 private:
-	TransformComponent* transform_ = nullptr;
 	Handle<CameraTargetComponent> pivotTarget_;
 
 	Math::Vector3 pivotOffset_{ 0.0f, 1.0f, 0.0f };
 	float skinWidth_ = 0.3f;
 	float pullOutSpeed_ = 8.0f;
-	float currentDistance_ = -1.0f; // 未初期化フラグ
+	float ratio_ = 1.0f; // 理想距離に対する現在の到達比率(1=障害物なし)
 	float sweepRadius_ = 0.55f;
 };

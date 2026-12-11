@@ -1,5 +1,6 @@
-﻿
 #pragma once
+#include <optional>
+#include <random>
 #include "Application/Definitions/Character/Enemy/EnemyAIData.h"
 #include "Application/Definitions/Character/Enemy/EnemyBlackboardKeys.h"
 #include "../../../Tags/IMovementSource.h"
@@ -8,11 +9,16 @@
 #include "Application/Definitions/Character/Enemy/IEnemyBehavior.h"
 #include "Application/Definitions/Character/Common/BehaviorTree/IBTNode.h"
 #include "Application/Definitions/Character/Common/BehaviorTree/Blackboard.h"
-#include "Application/Definitions/Character/Common/BehaviorTree/BTWeightedAttackAction.h"
 #include "Application/Definitions/Character/Common/BehaviorTree/BTNodeStatus.h"
 #include "Application/Definitions/Character/Common/BehaviorTree/BTComposite.h"
 #include "Application/Definitions/Character/Common/BehaviorTree/BTCondition.h"
 #include "Application/Definitions/Character/Common/BehaviorTree/BTOneShotAnimationAction.h"
+#include "Application/Components/GamePlay/Character/Judge/IActionHost.h"
+#include "Application/Components/GamePlay/Character/Judge/IJudgeSensors.h"
+#include "Application/Components/GamePlay/Character/Judge/Enemy/EnemyJudge.h"
+#include "EnemyAttackExecutor.h"
+#include "EnemyReactionPlayer.h"
+#include "EnemyTrace.h"
 #include "../Common/AttackSourceComponent.h"
 #include "../Common/PostureComponent.h"
 #include "../Common/HealthComponent.h"
@@ -39,17 +45,23 @@ struct EnemySoundData
 	std::string death;
 };
 
-// 敵AIの本体。BTを駆動し、武器・被弾・アニメ等のコンポーネントへの窓口になる。
+// 敵の実行側。判断層(EnemyJudge)に対するIActionHost/IJudgeSensorsの実装であり、
+// 攻撃・反応の実行、武器・被弾・アニメ等のコンポーネントへの窓口になる。
 // 被弾処理はHitReactionComponentへ委譲し、IsHyperArmor()はRecovery(隙)以外をハイパーアーマー扱いにする。
 // Prefab生成はComponentRegistrations.cppのBuildEnemyAIControllerが担当する
 // (ctor引数が多くT::Config+Add<T>()方式に乗らないため)。
-class EnemyAIController : public ComponentBase, public IMovementSource, public IHitReactionQuery, public ISyncroAnimation
+class EnemyAIController : public ComponentBase, public IMovementSource, public IHitReactionQuery, public ISyncroAnimation,
+	private IActionHost, private IJudgeSensors
 {
 public:
 	EnemyAIController(GameObject* owner, const EnemyAIData& data, std::unique_ptr<IEnemyBehavior> behavior);
 
+	// 前後比較用: 以降に生成する敵の乱数をseed+通し番号で初期化する。
+	static void SetDebugSeed(uint32_t seed);
+
 	// --- ライフサイクル ---
 	void Awake() override;
+	void OnDestroy() override;
 	void Update(float deltaTime) override;
 
 	// --- IMovementSource ---
@@ -82,34 +94,24 @@ public:
 
 	// --- データ/Blackboard ---
 	const EnemyAIData& GetData() const;
-	// BTノードへ公開する実行時状態の置き場(値の計算はこのクラスが行う)。
+	// 判断層のBlackboardへの転送(外部の読み取り用)。
 	Blackboard& GetBlackboard();
 	const Blackboard& GetBlackboard() const;
 
 	Math::Vector3 GetPosition() const;
 
-	// --- 索敵 ---
-	// Blackboardの値を読むだけのアクセサ。
+	// --- 索敵(判断層の値を読むだけ) ---
 	bool HasTarget() const;
 	float DistanceToTarget() const;
 	bool IsTargetInAttackRange() const;
 	bool IsTargetInGapCloserRange() const;
 	Math::Vector3 GetTargetPositionOrSelf() const;
-
-	// --- 技選択 ---
-	const EnemyAttackDefinition* ChooseAttack() const;
-	const EnemyAttackDefinition* ChooseGapCloserAttack() const;
-	// currentのcomboLinksから次の技を間合い/確率で解決する(無ければnullptr)。
-	const EnemyAttackDefinition* ResolveComboNext(const EnemyAttackDefinition& current) const;
-
-	// --- 攻撃クールダウン ---
 	bool IsAttackOnCooldown() const;
-	// intervalAfterが負ならEnemyAIData::attackIntervalDurationを使う。
-	void NotifyAttackCompleted(float intervalAfter = -1.0f);
 
-	// --- 巡回 ---
-	Math::Vector3 GetCurrentPatrolPoint() const;
-	void AdvanceToNextPatrolPoint();
+	// --- 反応(割り込み演出) ---
+	// 保留へ登録する。優先度の解決と再生は判断層からの要求を経てEnemyReactionPlayerが行う。
+	void RequestReaction(const std::string& oneShotAnimationKey, ReactionPriority priority);
+	void ClearPendingReaction();
 
 	// --- 移動 ---
 	// velocityには正規化済みの方向のみ渡す。大きさはSetMovementSpeed()で設定する。
@@ -125,9 +127,7 @@ public:
 	void StopFacingTarget();
 
 	// --- アニメーション ---
-	// 同じアニメを毎フレーム再生し直さないためのラッパー。
-	void PlayAnimationIfChanged(const std::string& name, bool loop);
-	//void PlayAnimation(const std::string& name, bool loop = false, float targetDurationSeconds = -1.0f, bool useRootMotion = false);
+	// 敵のアニメ再生はこの1本に統一する。
 	void PlayAnimation(const MotionClipData& clip);
 
 	// --- 武器 ---
@@ -140,13 +140,21 @@ public:
 	void SetWeaponWindEmitting(const std::vector<std::string>& slots, bool emitting, const std::string& preset = "");
 	// 攻撃演出データ(SE/エフェクト等)を対象スロットの武器へ渡す。
 	void ApplyAttackVisualData(const std::vector<std::string>& slots, const AttackVisualData& visual);
-	// Recoveryフェーズ(隙)中はtrue。BTWeightedAttackAction::Tick()が書き換える。
+	// Recoveryフェーズ(隙)中はtrue。攻撃エグゼキュータが書き換える。
 	void SetVulnerable(bool vulnerable);
-	// Windup/Active中はtrue。通常被弾の怯みを無視する判定に使う(BTWeightedAttackActionが書き換える)。
-	void SetAttackCommitted(bool committed) { isAttackCommitted_ = committed; }
+	// Windup/Active中はtrue。通常被弾の怯みを無視する判定に使う(攻撃エグゼキュータが書き換える)。
+	void SetAttackCommitted(bool committed)
+	{
+		if (isAttackCommitted_ != committed) EnemyTrace::Write(this, "COMMITTED %d", committed ? 1 : 0);
+		isAttackCommitted_ = committed;
+	}
 	bool IsAttackCommitted() const { return isAttackCommitted_; }
-	// 中断可能な溜め中はtrue。canInterruptの攻撃を受けると攻撃を中断する(BTWeightedAttackActionが書き換える)。
-	void SetInterruptible(bool interruptible) { isInterruptible_ = interruptible; }
+	// 中断可能な溜め中はtrue。canInterruptの攻撃を受けると攻撃を中断する(攻撃エグゼキュータが書き換える)。
+	void SetInterruptible(bool interruptible)
+	{
+		if (isInterruptible_ != interruptible) EnemyTrace::Write(this, "INTERRUPTIBLE %d", interruptible ? 1 : 0);
+		isInterruptible_ = interruptible;
+	}
 
 	// --- 予備動作エフェクト ---
 	// convergeDuration秒後に収束しきる追従エフェクトを出す。
@@ -171,7 +179,23 @@ public:
 	void RegisterOwnedObject(Handle<GameObject> obj);
 
 private:
-	void UpdateTargetAcquisition();
+	// --- IActionHost(判断層からの窓口) ---
+	using IActionHost::Request;
+	ActionTicket Request(const AttackRequest& request) override;
+	ActionTicket Request(const ReactionRequest& request) override;
+	bool CanRequest(const AttackRequest& request) const override;
+	void Cancel(ActionTicket ticket) override;
+	ActionResult Query(ActionTicket ticket) const override;
+	ActionPhaseInfo CurrentPhase() const override;
+	void SetMoveIntent(const MoveIntent& intent) override;
+
+	// --- IJudgeSensors ---
+	Math::Vector3 SelfPosition() const override;
+	bool TryGetTargetPosition(Math::Vector3& out) const override;
+	bool IsActionPermitted(ActionKind kind) const override;
+	const ReactionRequest* PendingReaction() const override;
+	float Random01() const override;
+
 	void UpdateTelegraphEffect();
 	Math::Vector3 ComputeTelegraphPosition() const;
 	TransformComponent* FindPlayerTransform() const;
@@ -193,13 +217,13 @@ private:
 
 	static constexpr const char* kMainWeaponSlot = "Main";
 
+	// 宣言順がメンバ初期化順(judge_はdata_とbehavior_の後、実行部品はjudge_の後)。
 	EnemyAIData data_;
 	EnemySoundData sound_;
 	std::unique_ptr<IEnemyBehavior> behavior_;
-	std::unique_ptr<IBTNode<EnemyAIController>> root_;
-
-	// BTノードから見える実行時状態(HasTarget/DistanceToTarget/IsAttackOnCooldown等)の唯一の実体。
-	Blackboard blackboard_;
+	EnemyJudge judge_;
+	EnemyAttackExecutor attackExecutor_;
+	EnemyReactionPlayer reactionPlayer_;
 
 	TransformComponent* transform_ = nullptr;
 	MovementComponent* movementComponent_ = nullptr;
@@ -219,14 +243,19 @@ private:
 	Math::Vector3 desiredVelocity_{};
 	std::string currentAnimationName_;
 
-	float attackCooldownTimer_ = 0.0f;
+	bool attackAllowed_ = true;	// AttackPermissionChangedで切り替わる
 	bool isVulnerable_ = false;	// Recovery中。IsHyperArmor()が参照する
 	bool isInterruptible_ = false;	// 中断可能な溜め中。canInterruptの攻撃で攻撃を中断する
 	bool isAttackCommitted_ = false;	// Windup/Active中。通常被弾の怯み要求を捨てる
-	size_t patrolIndex_ = 0;
 
-	// 直前に選んだ技(連続選択の回避用)。const関数内で更新するためmutable。
-	mutable const EnemyAttackDefinition* lastAttack_ = nullptr;
+	float frameDeltaTime_ = 0.0f;	// 要求の開始Tickを進めるために、今フレームのdtを持つ
+	uint32_t nextTicketId_ = 1;
+
+	// 乱数(判断層へはIJudgeSensors経由で渡す)。
+	mutable std::mt19937 rng_;
+	static inline std::optional<uint32_t> s_debugSeed_;
+	static inline uint32_t s_spawnCounter_ = 0;
+
 	// Blackboardに載せられない内部キャッシュ。
 	TransformComponent* targetTransform_ = nullptr;
 
@@ -239,7 +268,8 @@ private:
 	float despawnTimer_ = 0.0f;
 
 	// 再生中の予備動作エフェクト(キーが空なら未再生)
-	std::string telegraphKey_;
+	Handle<GameObject> telegraphAnchor_;	// 予備動作エフェクトが追従する目印(敵ごとに1個。死亡時に破棄)
+	bool telegraphActive_ = false;
 	EnemyAttackTelegraphData telegraphData_;
 
 	ScopedSubscriber parrySucceededSubscriber_;
@@ -250,5 +280,3 @@ private:
 	ScopedSubscriber resurrectSubscriber_;
 	ScopedSubscriber attackPermissionSubscriber_;
 };
-
-

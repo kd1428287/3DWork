@@ -57,7 +57,7 @@
           },
           "trailName": "",
           "trailShape": "",
-          "windPreset": "EnemyAura"
+          "windPreset": "ArmInk"
         },
         "moveData": {
           "stepDistance": 0.0,
@@ -142,7 +142,7 @@
       }
     },
     {
-      "id": "",
+      "id": "Kick",
       "name": "Kick",
       "isEntry": true,
       "comboLinks": [],
@@ -197,7 +197,7 @@
           },
           "trailName": "",
           "trailShape": "",
-          "windPreset": "EnemyAura"
+          "windPreset": "ArmInk"
         },
         "moveData": {
           "stepDistance": 0.0,
@@ -337,7 +337,7 @@
           },
           "trailName": "",
           "trailShape": "",
-          "windPreset": "EnemyAura"
+          "windPreset": "ArmInk"
         },
         "moveData": {
           "stepDistance": 2.0,
@@ -495,7 +495,7 @@
           },
           "trailName": "",
           "trailShape": "",
-          "windPreset": "EnemyAura"
+          "windPreset": "ArmInk"
         },
         "moveData": {
           "stepDistance": 0.0,
@@ -643,7 +643,7 @@
           },
           "trailName": "",
           "trailShape": "",
-          "windPreset": "EnemyAura"
+          "windPreset": "ArmInk"
         },
         "moveData": {
           "stepDistance": 2.0,
@@ -798,7 +798,7 @@
           },
           "trailName": "",
           "trailShape": "",
-          "windPreset": "EnemyAura"
+          "windPreset": "ArmInk"
         },
         "moveData": {
           "stepDistance": 0.0,
@@ -945,7 +945,7 @@
           },
           "trailName": "",
           "trailShape": "",
-          "windPreset": "EnemyAura"
+          "windPreset": "ArmInk"
         },
         "moveData": {
           "stepDistance": 0.0,
@@ -1085,7 +1085,7 @@
           },
           "trailName": "",
           "trailShape": "",
-          "windPreset": "EnemyAura"
+          "windPreset": "ArmInk"
         },
         "moveData": {
           "stepDistance": 0.0,
@@ -1240,7 +1240,7 @@
           },
           "trailName": "",
           "trailShape": "",
-          "windPreset": "EnemyAura"
+          "windPreset": "ArmInk"
         },
         "moveData": {
           "stepDistance": 0.0,
@@ -1387,7 +1387,7 @@
           },
           "trailName": "",
           "trailShape": "",
-          "windPreset": "EnemyAura"
+          "windPreset": "ArmInk"
         },
         "moveData": {
           "stepDistance": 0.0,
@@ -1535,7 +1535,7 @@
           },
           "trailName": "",
           "trailShape": "",
-          "windPreset": "EnemyAura"
+          "windPreset": "ArmInk"
         },
         "moveData": {
           "stepDistance": 6.0,

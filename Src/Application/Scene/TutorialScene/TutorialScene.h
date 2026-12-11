@@ -4,6 +4,7 @@
 #include "Application/Core/EventBus/Events/AudioEvents.h"
 
 class EffectDispatcher;
+class EffectService;
 class SlashTrailDispatcher;
 class ShapeEffectDispatcher;
 class WindShellDispatcher;
@@ -52,6 +53,7 @@ private:
 	std::unique_ptr<EffectDispatcher> effectDispatcher_ = nullptr;
 	std::unique_ptr<SlashTrailDispatcher> slashTrailDispatcher_ = nullptr;
 	std::unique_ptr<ShapeEffectDispatcher> shapeEffectDispatcher_ = nullptr;
+	std::unique_ptr<EffectService> effectService_ = nullptr;	// 各Dispatcherを参照するので、それらより後ろに置く
 	std::unique_ptr<WindShellDispatcher> windShellDispatcher_ = nullptr;
 	std::unique_ptr<InputSystem> inputSystem_ = nullptr;
 	std::unique_ptr<TimeScaleSystem> timeScaleSystem_ = nullptr;

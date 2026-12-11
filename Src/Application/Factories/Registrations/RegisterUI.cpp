@@ -1,4 +1,4 @@
-﻿// UI(ゲージ・テキスト・画像・ボタン)とボス識別のコンポーネント登録。
+// UI(ゲージ・テキスト・画像・ボタン)とボス識別のコンポーネント登録。
 
 #include <sstream>
 
@@ -299,7 +299,7 @@ NLOHMANN_JSON_SERIALIZE_ENUM(UITrigger, {
 					if (!std::getline(stream, value, ',')) break;
 					*axis = std::strtof(value.c_str(), nullptr);
 				}
-				Events::PublishGenericEffect(*GLOBALEVENT, id, pos);
+				Events::PublishPlayEffect(*GLOBALEVENT, id, pos);
 			});
 	}
 

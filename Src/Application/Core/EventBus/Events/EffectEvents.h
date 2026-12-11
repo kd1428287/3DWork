@@ -1,111 +1,60 @@
 ﻿#pragma once
 
 #include "Event.h"
-#include <string>
+
+class GameObject;
 
 namespace Events
 {
-	struct GenericEffectSpawn : public Event
+	// 汎用のエフェクト再生要求。粒子かShapeかは名前で解決され、発行側は区別しない。
+	struct PlayEffect : public Event
 	{
-		std::string   Id;
-		Math::Vector3 Position;
-		Math::Vector3 Direction;
+		std::string			name;
+		Math::Vector3		position;
+		Math::Vector3		direction = Math::Vector3::Zero;	// ゼロなら方向なし
+
+		Handle<GameObject>	follow;				// 指定すると、そのオブジェクトの位置へ追従し、死んだら終了する
+		bool				loop = false;		// 継続/リピート再生(粒子)。Stopか追従先の死亡で終わる
+		float				maxDuration = 0.0f;	// >0: この秒数で停止(持ち主のStop漏れ対策)
+		float				scale = 1.0f;		// Shapeの位置・大きさへの倍率
+
+		// 粒子のみ: >0なら単発で、Converge層がこの秒数ちょうどで収束し、追従先の移動に粒子ごと追従する
+		float				convergeDuration = 0.0f;
+		float				spawnSpread = 0.0f;	// 0〜1: 発生を収束時間のこの割合へばらけさせる
 	};
 
-	struct EffectAttachSpawn : public Event
+	// PlayEffectで追従先を指定して出したエフェクトを止める。宛先は(追従先, 名前)
+	struct StopEffect : public Event
 	{
-		std::string   InstanceKey;
-		std::string   EffectName;
-		Math::Vector3 Position;
-		float         MaxDuration = 0.0f; // >0: この秒数が過ぎたら自動でStop(持ち主のDetach漏れ対策)
-	};
-
-	// 単発(1回だけ発生)で、発生後は位置更新に合わせて粒子ごと追従するエフェクト。
-	// 位置更新はEffectPositionUpdate、途中キャンセルはEffectDetachを使う。
-	struct EffectFollowSpawn : public Event
-	{
-		std::string   InstanceKey;
-		std::string   EffectName;
-		Math::Vector3 Position;
-		float         ConvergeDuration = 0.0f; // >0: Converge層がこの秒数ちょうどで収束しきる
-		float         SpawnSpread = 0.0f;      // 0〜1: 粒子の発生を収束時間のこの割合へばらけさせる(0なら最初に全発生)
-	};
-
-	struct EffectPositionUpdate : public Event
-	{
-		std::string   InstanceKey;
-		Math::Vector3 Position;
-	};
-
-	struct EffectDetach : public Event
-	{
-		std::string InstanceKey;
-	};
-
-	// 新規発生だけを止め、残っている粒子は自然に消してから破棄する(Detachは即座に全消去)
-	struct EffectStop : public Event
-	{
-		std::string InstanceKey;
+		Handle<GameObject>	follow;
+		std::string			name;
+		bool				immediate = false;	// true: 残りの粒子も即座に消す / false: 発生だけ止めて自然に消す
 	};
 
 	// Publishヘルパー
+	inline void PublishPlayEffect(EventBus& bus, const std::string& name, const Math::Vector3& pos, const Math::Vector3& dir = Math::Vector3::Zero)
+	{
+		PlayEffect e;
+		e.name = name;
+		e.position = pos;
+		e.direction = dir;
+		e.direction.Normalize();
+
+		bus.Publish(e);
+	}
+
+	// 移行用の別名(FootDustComponent等の旧呼び出し元向け)。呼び出し元をPublishPlayEffectへ直したら削除する
 	inline void PublishGenericEffect(EventBus& bus, const std::string& id, const Math::Vector3& pos, const Math::Vector3& dir = Math::Vector3::Zero)
 	{
-		GenericEffectSpawn e;
-		e.Id = id;
-		e.Position = pos;
-		e.Direction = dir;
-		e.Direction.Normalize();
-
-		bus.Publish(e);
+		PublishPlayEffect(bus, id, pos, dir);
 	}
 
-	inline void PublishEffectAttach(EventBus& bus, const std::string& instanceKey,
-		const std::string& effectName, const Math::Vector3& pos, float maxDuration = 0.0f)
+	inline void PublishStopEffect(EventBus& bus, Handle<GameObject> follow, const std::string& name, bool immediate = false)
 	{
-		EffectAttachSpawn e;
-		e.InstanceKey = instanceKey;
-		e.EffectName = effectName;
-		e.Position = pos;
-		e.MaxDuration = maxDuration;
-
-		bus.Publish(e);
-	}
-
-	inline void PublishEffectFollowSpawn(EventBus& bus, const std::string& instanceKey,
-		const std::string& effectName, const Math::Vector3& pos, float convergeDuration = 0.0f, float spawnSpread = 0.0f)
-	{
-		EffectFollowSpawn e;
-		e.InstanceKey = instanceKey;
-		e.EffectName = effectName;
-		e.Position = pos;
-		e.ConvergeDuration = convergeDuration;
-		e.SpawnSpread = spawnSpread;
-
-		bus.Publish(e);
-	}
-
-	inline void PublishEffectPositionUpdate(EventBus& bus, const std::string& instanceKey, const Math::Vector3& pos)
-	{
-		EffectPositionUpdate e;
-		e.InstanceKey = instanceKey;
-		e.Position = pos;
-
-		bus.Publish(e);
-	}
-
-	inline void PublishEffectDetach(EventBus& bus, const std::string& instanceKey)
-	{
-		EffectDetach e;
-		e.InstanceKey = instanceKey;
-
-		bus.Publish(e);
-	}
-
-	inline void PublishEffectStop(EventBus& bus, const std::string& instanceKey)
-	{
-		EffectStop e;
-		e.InstanceKey = instanceKey;
+		StopEffect e;
+		e.follow = follow;
+		e.name = name;
+		e.immediate = immediate;
 
 		bus.Publish(e);
 	}

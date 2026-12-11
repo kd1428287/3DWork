@@ -1,4 +1,4 @@
-﻿#include "TutorialScene.h"
+#include "TutorialScene.h"
 #include <algorithm>
 #include "Application/main.h"
 #include "Application/Core/Scene/SceneManager.h"
@@ -12,6 +12,7 @@
 #include "Application/Effect/Particle/EffectDispatcher.h"
 #include "Application/Effect/SlashTrail/SlashTrailDispatcher.h"
 #include "Application/Effect/Shape/ShapeEffectDispatcher.h"
+#include "Application/Effect/Common/EffectService.h"
 #include "Application/Effect/Shell/WindShellDispatcher.h"
 
 // factory
@@ -139,7 +140,6 @@ void TutorialScene::OnUpdate(float deltaTime)
 void TutorialScene::OnPreDraw(float deltaTime)
 {
 	effectDispatcher_->Update(deltaTime);
-	shapeEffectDispatcher_->Update(deltaTime);
 	windShellDispatcher_->Update(deltaTime);
 }
 
@@ -147,7 +147,7 @@ void TutorialScene::OnDrawEffects()
 {
 	effectDispatcher_->Draw(ParticleDrawPass::Default);
 	slashTrailDispatcher_->Draw(ParticleDrawPass::Default);
-	shapeEffectDispatcher_->Draw(ParticleDrawPass::Default);
+	shapeEffectDispatcher_->Flush(ParticleDrawPass::Default);
 	windShellDispatcher_->Draw(ParticleDrawPass::Default);
 	effectDispatcher_->DrawLiquid();
 }
@@ -156,7 +156,7 @@ void TutorialScene::OnDrawBright()
 {
 	effectDispatcher_->Draw(ParticleDrawPass::Bright);
 	slashTrailDispatcher_->Draw(ParticleDrawPass::Bright);
-	shapeEffectDispatcher_->Draw(ParticleDrawPass::Bright);
+	shapeEffectDispatcher_->Flush(ParticleDrawPass::Bright);
 }
 
 void TutorialScene::BuildWorld()
@@ -196,10 +196,14 @@ void TutorialScene::BuildSystems()
 	collisionSystem_ = std::make_unique<CollisionSystem>();
 
 	effectDispatcher_ = std::make_unique<EffectDispatcher>();
-	effectDispatcher_->Init(*localBus_);
+	effectDispatcher_->Init();
+	objManager_->SetEffectDispatcher(effectDispatcher_.get());
 
 	shapeEffectDispatcher_ = std::make_unique<ShapeEffectDispatcher>();
-	shapeEffectDispatcher_->Init(*localBus_);
+	shapeEffectDispatcher_->Init();
+	objManager_->SetShapeEffectDispatcher(shapeEffectDispatcher_.get());
+
+	effectService_ = std::make_unique<EffectService>(*localBus_, *objManager_, *effectDispatcher_, *shapeEffectDispatcher_);
 
 	windShellDispatcher_ = std::make_unique<WindShellDispatcher>();
 	windShellDispatcher_->Init(*localBus_);
@@ -218,6 +222,7 @@ void TutorialScene::BuildSystems()
 		[this](float dt) { colliderRegistry_->Refresh(*objManager_); },
 		[this](float dt) { collisionSystem_->Update(*colliderRegistry_); },
 		[this](float dt) { slashTrailDispatcher_->Update(dt); },
+		[this](float dt) { effectService_->Update(); },
 		[this](float dt) { objManager_->PostUpdate(dt); },
 		[this](float dt) { objManager_->Flush(); }
 	);

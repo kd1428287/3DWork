@@ -82,12 +82,13 @@ struct WindShellPreset
 	{
 		WindShellPreset p;
 		p.Length0 = p.Length1 = 0.6f;
-		p.Radius0 = 0.14f;	p.Radius1 = 0.09f;
+		p.Radius0 = 1.0f;	p.Radius1 = 1.0f;
 		p.Twist0 = 10.0f;	p.Twist1 = 18.0f;
-		p.SpinSpeed0 = p.SpinSpeed1 = 6.0f;
+		p.SpinSpeed0 = p.SpinSpeed1 = 2.0f;
 		p.Taper = 0.3f;
 		p.NoiseAmp = 0.3f;
-		p.StreakCount = 3.0f;
+		p.StreakCount = 2.0f;
+		p.StreakStretch = 0.1f;	
 		p.FlowSpeed = 2.0f;
 		p.Scatter = 0.8f;
 		p.InkAlpha = 0.7f;

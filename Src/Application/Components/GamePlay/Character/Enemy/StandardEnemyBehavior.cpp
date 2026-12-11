@@ -1,38 +1,5 @@
-﻿
 #include "StandardEnemyBehavior.h"
 #include "EnemyAIController.h"
-#include "Application/Definitions/Character/Enemy/EnemyBlackboardKeys.h"
-#include "Application/Definitions/Character/Common/BehaviorTree/BTComposite.h"
-#include "Application/Definitions/Character/Common/BehaviorTree/BTBlackboardConditions.h"
-#include "Application/Definitions/Character/Common/BehaviorTree/BTPendingReactionAction.h"
-#include "Application/Definitions/Character/Common/BehaviorTree/BTWeightedAttackAction.h"
-
-// --- BT組み立ての部品 -----------------------------------------------------
-std::unique_ptr<IBTNode<EnemyAIController>> StandardEnemyBehavior::BuildReactionSeq()
-{
-	// 条件はBlackboardのキーだけで判定する(エディタのノードグラフでも表現できるように)
-	auto seq = std::make_unique<BTSequence<EnemyAIController>>();
-	seq->AddChild(std::make_unique<BTCompareBoolCondition<EnemyAIController>>(
-		EnemyBlackboardKeys::HasPendingReaction, true));
-	seq->AddChild(std::make_unique<BTPendingReactionAction<EnemyAIController>>(
-		[this](EnemyAIController* c) { return ResolvePendingClip(c); },
-		[this](EnemyAIController* c) { ClearPending(c); }));
-	return seq;
-}
-
-std::unique_ptr<IBTNode<EnemyAIController>> StandardEnemyBehavior::BuildAttackSeq(
-	const std::string& rangeKey, std::function<const EnemyAttackDefinition* (EnemyAIController*)> chooser)
-{
-	// Sequenceは全子がSuccessで成功するため、Conditionを並べるだけでAND条件になる
-	auto seq = std::make_unique<BTSequence<EnemyAIController>>();
-	seq->AddChild(std::make_unique<BTCompareBoolCondition<EnemyAIController>>(rangeKey, true));
-	seq->AddChild(std::make_unique<BTCompareBoolCondition<EnemyAIController>>(
-		EnemyBlackboardKeys::IsAttackAllowed, true));
-	seq->AddChild(std::make_unique<BTCompareBoolCondition<EnemyAIController>>(
-		EnemyBlackboardKeys::IsAttackOnCooldown, false));
-	seq->AddChild(std::make_unique<BTWeightedAttackAction<EnemyAIController>>(std::move(chooser)));
-	return seq;
-}
 
 // --- IEnemyBehavior -------------------------------------------------------
 void StandardEnemyBehavior::OnStaggered(EnemyAIController* owner, bool isLarge, float /*duration*/)
@@ -50,7 +17,7 @@ void StandardEnemyBehavior::OnAttackDeflected(EnemyAIController* owner, const Ev
 
 void StandardEnemyBehavior::OnAttackInterrupted(EnemyAIController* owner)
 {
-	// 溜めを中断された。大スタンの演出で怯ませる(攻撃本体はBTがResetする)
+	// 溜めを中断された。大スタンの演出で怯ませる(攻撃本体は反応の要求で中断される)
 	RequestReaction(owner, "BigStagger", ReactionPriority::BigStagger);
 }
 
@@ -69,7 +36,7 @@ void StandardEnemyBehavior::OnDied(EnemyAIController* owner)
 
 void StandardEnemyBehavior::OnBroken(EnemyAIController* owner, bool /*byHealth*/)
 {
-	ClearPending(owner);	// 崩れ中は通常の割り込み演出を残さない
+	owner->ClearPendingReaction();	// 崩れ中は通常の割り込み演出を残さない
 	owner->StopMovement();
 	// 体幹崩壊は大スタン扱い。専用のBrokenが無ければBigStaggerのモーションを再生する
 	if (PlayOneShotAnimation(owner, "Broken", true)) return;	// 致命されるまでループ
@@ -96,40 +63,10 @@ float StandardEnemyBehavior::GetDespawnDelay(const EnemyAIController* owner) con
 	return dyingDuration + data.postDeathLingerSeconds;
 }
 
-// --- 割り込み演出 ---------------------------------------------------------
+// --- 反応 -----------------------------------------------------------------
 void StandardEnemyBehavior::RequestReaction(EnemyAIController* owner, const std::string& oneShotAnimationKey, ReactionPriority priority)
 {
-	// 演出が定義されていない敵種は要求自体を捨てる(未再生の要求が、低優先の要求や攻撃を邪魔しないように)
-	if (owner != nullptr && owner->GetData().oneShotAnimations.count(oneShotAnimationKey) == 0) return;
-
-	// 攻撃のWindup/Active中は通常被弾で怯まない(大スタン・パリィされは通す)
-	if (priority == ReactionPriority::HitReaction && owner != nullptr && owner->IsAttackCommitted()) return;
-
-	if (pending_.oneShotAnimationKey.empty() || priority < pending_.priority) {
-		pending_ = { oneShotAnimationKey, priority };
-		if (owner != nullptr) {
-			owner->GetBlackboard().SetBool(EnemyBlackboardKeys::HasPendingReaction, true);
-		}
-	}
-}
-
-const MotionClipData* StandardEnemyBehavior::ResolvePendingClip(EnemyAIController* owner)
-{
-	if (pending_.oneShotAnimationKey.empty()) return nullptr;
-
-	const auto& table = owner->GetData().oneShotAnimations;
-	const auto it = table.find(pending_.oneShotAnimationKey);
-	if (it != table.end()) return &it->second;
-
-	// 未定義キーは捨てる(残すと以降の低優先の要求が全て弾かれるため)
-	ClearPending(owner);
-	return nullptr;
-}
-
-void StandardEnemyBehavior::ClearPending(EnemyAIController* owner)
-{
-	pending_ = PendingReaction();
-	owner->GetBlackboard().SetBool(EnemyBlackboardKeys::HasPendingReaction, false);
+	if (owner != nullptr) owner->RequestReaction(oneShotAnimationKey, priority);
 }
 
 bool StandardEnemyBehavior::PlayOneShotAnimation(EnemyAIController* owner, const std::string& key, bool loop)
@@ -138,9 +75,14 @@ bool StandardEnemyBehavior::PlayOneShotAnimation(EnemyAIController* owner, const
 	const auto it = table.find(key);
 	if (it == table.end()) return false;
 
-	owner->PlayAnimation(it->second);
-
+	MotionClipData clip = it->second;
+	// ループ指定時は旧挙動どおり、長さ・ルートモーション・区間を無効にして名前だけで回す
+	if (loop) {
+		clip.loop = true;
+		clip.duration = -1.0f;
+		clip.useRootMotion = false;
+		clip.segments.clear();
+	}
+	owner->PlayAnimation(clip);
 	return true;
 }
-
-

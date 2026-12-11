@@ -316,448 +316,449 @@
       ]
     }
   ],
-  "components": [
-    {
-      "params": {
-        "layer": [
-          "GenerateDepthMapFromLight",
-          "DrawLit",
-          "DrawCharaShadow"
-        ],
-        "skeleton": {
-          "animations": "Asset/Animations/Character/Warrock",
-          "model": "Asset/Models/Character/Warrock/Warrock.gltf"
-        }
-      },
-      "type": "ModelRender"
-    },
-    {
-      "params": {
-        "width": 0.10000000149011612
-      },
-      "type": "Outline"
-    },
-    {
-      "params": {
-        "blendDuration": 0.3,
-        "fps": 60,
-        "rootMotion": {
-          "boneName": "mixamorig:Hips",
-          "extractRotation": false,
-          "forwardAxis": "Y",
-          "forwardSign": -1.0,
-          "rightAxis": "X",
-          "rightSign": 1.0,
-          "unitScale": 0.01,
-          "yawSign": 1.0
-        },
-        "speedScale": 1.0
-      },
-      "type": "ModelAnimator"
-    },
-    {
-      "params": {
-        "chains": [
-          {
-            "bones": [
-              "mixamorig:RightArm",
-              "mixamorig:RightForeArm",
-              "mixamorig:RightHand"
-            ],
-            "damping": 8.0,
-            "impulse": 12.0,
-            "maxAngle": 1.2,
-            "name": "RightArm",
-            "stiffness": 180.0,
-            "weights": [
-              0.3,
-              0.6,
-              1.0
-            ]
-          },
-          {
-            "bones": [
-              "mixamorig:LeftArm",
-              "mixamorig:LeftForeArm",
-              "mixamorig:LeftHand"
-            ],
-            "damping": 8.0,
-            "impulse": 12.0,
-            "maxAngle": 1.2,
-            "name": "LeftArm",
-            "stiffness": 180.0,
-            "weights": [
-              0.3,
-              0.6,
-              1.0
-            ]
-          },
-          {
-            "bones": [
-              "mixamorig:RightUpLeg",
-              "mixamorig:RightLeg",
-              "mixamorig:RightFoot"
-            ],
-            "damping": 10.0,
-            "impulse": 8.0,
-            "maxAngle": 0.8,
-            "name": "RightLeg",
-            "stiffness": 220.0,
-            "weights": [
-              0.3,
-              0.6,
-              1.0
-            ]
-          }
-        ]
-      },
-      "type": "BoneOffset"
-    },
-    {
-      "type": "RootMotionApplier"
-    },
-    {
-      "type": "Gravity"
-    },
-    {
-      "type": "Velocity"
-    },
-    {
-      "params": {
-        "bodyShapeName": "Body",
-        "shapes": [
-          {
-            "capsuleEnd": [
-              0.0,
-              1.5,
-              0.0
-            ],
-            "categoryMask": [
-              "HurtBox"
-            ],
-            "collideMask": [
-              "HitBox"
-            ],
-            "isTrigger": true,
-            "name": "HurtBox",
-            "offset": [
-              0.0,
-              0.5,
-              0.0
-            ],
-            "radius": 0.5,
-            "shape": "Capsule",
-            "useDefaultCollideMask": false
-          },
-          {
-            "capsuleEnd": [
-              0.0,
-              1.5,
-              0.0
-            ],
-            "categoryMask": [
-              "Bump"
-            ],
-            "name": "Body",
-            "offset": [
-              0.0,
-              0.5,
-              0.0
-            ],
-            "radius": 0.5,
-            "shape": "Capsule"
-          }
-        ],
-        "wireFrame": false
-      },
-      "type": "Collider"
-    },
-    {
-      "type": "GroundSensor"
-    },
-    {
-      "params": {
-        "rotationSpeed": 3.0
-      },
-      "type": "FacingDirection"
-    },
-    {
-      "params": {
-        "max": 100.0
-      },
-      "type": "Posture"
-    },
-    {
-      "params": {
-        "hitShake": {
-          "frequency": 12.0,
-          "perSecond": 1.5,
-          "posAmplitude": [
-            0.05,
-            0.05,
-            0.0
-          ],
-          "rotAmplitude": [
-            0.1,
-            0.1,
-            0.15
-          ]
-        },
-        "hitStopDelaySeconds": 0.0,
-        "largeStaggerDuration": 0.6,
-        "parry": {
-          "cameraShakeIntensity": 0.6,
-          "enableCameraShake": true,
-          "enableDistortion": true,
-          "enableHitStop": true,
-          "hitStopDurationSeconds": 0.08
-        },
-        "parryShake": {
-          "frequency": 25.0,
-          "perSecond": 6.0,
-          "posAmplitude": [
-            0.04,
-            0.04,
-            0.0
-          ],
-          "rotAmplitude": [
-            0.06,
-            0.06,
-            0.08
-          ]
-        }
-      },
-      "type": "HitReaction"
-    },
-    {
-      "type": "LockOnTarget"
-    },
-    {
-      "type": "WeaponSet"
-    },
-    {
-      "params": {
-        "speed": 2.0
-      },
-      "type": "Movement"
-    },
-    {
-      "type": "MovementResolver"
-    },
-    {
-      "params": {
-        "attackTablePath": "Asset/Data/Game/Attack/WarrockAttackTable.json",
-        "behavior": "Warrock",
-        "data": {
-          "attackIntervalDuration": 0.5,
-          "chaseSpeed": 2.0,
-          "detectionRange": 10.0,
-          "fatality": {
-            "alignDuration": 0.8,
-            "cues": [
-              {
-                "phase": 0.20333334803581238,
-                "anchor": "Victim",
-                "bone": "mixamorig:Spine1",
-                "offset": [
-                  -4.0,
-                  0.0,
-                  -30.0
-                ],
-                "direction": [
-                  -1.0,
-                  1.0,
-                  -1.0
-                ],
-                "actions": [
-                  {
-                    "name": "InkHitEffect",
-                    "normalBlend": 0.5,
-                    "reflect": false,
-                    "type": "Effect"
-                  },
-                  {
-                    "name": "HitSpark",
-                    "normalBlend": 0.5,
-                    "reflect": false,
-                    "type": "Effect"
-                  },
-                  {
-                    "name": "Asset/Sounds/Game/SwordHit.wav",
-                    "pitchRandom": 0.0,
-                    "type": "SE"
-                  },
-                  {
-                    "duration": 0.11999999731779099,
-                    "easing": "Linear",
-                    "layers": [],
-                    "recover": 0.0,
-                    "scale": 0.0,
-                    "type": "HitStop"
-                  },
-                  {
-                    "frequency": 2.0,
-                    "intensity": 0.800000011920929,
-                    "perSecond": 1.5,
-                    "posAmplitude": [
-                      0.05,
-                      0.05,
-                      0.0
-                    ],
-                    "rotAmplitude": [
-                      0.1,
-                      0.1,
-                      0.15
-                    ],
-                    "type": "CameraShake"
-                  },
-                  {
-                    "duration": 0.7,
-                    "radius": 0.800000011920929,
-                    "strength": 0.10000000149011612,
-                    "type": "Distortion"
-                  }
-                ]
-              },
-              {
-                "phase": 0.3500000238418579,
-                "anchor": "Victim",
-                "bone": "mixamorig:Spine1",
-                "offset": [
-                  -4.0,
-                  0.0,
-                  -10.0
-                ],
-                "direction": [
-                  0.0,
-                  1.0,
-                  -1.0
-                ],
-                "actions": [
-                  {
-                    "name": "InkHitEffect",
-                    "normalBlend": 0.5,
-                    "reflect": false,
-                    "type": "Effect"
-                  }
-                ]
-              },
-              {
-                "phase": 0.46000003814697266,
-                "anchor": "Victim",
-                "bone": "mixamorig:Spine1",
-                "offset": [
-                  4.0,
-                  -10.0,
-                  -30.0
-                ],
-                "direction": [
-                  2.0,
-                  1.0,
-                  -1.0
-                ],
-                "actions": [
-                  {
-                    "name": "",
-                    "pitchRandom": 0.0,
-                    "type": "SE"
-                  },
-                  {
-                    "name": "InkHitEffect",
-                    "normalBlend": 0.5,
-                    "reflect": false,
-                    "type": "Effect"
-                  },
-                  {
-                    "frequency": 2.0,
-                    "intensity": 0.5,
-                    "perSecond": 1.5,
-                    "posAmplitude": [
-                      0.05,
-                      0.05,
-                      0.0
-                    ],
-                    "rotAmplitude": [
-                      0.1,
-                      0.1,
-                      0.15
-                    ],
-                    "type": "CameraShake"
-                  }
-                ]
-              }
-            ],
-            "halfAngle": 1.0472,
-            "maxDistance": 3.0,
-            "placement": {
-              "localOffset": [
-                -0.5,
-                0.0,
-                -2.0
-              ],
-              "relativeYaw": 3.14159
-            },
-			"playerClip": {
-				"animationName": "Execution05_Root",
-				"blendDuration": 1.0,
-				"useRootMotion": true
-			}
-          },
-          "loseTargetRange": 14.0,
-          "maintainDistance": 3.0,
-          "movementAnimations": {
-            "idle": {
-              "animationName": "Idle",
-              "blendDuration": 0.2,
-              "isForce": false,
-              "loop": true,
-              "useRootMotion": false
-            },
-            "run": {
-              "animationName": "Run",
-              "blendDuration": 0.2,
-              "isForce": false,
-              "loop": true,
-              "useRootMotion": false
-            },
-            "walk": {
-              "animationName": "Walk",
-              "blendDuration": 0.2,
-              "isForce": false,
-              "loop": true,
-              "useRootMotion": false
-            }
-          },
-          "oneShotAnimations": {
-            "BigStagger": {
-              "animationName": "Knockback",
-              "duration": 3.0,
-              "useRootMotion": true
-            },
-            "Broken": {
-              "animationName": "Stan_Idle",
-				"useRootMotion": true,
-				"blendDuration": 0.5
-            },
-            "Dying": {
-              "animationName": "Died",
-              "duration": 2.0
-            },
-			"Fatalized": {
-				"animationName": "Executed05_Root",
-				"duration": 5.0,
-				"blendDuration": 3.0,
-				"useRootMotion": true
+	"components": [
+		{
+			"params": {
+				"layer": [
+					"GenerateDepthMapFromLight",
+					"DrawLit",
+					"DrawCharaShadow"
+				],
+				"skeleton": {
+					"animations": "Asset/Animations/Character/Warrock",
+					"model": "Asset/Models/Character/Warrock/Warrock.gltf"
+				}
 			},
-			"GetUp": {
-				"animationName": "Getting_Up",
-				"duration": 3.0,
-				"blendDuration": 1.0,
-				"useRootMotion": true
+			"type": "ModelRender"
+		},
+		{
+			"params": {
+				"width": 0.10000000149011612
 			},
-            "HitReaction": {
-              "animationName": "Hit_Middle",
-              "duration": 0.4
+			"type": "Outline"
+		},
+		{
+			"params": {
+				"blendDuration": 0.3,
+				"fps": 60,
+				"rootMotion": {
+					"boneName": "mixamorig:Hips",
+					"extractRotation": false,
+					"forwardAxis": "Y",
+					"forwardSign": -1.0,
+					"rightAxis": "X",
+					"rightSign": 1.0,
+					"unitScale": 0.01,
+					"yawSign": 1.0
+				},
+				"speedScale": 1.0
+			},
+			"type": "ModelAnimator"
+		},
+		{
+			"params": {
+				"chains": [
+					{
+						"bones": [
+							"mixamorig:RightArm",
+							"mixamorig:RightForeArm",
+							"mixamorig:RightHand"
+						],
+						"damping": 8.0,
+						"impulse": 12.0,
+						"maxAngle": 1.2,
+						"name": "RightArm",
+						"stiffness": 180.0,
+						"weights": [
+							0.3,
+							0.6,
+							1.0
+						]
+					},
+					{
+						"bones": [
+							"mixamorig:LeftArm",
+							"mixamorig:LeftForeArm",
+							"mixamorig:LeftHand"
+						],
+						"damping": 8.0,
+						"impulse": 12.0,
+						"maxAngle": 1.2,
+						"name": "LeftArm",
+						"stiffness": 180.0,
+						"weights": [
+							0.3,
+							0.6,
+							1.0
+						]
+					},
+					{
+						"bones": [
+							"mixamorig:RightUpLeg",
+							"mixamorig:RightLeg",
+							"mixamorig:RightFoot"
+						],
+						"damping": 10.0,
+						"impulse": 8.0,
+						"maxAngle": 0.8,
+						"name": "RightLeg",
+						"stiffness": 220.0,
+						"weights": [
+							0.3,
+							0.6,
+							1.0
+						]
+					}
+				]
+			},
+			"type": "BoneOffset"
+		},
+		{
+			"type": "RootMotionApplier"
+		},
+		{
+			"type": "Gravity"
+		},
+		{
+			"type": "Velocity"
+		},
+		{
+			"params": {
+				"bodyShapeName": "Body",
+				"shapes": [
+					{
+						"capsuleEnd": [
+							0.0,
+							1.5,
+							0.0
+						],
+						"categoryMask": [
+							"HurtBox"
+						],
+						"collideMask": [
+							"HitBox"
+						],
+						"isTrigger": true,
+						"name": "HurtBox",
+						"offset": [
+							0.0,
+							0.5,
+							0.0
+						],
+						"radius": 0.5,
+						"shape": "Capsule",
+						"useDefaultCollideMask": false
+					},
+					{
+						"capsuleEnd": [
+							0.0,
+							1.5,
+							0.0
+						],
+						"categoryMask": [
+							"Bump"
+						],
+						"name": "Body",
+						"offset": [
+							0.0,
+							0.5,
+							0.0
+						],
+						"radius": 0.5,
+						"shape": "Capsule"
+					}
+				],
+				"wireFrame": false
+			},
+			"type": "Collider"
+		},
+		{
+			"type": "GroundSensor"
+		},
+		{
+			"params": {
+				"rotationSpeed": 3.0
+			},
+			"type": "FacingDirection"
+		},
+		{
+			"params": {
+				"max": 100.0
+			},
+			"type": "Posture"
+		},
+		{
+			"params": {
+				"hitShake": {
+					"frequency": 12.0,
+					"perSecond": 1.5,
+					"posAmplitude": [
+						0.05,
+						0.05,
+						0.0
+					],
+					"rotAmplitude": [
+						0.1,
+						0.1,
+						0.15
+					]
+				},
+				"hitStopDelaySeconds": 0.0,
+				"largeStaggerDuration": 0.6,
+				"parry": {
+					"cameraShakeIntensity": 0.6,
+					"enableCameraShake": true,
+					"enableDistortion": true,
+					"enableHitStop": true,
+					"hitStopDurationSeconds": 0.08
+				},
+				"parryShake": {
+					"frequency": 25.0,
+					"perSecond": 6.0,
+					"posAmplitude": [
+						0.04,
+						0.04,
+						0.0
+					],
+					"rotAmplitude": [
+						0.06,
+						0.06,
+						0.08
+					]
+				}
+			},
+			"type": "HitReaction"
+		},
+		{
+			"type": "LockOnTarget"
+		},
+		{
+			"type": "WeaponSet"
+		},
+		{
+			"params": {
+				"speed": 2.0
+			},
+			"type": "Movement"
+		},
+		{
+			"type": "MovementResolver"
+		},
+		{
+			"params": {
+				"attackTablePath": "Asset/Data/Game/Attack/WarrockAttackTable.json",
+				"behavior": "Warrock",
+				"data": {
+					"attackIntervalDuration": 0.5,
+					"chaseSpeed": 2.0,
+					"detectionRange": 10.0,
+					"fatality": {
+						"alignDuration": 0.8,
+						"cues": [
+							{
+								"phase": 0.20333334803581238,
+								"anchor": "Victim",
+								"bone": "mixamorig:Spine1",
+								"offset": [
+									-4.0,
+									0.0,
+									-30.0
+								],
+								"direction": [
+									-1.0,
+									1.0,
+									-1.0
+								],
+								"actions": [
+									{
+										"name": "InkHitEffect",
+										"normalBlend": 0.5,
+										"reflect": false,
+										"type": "Effect"
+									},
+									{
+										"name": "HitSpark",
+										"normalBlend": 0.5,
+										"reflect": false,
+										"type": "Effect"
+									},
+									{
+										"name": "Asset/Sounds/Game/SwordHit.wav",
+										"pitchRandom": 0.0,
+										"type": "SE"
+									},
+									{
+										"duration": 0.11999999731779099,
+										"easing": "Linear",
+										"layers": [],
+										"recover": 0.0,
+										"scale": 0.0,
+										"type": "HitStop"
+									},
+									{
+										"frequency": 2.0,
+										"intensity": 0.800000011920929,
+										"perSecond": 1.5,
+										"posAmplitude": [
+											0.05,
+											0.05,
+											0.0
+										],
+										"rotAmplitude": [
+											0.1,
+											0.1,
+											0.15
+										],
+										"type": "CameraShake"
+									},
+									{
+										"duration": 0.7,
+										"radius": 0.800000011920929,
+										"strength": 0.10000000149011612,
+										"type": "Distortion"
+									}
+								]
+							},
+							{
+								"phase": 0.3500000238418579,
+								"anchor": "Victim",
+								"bone": "mixamorig:Spine1",
+								"offset": [
+									-4.0,
+									0.0,
+									-10.0
+								],
+								"direction": [
+									0.0,
+									1.0,
+									-1.0
+								],
+								"actions": [
+									{
+										"name": "InkHitEffect",
+										"normalBlend": 0.5,
+										"reflect": false,
+										"type": "Effect"
+									}
+								]
+							},
+							{
+								"phase": 0.46000003814697266,
+								"anchor": "Victim",
+								"bone": "mixamorig:Spine1",
+								"offset": [
+									4.0,
+									-10.0,
+									-30.0
+								],
+								"direction": [
+									2.0,
+									1.0,
+									-1.0
+								],
+								"actions": [
+									{
+										"name": "",
+										"pitchRandom": 0.0,
+										"type": "SE"
+									},
+									{
+										"name": "InkHitEffect",
+										"normalBlend": 0.5,
+										"reflect": false,
+										"type": "Effect"
+									},
+									{
+										"frequency": 2.0,
+										"intensity": 0.5,
+										"perSecond": 1.5,
+										"posAmplitude": [
+											0.05,
+											0.05,
+											0.0
+										],
+										"rotAmplitude": [
+											0.1,
+											0.1,
+											0.15
+										],
+										"type": "CameraShake"
+									}
+								]
+							}
+						],
+						"halfAngle": 1.0472,
+						"maxDistance": 3.0,
+						"placement": {
+							"localOffset": [
+								-0.5,
+								0.0,
+								-2.0
+							],
+							"relativeYaw": 3.14159
+						},
+						"playerClip": {
+							"animationName": "Execution05_Root",
+							"blendDuration": 1.0,
+							"useRootMotion": true
+						}
+					},
+					"loseTargetRange": 14.0,
+					"maintainDistance": 3.0,
+					"movementAnimations": {
+						"idle": {
+							"animationName": "Idle",
+							"blendDuration": 0.2,
+							"isForce": false,
+							"loop": true,
+							"useRootMotion": false
+						},
+						"run": {
+							"animationName": "Run",
+							"blendDuration": 0.2,
+							"isForce": false,
+							"loop": true,
+							"useRootMotion": false
+						},
+						"walk": {
+							"animationName": "Walk",
+							"blendDuration": 0.2,
+							"isForce": false,
+							"loop": true,
+							"useRootMotion": false
+						}
+					},
+					"oneShotAnimations": {
+						"BigStagger": {
+							"animationName": "Knockback",
+							"duration": 3.0,
+							"useRootMotion": true
+						},
+						"Broken": {
+							"animationName": "Stan_Idle",
+							"useRootMotion": true,
+							"blendDuration": 0.1
+						},
+						"Dying": {
+							"animationName": "Died",
+							"duration": 2.0
+						},
+						"Fatalized": {
+							"animationName": "Executed05_Root",
+							"duration": 5.0,
+							"blendDuration": 3.0,
+							"useRootMotion": true
+						},
+						"GetUp": {
+							"animationName": "Getting_Up",
+							"duration": 3.0,
+							"blendDuration": 1.0,
+							"useRootMotion": true
+						},
+						"HitReaction": {
+							"animationName": "Hit_Middle",
+							"duration": 0.4,
+							"blendDuration": 0.1
             },
             "Roar": {
               "animationName": "Roaring",

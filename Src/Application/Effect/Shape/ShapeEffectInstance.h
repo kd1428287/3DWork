@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "ShapeEffectMotion.h"
 #include "../Common/ITextureProvider.h"
@@ -84,8 +84,8 @@ public:
 	// 全パーツの動きの最後まで再生したか
 	bool IsFinished() const { return time_ >= duration_; }
 
-	// baseは回転+平行移動の基準点行列
-	void Draw(const Math::Matrix& base) const;
+	// baseは回転+平行移動の基準点行列。scaleは位置・大きさへ一様に掛ける
+	void Draw(const Math::Matrix& base, float scale = 1.0f) const;
 
 	const ShapeEffectParams& GetParams() const { return params_; }
 

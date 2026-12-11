@@ -26,7 +26,8 @@
           "guardPostureDamageRatio": 0.10000000149011612,
           "parryPostureDamage": 30.0,
           "isParryable": true,
-          "isReboundable": true
+          "isReboundable": true,
+          "canInterrupt": false
         },
         "visualData": {
           "hitFeedback": [
@@ -145,7 +146,8 @@
           "guardPostureDamageRatio": 0.10000000149011612,
           "parryPostureDamage": 30.0,
           "isParryable": true,
-          "isReboundable": true
+          "isReboundable": true,
+          "canInterrupt": false
         },
         "visualData": {
           "hitFeedback": [
@@ -264,7 +266,8 @@
           "guardPostureDamageRatio": 0.10000000149011612,
           "parryPostureDamage": 35.0,
           "isParryable": true,
-          "isReboundable": true
+          "isReboundable": true,
+          "canInterrupt": false
         },
         "visualData": {
           "hitFeedback": [
@@ -289,7 +292,7 @@
             "recoilChain": "",
             "recoilStrength": 1.0
           },
-          "trailName": "InkTrail_1",
+          "trailName": "InkTrail_1_",
           "trailShape": "",
           "windPreset": ""
         },
@@ -383,7 +386,8 @@
           "guardPostureDamageRatio": 0.10000000149011612,
           "parryPostureDamage": 35.0,
           "isParryable": true,
-          "isReboundable": true
+          "isReboundable": true,
+          "canInterrupt": false
         },
         "visualData": {
           "hitFeedback": [
@@ -408,7 +412,7 @@
             "recoilChain": "",
             "recoilStrength": 1.0
           },
-          "trailName": "InkTrail_1",
+          "trailName": "InkTrail_1_",
           "trailShape": "",
           "windPreset": ""
         },
@@ -502,7 +506,8 @@
           "guardPostureDamageRatio": 0.10000000149011612,
           "parryPostureDamage": 40.0,
           "isParryable": true,
-          "isReboundable": true
+          "isReboundable": true,
+          "canInterrupt": false
         },
         "visualData": {
           "hitFeedback": [
@@ -694,7 +699,7 @@
             "useRootMotion": true,
             "blendDuration": 0.0,
             "startFrame": 135,
-            "endFrame": 175,
+            "endFrame": 167,
             "isForce": true,
             "segments": []
           },
@@ -704,7 +709,7 @@
             "duration": 1.2000000476837158,
             "useRootMotion": true,
             "blendDuration": 0.10000000149011612,
-            "startFrame": 175,
+            "startFrame": 167,
             "endFrame": 400,
             "isForce": true,
             "segments": []
@@ -749,7 +754,8 @@
           "guardPostureDamageRatio": 0.10000000149011612,
           "parryPostureDamage": 50.0,
           "isParryable": true,
-          "isReboundable": true
+          "isReboundable": true,
+          "canInterrupt": false
         },
         "visualData": {
           "hitFeedback": [
@@ -862,7 +868,8 @@
           "guardPostureDamageRatio": 0.10000000149011612,
           "parryPostureDamage": 50.0,
           "isParryable": true,
-          "isReboundable": true
+          "isReboundable": true,
+          "canInterrupt": false
         },
         "visualData": {
           "hitFeedback": [
@@ -975,7 +982,8 @@
           "guardPostureDamageRatio": 0.10000000149011612,
           "parryPostureDamage": 50.0,
           "isParryable": true,
-          "isReboundable": true
+          "isReboundable": true,
+          "canInterrupt": false
         },
         "visualData": {
           "hitFeedback": [
@@ -1088,7 +1096,8 @@
           "guardPostureDamageRatio": 0.10000000149011612,
           "parryPostureDamage": 50.0,
           "isParryable": true,
-          "isReboundable": true
+          "isReboundable": true,
+          "canInterrupt": false
         },
         "visualData": {
           "hitFeedback": [

@@ -1,4 +1,4 @@
-﻿#include "Framework/KdFramework.h"
+#include "Framework/KdFramework.h"
 
 #include <algorithm>
 #include <cmath>
@@ -281,10 +281,10 @@ namespace
 			const HitResolved& r = ctx.hit;
 			if (p_.reflect) {
 				const Math::Vector3 dir = BlendReflectDirection(r.clashNormal, r.incomingDir, p_.normalBlend);
-				Events::PublishGenericEffect(ctx.sceneBus, p_.name, r.clashPos, dir);
+				Events::PublishPlayEffect(ctx.sceneBus, p_.name, r.clashPos, dir);
 			}
 			else {
-				Events::PublishGenericEffect(ctx.sceneBus, p_.name, r.hitPos, r.bodyNormal);
+				Events::PublishPlayEffect(ctx.sceneBus, p_.name, r.hitPos, r.bodyNormal);
 			}
 		}
 		FeedbackPolicy Policy() const override { return FeedbackPolicy::Layer; }

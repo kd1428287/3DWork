@@ -6,6 +6,7 @@
 void RegisterAllComponents(ComponentRegistry& registry)
 {
 	RegisterGraphicsComponents(registry);
+	RegisterEffectComponents(registry);
 	RegisterPhysicsComponents(registry);
 	RegisterCombatComponents(registry);
 	RegisterPlayerComponents(registry);
