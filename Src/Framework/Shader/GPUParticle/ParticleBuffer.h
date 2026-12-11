@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 //====================================================================
 //
@@ -99,6 +99,12 @@ public:
 		float			Distribution = 0.0f;	// 0: Directional, 1: RadialInPlane, 2: Converge
 		Math::Vector3	ConvergeCenter = { 0.f,0.f,0.f };
 		float			_pad = 0;
+
+		// 見た目の追加設定(Layer単位。必ず末尾に追加する事)
+		float			StretchMaxMul = 6.0f;	// Stretch時の長さの上限(sizeに対する倍率)
+		float			FadeIn = 0.0f;			// 発生直後のフェードイン時間(寿命比。0で無効)
+		float			TwinkleAmount = 0.0f;	// きらめきの深さ(0～1。0で無効)
+		float			TwinkleSpeed = 10.0f;	// きらめきの速さ
 	};
 
 	// 発生パラメータ
@@ -134,6 +140,12 @@ public:
 	
 		float			ConvergeRadius = 5.0f;	// 収束開始半径（周囲の広がり具合）
 		float			ConvergeSpeed = 5.0f;	// 収束速度（または 0指定で 寿命から自動計算）
+
+		// 見た目の追加設定(Layer単位)
+		float			StretchMaxMul = 6.0f;	// Stretch時の長さの上限(sizeに対する倍率)
+		float			FadeIn = 0.0f;			// 発生直後のフェードイン時間(寿命比。0で無効)
+		float			TwinkleAmount = 0.0f;	// きらめきの深さ(0～1。0で無効)
+		float			TwinkleSpeed = 10.0f;	// きらめきの速さ
 	};
 
 	//================================================

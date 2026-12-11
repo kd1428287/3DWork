@@ -30,6 +30,13 @@ public:
 	// tint : -1(緑) ～ +1(マゼンタ)
 	void SetTint(float tint) { m_cb0_ColorGradeInfo.Work().Tint = tint; }
 
+	// エフェクト層のブルーム(強度0なら処理ごと省く)
+	void SetBloomIntensity(float intensity) { m_cb0_ColorGradeInfo.Work().BloomIntensity = intensity; }
+	// 抽出のしきい値(0で全体が対象)
+	void SetBloomThreshold(float threshold) { m_bloomThreshold = threshold; }
+	// アップサンプルのぼかし半径(1.0が基準。大きいほど広がる)
+	void SetBloomRadius(float radius) { m_bloomRadius = radius; }
+
 	struct Vertex
 	{
 		Math::Vector3 Pos;
@@ -136,6 +143,8 @@ private:
 
 	void BlurProcess();
 	void LightBloomProcess();
+	// エフェクト層のブルームを作り、結果(先頭レベル)を返す
+	std::shared_ptr<KdTexture> EffectBloomProcess(const std::shared_ptr<KdTexture>& srcEffect);
 	void DepthOfFieldProcess();
 	// 描画したらtrue(結果は m_motionBlurRTPack)
 	bool MotionBlurProcess(const std::shared_ptr<KdTexture>& srcTex);
@@ -155,6 +164,7 @@ private:
 	void SetBlurToDevice();
 	void SetDoFToDevice();
 	void SetBrightToDevice();
+	void SetBloomInfo(const std::shared_ptr<KdTexture>& srcTex, float threshold, float radius, float useKaris);
 
 	ID3D11VertexShader* m_VS = nullptr;
 	ID3D11InputLayout* m_inputLayout = nullptr;
@@ -162,6 +172,8 @@ private:
 	ID3D11PixelShader* m_PS_Blur = nullptr;
 	ID3D11PixelShader* m_PS_DoF = nullptr;
 	ID3D11PixelShader* m_PS_Bright = nullptr;
+	ID3D11PixelShader* m_PS_BloomDown = nullptr;
+	ID3D11PixelShader* m_PS_BloomUp = nullptr;
 	ID3D11PixelShader* m_PS_ColorGrade = nullptr;
 	ID3D11PixelShader* m_PS_LiquidInk = nullptr;
 	ID3D11PixelShader* m_PS_Distortion = nullptr;
@@ -203,6 +215,18 @@ private:
 	};
 	KdConstantBuffer<cbBrightFilter>	m_cb0_BrightInfo;
 
+	// エフェクト層ブルーム(HLSL側のcbuffer cbBloomと並びを一致させること)
+	struct cbBloomInfo
+	{
+		Math::Vector2 TexelSize = { 0.0f, 0.0f };	// 入力の1テクセルのUVサイズ
+		float Threshold = 0.0f;						// 抽出のしきい値
+		float Radius = 1.0f;						// アップサンプルのぼかし半径
+
+		float UseKaris = 0.0f;						// 1=輝度重み付き平均(最初の段のみ)
+		float _blank[3] = { 0, 0, 0 };
+	};
+	KdConstantBuffer<cbBloomInfo>	m_cb0_BloomInfo;
+
 	struct cbColorGradeInfo
 	{
 		float Exposure = 1.0f;
@@ -211,7 +235,8 @@ private:
 		float Temperature = 0.0f; // -1(寒色/青) ～ +1(暖色/オレンジ)
 
 		float Tint = 0.0f; // -1(緑) ～ +1(マゼンタ)
-		int   _blank[3] = { 0, 0, 0 };
+		float BloomIntensity = 0.6f; // エフェクト層のブルーム強度
+		int   _blank[2] = { 0, 0 };
 	};
 	KdConstantBuffer<cbColorGradeInfo> m_cb0_ColorGradeInfo;
 
@@ -371,7 +396,13 @@ private:
 	KdRenderTargetChanger m_liquidRTChanger;
 
 	// エフェクト層(カラーグレードの後に合成するため、シーンとは別に描く)
-	KdRenderTargetPack	m_effectRTPack;
+	KdRenderTargetPack	m_effectRTPack;	// HDR(R16G16B16A16_FLOAT)
+
+	// エフェクト層のブルーム(半解像度から1/2ずつ縮小。ダウン後、上のレベルへ加算して先頭に集める)
+	static const int	kEffectBloomNum = 5;
+	KdRenderTargetPack	m_effectBloomRTPack[kEffectBloomNum];
+	float m_bloomThreshold = 0.0f;
+	float m_bloomRadius = 1.0f;
 	KdRenderTargetChanger m_effectRTChanger;
 	bool m_effectLayerActive = false;
 	bool m_effectLayerEnabled = true;

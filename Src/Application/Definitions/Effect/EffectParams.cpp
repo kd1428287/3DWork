@@ -1,4 +1,4 @@
-﻿#include "Application/main.h"
+#include "Application/main.h"
 #include "EffectParams.h"
 
 ParticleBuffer::EmitParameter DirectionalEmitShape::ToEmitParameter(
@@ -41,6 +41,9 @@ void ParticleAppearance::ApplyTo(ParticleBuffer::EmitParameter& p) const
 	p.ColorStartMax = ColorStartMax;
 	p.ColorMin = ColorMin;
 	p.ColorMax = ColorMax;
+	p.FadeIn = FadeIn;
+	p.TwinkleAmount = TwinkleAmount;
+	p.TwinkleSpeed = TwinkleSpeed;
 }
 
 ParticleBuffer::EmitParameter GPUParticleLayer::ToEmitParameter(
@@ -52,6 +55,7 @@ ParticleBuffer::EmitParameter GPUParticleLayer::ToEmitParameter(
 	Appearance.ApplyTo(p);
 	p.BillboardMode = BillboardMode;
 	p.StretchScale = StretchScale;
+	p.StretchMaxMul = StretchMaxMul;
 	p.Axis = baseDir;	// Beam専用。Beam以外では未使用だが、常にセットしておいて問題ない
 	return p;
 }

@@ -1,4 +1,4 @@
-﻿#include "KdPostProcessShader.h"
+#include "KdPostProcessShader.h"
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // シェーダー本体の生成、定数バッファの生成
@@ -167,11 +167,37 @@ bool KdPostProcessShader::Init()
 		}
 	}
 
+	{
+#include "KdPostProcessShader_PS_BloomDown.shaderInc"
+
+		if (FAILED(KdDirect3D::Instance().WorkDev()->CreatePixelShader(
+			compiledBuffer, sizeof(compiledBuffer), nullptr, &m_PS_BloomDown)))
+		{
+			assert(0 && "ピクセルシェーダー作成失敗(BloomDown)");
+			Release();
+			return false;
+		}
+	}
+
+	{
+#include "KdPostProcessShader_PS_BloomUp.shaderInc"
+
+		if (FAILED(KdDirect3D::Instance().WorkDev()->CreatePixelShader(
+			compiledBuffer, sizeof(compiledBuffer), nullptr, &m_PS_BloomUp)))
+		{
+			assert(0 && "ピクセルシェーダー作成失敗(BloomUp)");
+			Release();
+			return false;
+		}
+	}
+
 	m_cb0_BlurInfo.Create();
 
 	m_cb0_DoFInfo.Create();
 
 	m_cb0_BrightInfo.Create();
+
+	m_cb0_BloomInfo.Create();
 
 	m_cb0_ColorGradeInfo.Create();
 
@@ -192,8 +218,22 @@ bool KdPostProcessShader::Init()
 	// ポストプロセス用のシーンの全描画用画像
 	m_postEffectRTPack.CreateRenderTarget(backBuffer->GetWidth(), backBuffer->GetHeight(), true);
 
-	// エフェクト層(RGB=乗算済みアルファ、A=被覆率)
-	m_effectRTPack.CreateRenderTarget(backBuffer->GetWidth(), backBuffer->GetHeight());
+	// エフェクト層(HDR。RGB=乗算済みアルファ、A=被覆率)
+	m_effectRTPack.CreateRenderTarget(backBuffer->GetWidth(), backBuffer->GetHeight(), false, DXGI_FORMAT_R16G16B16A16_FLOAT);
+
+	// エフェクト層用ブルーム(半解像度から1/2ずつ縮小)
+	{
+		int bloomWidth = backBuffer->GetWidth() / 2;
+		int bloomHeight = backBuffer->GetHeight() / 2;
+
+		for (int i = 0; i < kEffectBloomNum; ++i)
+		{
+			m_effectBloomRTPack[i].CreateRenderTarget((std::max)(bloomWidth, 1), (std::max)(bloomHeight, 1), false, DXGI_FORMAT_R16G16B16A16_FLOAT);
+
+			bloomWidth /= 2;
+			bloomHeight /= 2;
+		}
+	}
 
 	// カラーグレード除外マスク(単チャンネルで十分。深度は不要)
 	// クリア値は0.0(=グレーディング適用がデフォルト)にする
@@ -277,6 +317,8 @@ void KdPostProcessShader::Release()
 	KdSafeRelease(m_PS_Blur);
 	KdSafeRelease(m_PS_DoF);
 	KdSafeRelease(m_PS_Bright);
+	KdSafeRelease(m_PS_BloomDown);
+	KdSafeRelease(m_PS_BloomUp);
 
 	KdSafeRelease(m_PS_ColorGrade);
 	KdSafeRelease(m_PS_LiquidInk);
@@ -291,6 +333,7 @@ void KdPostProcessShader::Release()
 	m_cb0_BlurInfo.Release();
 	m_cb0_DoFInfo.Release();
 	m_cb0_BrightInfo.Release();
+	m_cb0_BloomInfo.Release();
 	m_cb0_ColorGradeInfo.Release();
 	m_cb0_LiquidInfo.Release();
 	m_cb0_DistortionInfo.Release();
@@ -816,6 +859,67 @@ void KdPostProcessShader::LightBloomProcess()
 	KdShaderManager::Instance().UndoSamplerState();
 }
 
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// エフェクト層のブルーム生成(ダウンサンプル→アップサンプル加算)。結果は先頭レベルのRT
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+std::shared_ptr<KdTexture> KdPostProcessShader::EffectBloomProcess(const std::shared_ptr<KdTexture>& srcEffect)
+{
+	ID3D11DeviceContext* DevCon = KdDirect3D::Instance().WorkDevContext();
+	KdShaderManager& shaderMgr = KdShaderManager::Instance();
+
+	if (shaderMgr.SetVertexShader(m_VS))
+	{
+		DevCon->IASetInputLayout(m_inputLayout);
+	}
+
+	shaderMgr.ChangeSamplerState(KdSamplerState::Linear_Clamp);
+
+	// ダウンサンプル(alpha=1なのでAlphaブレンドでも上書きになる)
+	shaderMgr.ChangeBlendState(KdBlendState::Alpha);
+	shaderMgr.SetPixelShader(m_PS_BloomDown);
+
+	std::shared_ptr<KdTexture> src = srcEffect;
+	for (int i = 0; i < kEffectBloomNum; ++i)
+	{
+		// 最初の段だけ輝度重み付き平均(輝点のちらつき対策)
+		SetBloomInfo(src, m_bloomThreshold, 0.0f, (i == 0) ? 1.0f : 0.0f);
+		DrawTexture(&src, 1, m_effectBloomRTPack[i].m_RTTexture, &m_effectBloomRTPack[i].m_viewPort);
+
+		src = m_effectBloomRTPack[i].m_RTTexture;
+	}
+
+	// アップサンプル(1段上のRTへ加算していく)
+	shaderMgr.ChangeBlendState(KdBlendState::Add);
+	shaderMgr.SetPixelShader(m_PS_BloomUp);
+
+	for (int i = kEffectBloomNum - 1; i > 0; --i)
+	{
+		SetBloomInfo(m_effectBloomRTPack[i].m_RTTexture, 0.0f, m_bloomRadius, 0.0f);
+		DrawTexture(&m_effectBloomRTPack[i].m_RTTexture, 1,
+			m_effectBloomRTPack[i - 1].m_RTTexture, &m_effectBloomRTPack[i - 1].m_viewPort);
+	}
+
+	shaderMgr.UndoBlendState();	// Add
+	shaderMgr.UndoBlendState();	// Alpha
+	shaderMgr.UndoSamplerState();
+
+	return m_effectBloomRTPack[0].m_RTTexture;
+}
+
+void KdPostProcessShader::SetBloomInfo(const std::shared_ptr<KdTexture>& srcTex, float threshold, float radius, float useKaris)
+{
+	cbBloomInfo& cb = m_cb0_BloomInfo.Work();
+
+	cb.TexelSize = { 1.0f / srcTex->GetWidth(), 1.0f / srcTex->GetHeight() };
+	cb.Threshold = threshold;
+	cb.Radius = radius;
+	cb.UseKaris = useKaris;
+
+	m_cb0_BloomInfo.Write();
+
+	KdDirect3D::Instance().WorkDevContext()->PSSetConstantBuffers(0, 1, m_cb0_BloomInfo.GetAddress());
+}
+
 void KdPostProcessShader::BlurProcess()
 {
 	SetBlurToDevice();
@@ -893,6 +997,13 @@ void KdPostProcessShader::ResetMotionBlurHistory()
 
 void KdPostProcessShader::ColorGradeProcess(const std::shared_ptr<KdTexture>& srcTex)
 {
+	// エフェクト層のブルーム(強度0なら省く)。PS・定数バッファを使い回すため最初に行う
+	std::shared_ptr<KdTexture> bloomTex = nullptr;
+	if (m_cb0_ColorGradeInfo.Get().BloomIntensity > 0.0f)
+	{
+		bloomTex = EffectBloomProcess(m_effectRTPack.m_RTTexture);
+	}
+
 	ID3D11DeviceContext* DevCon = KdDirect3D::Instance().WorkDevContext();
 	if (DevCon)
 	{
@@ -914,14 +1025,16 @@ void KdPostProcessShader::ColorGradeProcess(const std::shared_ptr<KdTexture>& sr
 
 	// DoF結果(t0)+カラーグレード除外マスク(t1)を入力として、m_colorGradeRTPack に描画
 	// ＋エフェクト層(t2)。グレードの対象外として、PS内でグレード後の色へ重ねる
-	std::shared_ptr<KdTexture> srcTexList[3] =
+	// ブルーム(t3)。無い時は3枚だけ渡す(未バインドは0扱い)
+	std::shared_ptr<KdTexture> srcTexList[4] =
 	{
 		srcTex,
 		m_colorGradeMaskRTPack.m_RTTexture,
-		m_effectRTPack.m_RTTexture
+		m_effectRTPack.m_RTTexture,
+		bloomTex
 	};
 
-	DrawTexture(srcTexList, 3, m_colorGradeRTPack.m_RTTexture, &m_colorGradeRTPack.m_viewPort);
+	DrawTexture(srcTexList, bloomTex ? 4 : 3, m_colorGradeRTPack.m_RTTexture, &m_colorGradeRTPack.m_viewPort);
 
 	shaderMgr.UndoSamplerState();
 }

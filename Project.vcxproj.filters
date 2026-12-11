@@ -2050,6 +2050,9 @@
     <None Include="Src\Framework\Shader\StandardShader\inc_KdFluidFloor.hlsli">
       <Filter>Src\Framework\Shader\StandardShader</Filter>
     </None>
+    <None Include="Src\Framework\Shader\StandardShader\inc_KdFog.hlsli">
+      <Filter>Src\Framework\Shader\StandardShader</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="Src\Framework\Shader\SpriteShader\KdSpriteShader_PS.hlsl">
@@ -2165,6 +2168,12 @@
     </FxCompile>
     <FxCompile Include="Src\Framework\Shader\SpriteShader\KdSpriteShader_PS_Ink.hlsl">
       <Filter>Src\Framework\Shader\SpriteShader</Filter>
+    </FxCompile>
+    <FxCompile Include="Src\Framework\Shader\PostProcessShader\KdPostProcessShader_PS_BloomDown.hlsl">
+      <Filter>Src\Framework\Shader\PostProcessShader</Filter>
+    </FxCompile>
+    <FxCompile Include="Src\Framework\Shader\PostProcessShader\KdPostProcessShader_PS_BloomUp.hlsl">
+      <Filter>Src\Framework\Shader\PostProcessShader</Filter>
     </FxCompile>
   </ItemGroup>
 </Project>

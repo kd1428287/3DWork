@@ -1,5 +1,7 @@
+
 #include "inc_KdStandardShader.hlsli"
 #include "../inc_KdCommon.hlsli"
+#include "inc_KdFog.hlsli"
 
 // テクスチャ
 Texture2D g_tex : register(t0);
@@ -70,38 +72,8 @@ float4 main(VSOutputNoLighting In) : SV_Target0
 		}
 	}
 	
-	//------------------------------------------
-	// 高さフォグ
-	//------------------------------------------
-	if (g_HeightFogEnable && g_FogEnable)
-	{
-		if (In.wPos.y < g_HeightFogTopValue)
-		{
-			float distRate = length(In.wPos - g_CamPos);
-			distRate = saturate(distRate / g_HeightFogDistance);
-			distRate = pow(distRate, 2.0);
-			
-			float heightRange = g_HeightFogTopValue - g_HeightFogBottomValue;
-			float heightRate = 1 - saturate((In.wPos.y - g_HeightFogBottomValue) / heightRange);
-			
-			float fogRate = heightRate * distRate;
-			outColor = lerp(outColor, g_HeightFogColor, fogRate);
-		}
-	}
-	
-	//------------------------------------------
-	// 距離フォグ
-	//------------------------------------------
-	if (g_DistanceFogEnable && g_FogEnable)
-	{
-		float3 vCam = g_CamPos - In.wPos;
-		float camDist = length(vCam); // カメラ - ピクセル距離
-		
-		// フォグ 1(近い)～0(遠い)
-		float f = saturate(1.0 / exp(camDist * g_DistanceFogDensity));
-		// 適用
-		outColor = lerp(g_DistanceFogColor, outColor, f);
-	}
+	// フォグ(高さ→距離の順。空はForceMaxDepthで仮想距離を使う)
+	outColor = ApplyFog(outColor, In.wPos);
 	
 	// ディゾルブ輪郭発光
 	if (g_dissolveValue > 0)

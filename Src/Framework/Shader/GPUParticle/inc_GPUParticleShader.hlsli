@@ -26,6 +26,12 @@ struct Particle
 	float Distribution; // 0: Directional, 1: RadialInPlane, 2: Converge
 	float3 ConvergeCenter;
 	float _pad;
+
+	// 見た目の追加設定(Layer単位。必ず末尾に追加する事)
+	float StretchMaxMul; // Stretch時の長さの上限(sizeに対する倍率)
+	float FadeIn; // 発生直後のフェードイン時間(寿命比。0で無効)
+	float TwinkleAmount; // きらめきの深さ(0～1。0で無効)
+	float TwinkleSpeed; // きらめきの速さ
 };
 
 // 描画シェーダー(VS→PS)の受け渡し用

@@ -1,4 +1,4 @@
-#include "BaseScene.h"
+﻿#include "BaseScene.h"
 #include "Application/main.h"
 #include "Application/Editor/Tools/MapEditor.h"
 #include "UIScreenDirector.h"
@@ -101,12 +101,12 @@ void BaseScene::Draw()
 
 	// ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
 	// 光源オブジェクト(自ら光るオブジェクトやエフェクト)はBeginとEndの間にまとめてDrawする
-	KdShaderManager::Instance().m_postProcessShader.BeginBright();
-	{
-		objManager_->DrawBright();
-		OnDrawBright();
-	}
-	KdShaderManager::Instance().m_postProcessShader.EndBright();
+	//KdShaderManager::Instance().m_postProcessShader.BeginBright();
+	//{
+	//	//objManager_->DrawBright();
+	//	//OnDrawBright();
+	//}
+	//KdShaderManager::Instance().m_postProcessShader.EndBright();
 }
 
 void BaseScene::DrawSprite()

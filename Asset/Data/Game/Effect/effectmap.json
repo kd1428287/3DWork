@@ -3420,6 +3420,165 @@
         1.0,
         1.0
       ]
+    },
+    {
+      "name": "LightParticles",
+      "params": {
+        "blendMode": "Add",
+        "depthTest": true,
+        "drawPass": [
+          "Default"
+        ],
+        "emitInterval": 0.0,
+        "emitMode": "Continuous",
+        "gravity": [
+          0.0,
+          0.15000000596046448,
+          0.0
+        ],
+        "layers": [
+          {
+            "billboardMode": "Normal",
+            "colorMax": [
+              0.10000000149011612,
+              0.4000000059604645,
+              1.5,
+              1.0
+            ],
+            "colorMin": [
+              0.10000000149011612,
+              0.4000000059604645,
+              1.5,
+              1.0
+            ],
+            "colorStartMax": [
+              0.800000011920929,
+              2.0,
+              3.0,
+              1.0
+            ],
+            "colorStartMin": [
+              0.800000011920929,
+              2.0,
+              3.0,
+              1.0
+            ],
+            "convergeRadius": 5.0,
+            "convergeSpeed": 0.0,
+            "count": 150,
+            "dirScaleMax": 0.0,
+            "dirScaleMin": 0.0,
+            "distribution": "Directional",
+            "lifeMax": 3.5,
+            "lifeMin": 2.0,
+            "offsetMax": [
+              0.4000000059604645,
+              0.5,
+              0.4000000059604645
+            ],
+            "offsetMin": [
+              0.4000000059604645,
+              0.0,
+              0.4000000059604645
+            ],
+            "radialSpeedMax": 4.0,
+            "radialSpeedMin": 1.0,
+            "sizeEndMax": 0.009999999776482582,
+            "sizeEndMin": 0.0,
+            "sizeMax": 0.03999999910593033,
+            "sizeMin": 0.014999999664723873,
+            "stretchScale": 0.0
+          },
+          {
+            "billboardMode": "Stretch",
+            "colorMax": [
+              0.10000000149011612,
+              0.5,
+              2.0,
+              1.0
+            ],
+            "colorMin": [
+              0.10000000149011612,
+              0.5,
+              2.0,
+              1.0
+            ],
+            "colorStartMax": [
+              1.0,
+              2.5,
+              3.0,
+              1.0
+            ],
+            "colorStartMin": [
+              1.0,
+              2.5,
+              3.0,
+              1.0
+            ],
+            "convergeRadius": 5.0,
+            "convergeSpeed": 0.0,
+            "count": 30,
+            "dirScaleMax": 0.0,
+            "dirScaleMin": 0.0,
+            "distribution": "Directional",
+            "lifeMax": 2.200000047683716,
+            "lifeMin": 1.2000000476837158,
+            "offsetMax": [
+              0.30000001192092896,
+              1.2000000476837158,
+              0.30000001192092896
+            ],
+            "offsetMin": [
+              0.30000001192092896,
+              -0.4000000059604645,
+              0.30000001192092896
+            ],
+            "radialSpeedMax": 4.0,
+            "radialSpeedMin": 1.0,
+            "sizeEndMax": 0.019999999552965164,
+            "sizeEndMin": 0.009999999776482582,
+            "sizeMax": 0.03500000014901161,
+            "sizeMin": 0.019999999552965164,
+            "stretchScale": 0.5
+          }
+        ],
+        "maxParticleNum": 1500,
+        "noise": {
+          "dissolveSoftness": 0.05000000074505806,
+          "dissolveStart": 0.5,
+          "edgeColor": [
+            1.0,
+            0.5,
+            0.10000000149011612,
+            1.0
+          ],
+          "edgeWidth": 0.10000000149011612,
+          "flags": [],
+          "maskPower": 1.0,
+          "noiseScale": 1.0,
+          "scroll": [
+            0.0,
+            0.0
+          ]
+        },
+        "noiseTexture": "",
+        "texture": "Particle/light_dot.png"
+      },
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotate": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
     }
   ],
   "groups": {

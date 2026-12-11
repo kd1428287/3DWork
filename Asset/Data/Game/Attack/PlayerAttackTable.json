@@ -52,7 +52,7 @@
             "recoilChain": "",
             "recoilStrength": 1.0
           },
-          "trailName": "InkTrail_1",
+          "trailName": "InkTrail_Upward",
           "trailShape": "",
           "windPreset": ""
         },
@@ -172,7 +172,7 @@
             "recoilChain": "",
             "recoilStrength": 1.0
           },
-          "trailName": "InkTrail_1",
+          "trailName": "InkTrail_Upward",
           "trailShape": "",
           "windPreset": ""
         },
@@ -292,7 +292,7 @@
             "recoilChain": "",
             "recoilStrength": 1.0
           },
-          "trailName": "InkTrail_1_",
+          "trailName": "InkTrail_Downward",
           "trailShape": "",
           "windPreset": ""
         },
@@ -314,7 +314,7 @@
             "useRootMotion": true,
             "blendDuration": 0.10000000149011612,
             "startFrame": 0,
-            "endFrame": 45,
+            "endFrame": 50,
             "isForce": true,
             "segments": []
           },
@@ -323,8 +323,8 @@
             "loop": false,
             "duration": 0.18000000715255737,
             "useRootMotion": true,
-            "blendDuration": 0.10000000149011612,
-            "startFrame": 45,
+            "blendDuration": 0.0,
+            "startFrame": 50,
             "endFrame": 70,
             "isForce": true,
             "segments": []
@@ -334,7 +334,7 @@
             "loop": false,
             "duration": 1.0800000429153442,
             "useRootMotion": true,
-            "blendDuration": 0.10000000149011612,
+            "blendDuration": 0.0,
             "startFrame": 70,
             "endFrame": 250,
             "isForce": true,
@@ -412,7 +412,7 @@
             "recoilChain": "",
             "recoilStrength": 1.0
           },
-          "trailName": "InkTrail_1_",
+          "trailName": "InkTrail_Downward",
           "trailShape": "",
           "windPreset": ""
         },
@@ -434,7 +434,7 @@
             "useRootMotion": true,
             "blendDuration": 0.10000000149011612,
             "startFrame": 0,
-            "endFrame": 45,
+            "endFrame": 58,
             "isForce": true,
             "segments": []
           },
@@ -443,8 +443,8 @@
             "loop": false,
             "duration": 0.18000000715255737,
             "useRootMotion": true,
-            "blendDuration": 0.10000000149011612,
-            "startFrame": 45,
+            "blendDuration": 0.0,
+            "startFrame": 58,
             "endFrame": 70,
             "isForce": true,
             "segments": []
@@ -454,7 +454,7 @@
             "loop": false,
             "duration": 1.0800000429153442,
             "useRootMotion": true,
-            "blendDuration": 0.10000000149011612,
+            "blendDuration": 0.0,
             "startFrame": 70,
             "endFrame": 260,
             "isForce": true,
@@ -532,7 +532,7 @@
             "recoilChain": "",
             "recoilStrength": 1.0
           },
-          "trailName": "InkTrail_1",
+          "trailName": "InkTrail_Thrust",
           "trailShape": "",
           "windPreset": ""
         },
@@ -659,9 +659,9 @@
             "recoilChain": "",
             "recoilStrength": 1.0
           },
-          "trailName": "InkTrail_2",
+          "trailName": "InkTrail_Charge",
           "trailShape": "Wide",
-          "windPreset": ""
+          "windPreset": "InkArm"
         },
         "moveData": {
           "stepDistance": 3.0,
@@ -780,7 +780,7 @@
             "recoilChain": "",
             "recoilStrength": 1.0
           },
-          "trailName": "InkTrail_2",
+          "trailName": "InkTrail_Spin",
           "trailShape": "Wide",
           "windPreset": ""
         },
@@ -894,7 +894,7 @@
             "recoilChain": "",
             "recoilStrength": 1.0
           },
-          "trailName": "InkTrail_2",
+          "trailName": "InkTrail_Spin",
           "trailShape": "Wide",
           "windPreset": ""
         },
@@ -1008,7 +1008,7 @@
             "recoilChain": "",
             "recoilStrength": 1.0
           },
-          "trailName": "InkTrail_2",
+          "trailName": "InkTrail_Spin",
           "trailShape": "Wide",
           "windPreset": ""
         },
@@ -1122,7 +1122,7 @@
             "recoilChain": "",
             "recoilStrength": 1.0
           },
-          "trailName": "InkTrail_2",
+          "trailName": "InkTrail_Spin",
           "trailShape": "Wide",
           "windPreset": ""
         },

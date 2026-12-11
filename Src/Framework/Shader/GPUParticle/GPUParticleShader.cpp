@@ -1,4 +1,4 @@
-﻿#include "Framework/KdFramework.h"
+#include "Framework/KdFramework.h"
 
 #include "GPUParticleShader.h"
 #include "Framework/Shader/KdShaderManager.h"	// ※実際のパスに合わせて要調整
@@ -185,6 +185,10 @@ void GPUParticleShader::Emit(ID3D11UnorderedAccessView* particleUAV,
 	emit.EmitConvergeRadius = param.ConvergeRadius;
 	emit.EmitConvergeSpeed = param.ConvergeSpeed;
 	emit.EmitStartIndex = startIndex;
+	emit.EmitStretchMaxMul = param.StretchMaxMul;
+	emit.EmitFadeIn = param.FadeIn;
+	emit.EmitTwinkleAmount = param.TwinkleAmount;
+	emit.EmitTwinkleSpeed = param.TwinkleSpeed;
 
 	m_cb0_Emit.Write();
 

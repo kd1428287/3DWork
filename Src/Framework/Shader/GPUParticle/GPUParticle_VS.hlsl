@@ -24,15 +24,10 @@ static const float2 kQuadUV[4] =
 
 //====================================================================
 // ストレッチビルボード関連の固定値
-// ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
-// 速度→伸び量の係数(Particle::StretchScale)はLayer単位でJSON/エディタから
-// 調整できるが、伸び量のクランプ範囲(sizeに対する倍率)と「静止」とみなす速度の
-// 閾値は、暴走(伸びすぎ/潰れすぎ)を防ぐ安全装置的な値なのでシェーダー内の
-// 固定値のままにしている。チューニングが必要になったらここを調整するか、
-// 将来的にLayer単位のパラメータへ昇格させること。
-// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// 長さの上限倍率はLayer単位のParticle::StretchMaxMul(既定6)で指定する。
+// 下限倍率と「静止」とみなす速度の閾値は、暴走防止の固定値のままにしている
+//====================================================================
 static const float kStretchMinLenMul = 1.0f;
-static const float kStretchMaxLenMul = 6.0f;
 static const float kStretchMinSpeed = 0.001f;
 
 // 近接フェードの閾値（単位はワールド空間の距離・奥行き）
@@ -110,7 +105,7 @@ VSOutput main(uint vertID : SV_VertexID, uint instID : SV_InstanceID)
 			quadRightAxis = float2(quadUpAxis.y, -quadUpAxis.x);
 
 			float stretchedLen = size * kStretchMinLenMul + screenSpeed * p.StretchScale;
-			quadHeightLen = clamp(stretchedLen, size * kStretchMinLenMul, size * kStretchMaxLenMul);
+			quadHeightLen = clamp(stretchedLen, size * kStretchMinLenMul, size * max(p.StretchMaxMul, kStretchMinLenMul));
 			// 幅(quadWidthLen)は変えない。速いほど鋭く見せたい場合はここをscreenSpeedに応じて狭める
 		}
 		// screenSpeedが閾値以下(ほぼ静止)の場合は、初期値(通常の正方形ビルボード)の
@@ -138,6 +133,14 @@ VSOutput main(uint vertID : SV_VertexID, uint instID : SV_InstanceID)
 	float camDist = vPos.z; // 必要に応じて符号を調整
 	float nearFade = saturate((camDist - kNearFadeEnd) / max(kNearFadeStart - kNearFadeEnd, 1e-5f));
 	Out.Color.a *= nearFade;
+
+	// 発生直後のフェードイン(0で無効)
+	float age = 1.0f - Out.LifeRate;
+	Out.Color.a *= (p.FadeIn > 0.0f) ? saturate(age / p.FadeIn) : 1.0f;
+
+	// 粒ごとの位相できらめかせる(0で無効)。Lifeは減る一方なので時間の代わりに使う
+	float twinkle = 0.5f + 0.5f * sin(p.Life * p.TwinkleSpeed + Out.Seed.x * 6.2832f);
+	Out.Color.rgb *= 1.0f - p.TwinkleAmount * twinkle;
 	
 	return Out;
 }

@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "Framework/Shader/GPUParticle/GPUParticleShader.h"
 
@@ -116,6 +116,13 @@ struct ParticleAppearance
 	Math::Vector4	ColorMin = { 0.1f, 0.85f, 0.4f, 1.0f };
 	Math::Vector4	ColorMax = { 0.1f, 0.85f, 0.4f, 1.0f };
 
+	// 発生直後のフェードイン時間(寿命比0～1。0で無効)
+	float	FadeIn = 0.0f;
+
+	// きらめき(粒ごとの位相で明るさを揺らす)。Amountは0～1で0なら無効、Speedは速さ
+	float	TwinkleAmount = 0.0f;
+	float	TwinkleSpeed = 10.0f;
+
 	// pのLife/Size/Colorぶんだけを上書きする(Position/Velocity/BillboardMode等はそのまま維持)
 	void ApplyTo(ParticleBuffer::EmitParameter& p) const;
 };
@@ -141,6 +148,9 @@ struct GPUParticleLayer
 	// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 	ParticleBillboardMode	BillboardMode = ParticleBillboardMode::Normal;
 	float					StretchScale = 0.15f;
+
+	// Stretchの長さの上限(sizeに対する倍率)。細く長い筋にしたい時は大きくする
+	float					StretchMaxMul = 6.0f;
 
 	// Shape(速度)にAppearance(見た目)とBillboardMode/StretchScaleを合成して返す。
 	// EffectInstance側は基本的にlayer.Shape.ToEmitParameter()ではなくこちらを呼ぶこと

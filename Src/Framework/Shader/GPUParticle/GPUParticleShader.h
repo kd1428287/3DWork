@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "ParticleBuffer.h"	// EmitParameter/ParticleBlendMode等の型を利用するため
 
@@ -110,6 +110,12 @@ private:
 		float			EmitConvergeSpeed = 5.0f;	// 収束速度（または 0指定で 寿命から自動計算）
 		UINT			EmitStartIndex = 0;		// リングバッファの書き込み開始位置(HLSL側g_EmitStartIndex)
 		float			_padEmit = 0.0f;		// 16バイト境界合わせ
+
+		// 見た目の追加設定(HLSL側g_Emit～と一致させる事)
+		float			EmitStretchMaxMul = 6.0f;
+		float			EmitFadeIn = 0.0f;
+		float			EmitTwinkleAmount = 0.0f;
+		float			EmitTwinkleSpeed = 10.0f;
 	};
 	KdConstantBuffer<cbEmit> m_cb0_Emit;
 

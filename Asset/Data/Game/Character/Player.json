@@ -91,12 +91,12 @@
                 "base": [
                   0.0,
                   0.0,
-                  0.5
+                  1.0
                 ],
                 "tip": [
                   0.0,
                   0.0,
-                  1.5
+                  2.5
                 ]
               },
               "Wide": {
@@ -732,7 +732,7 @@
             "type": "HitStop"
           },
           {
-            "name": "BlockEffect",
+            "name": "LightParticles",
             "normalBlend": 0.5,
             "reflect": true,
             "trigger": "Block",

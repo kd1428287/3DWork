@@ -3,6 +3,7 @@
 Texture2D g_inputTex : register(t0);
 Texture2D g_colorGradeMaskTex : register(t1); // 追加：カラーグレード除外マスク(R8_UNORM。0=適用,1=除外)
 Texture2D g_effectTex : register(t2); // エフェクト層(rgb=乗算済みアルファ,a=被覆率)。未バインドなら全て0
+Texture2D g_bloomTex : register(t3); // エフェクト層のブルーム(HDR)。未バインドなら全て0
 SamplerState g_samLinear : register(s0); // 必要に応じてレジスタや定義を確認してください
 
 // 露出などを渡すための定数バッファ（KdPostProcessShader::cbColorGradeInfo と同じレイアウト）
@@ -14,7 +15,8 @@ cbuffer cbColorGrade : register(b0)
 	float g_temperature; // -1(寒色/青) ～ +1(暖色/オレンジ)
 
 	float g_tint; // -1(緑) ～ +1(マゼンタ)
-	float3 _blank;
+	float g_bloomIntensity; // エフェクト層のブルーム強度
+	float2 _blank;
 };
 
 float3 ACESFilm(float3 x)
@@ -104,7 +106,9 @@ float4 main(VSOutput input) : SV_Target
 	// エフェクト層：グレードの対象外。トーンマップ+ガンマのみ通し、グレード済みの色へ重ねる
 	//------------------------------------------------------------
 	float4 effect = g_effectTex.Sample(g_samLinear, input.UV);
-	float3 effectColor = pow(saturate(ACESFilm(effect.rgb)), 1.0f / 2.2f);
+	// ブルームはグレード対象外のエフェクト層へ足し、HDRのままトーンマップへ通す
+	float3 bloom = g_bloomTex.Sample(g_samLinear, input.UV).rgb * g_bloomIntensity;
+	float3 effectColor = pow(saturate(ACESFilm(effect.rgb + bloom)), 1.0f / 2.2f);
 	finalColor = finalColor * (1.0f - saturate(effect.a)) + effectColor;
 
 	return float4(finalColor, 1.0f);

@@ -45,6 +45,12 @@ cbuffer cbGPUParticleEmit : register(b0)
 	float g_EmitConvergeSpeed;
 	uint g_EmitStartIndex; // リングバッファの書き込み開始位置(C++側で管理)
 	float _padEmit;
+
+	// 見た目の追加設定(必ず末尾に追加する事。C++側cbEmitと一致させる)
+	float g_EmitStretchMaxMul;
+	float g_EmitFadeIn;
+	float g_EmitTwinkleAmount;
+	float g_EmitTwinkleSpeed;
 };
 
 // 初速の決め方(C++側enumと値を一致させる事)
@@ -130,6 +136,10 @@ void main(uint3 id : SV_DispatchThreadID)
 	p.Axis = g_EmitAxis;
 	p.Distribution = g_EmitDistribution;
 	p.ConvergeCenter = g_EmitPos;
+	p.StretchMaxMul = g_EmitStretchMaxMul;
+	p.FadeIn = g_EmitFadeIn;
+	p.TwinkleAmount = g_EmitTwinkleAmount;
+	p.TwinkleSpeed = g_EmitTwinkleSpeed;
 
 	g_ParticleBuffer[index] = p;
 }
