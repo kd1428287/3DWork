@@ -2,6 +2,7 @@
 #include "inc_KdStandardShader.hlsli"
 #include "../inc_KdCommon.hlsli"
 #include "inc_KdFog.hlsli"
+#include "inc_KdSkyDomeShader.hlsli"
 
 // テクスチャ
 Texture2D g_tex : register(t0);
@@ -89,5 +90,13 @@ float4 main(VSOutputNoLighting In) : SV_Target0
 	totalBrightness = saturate(totalBrightness);
 	outColor *= totalBrightness;
 	
-	return float4(outColor, baseColor.a);
+	// スカイドーム下端のフェード(視線の仰角sinで判定。bottom以下で透明、top以上で不透明。Top<=Bottomなら無効)
+	float alpha = baseColor.a;
+	if (g_EdgeFadeTopY > g_EdgeFadeBottomY)
+	{
+		float elev = normalize(In.wPos - g_CamPos).y;
+		alpha *= saturate((elev - g_EdgeFadeBottomY) / (g_EdgeFadeTopY - g_EdgeFadeBottomY));
+	}
+	
+	return float4(outColor, alpha);
 }

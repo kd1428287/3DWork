@@ -253,6 +253,9 @@ static nlohmann::json AppearanceToJson(const ParticleAppearance& a)
 		{ "colorStartMax", { a.ColorStartMax.x, a.ColorStartMax.y, a.ColorStartMax.z, a.ColorStartMax.w } },
 		{ "colorMin",      { a.ColorMin.x, a.ColorMin.y, a.ColorMin.z, a.ColorMin.w } },
 		{ "colorMax",      { a.ColorMax.x, a.ColorMax.y, a.ColorMax.z, a.ColorMax.w } },
+		{ "fadeIn",        a.FadeIn },
+		{ "twinkle",       a.TwinkleAmount },
+		{ "twinkleSpeed",  a.TwinkleSpeed },
 	};
 }
 
@@ -285,6 +288,11 @@ static ParticleAppearance AppearanceFromJson(const nlohmann::json& j, const Part
 	TryReadVector4(j, "colorMin", a.ColorMin);
 	TryReadVector4(j, "colorMax", a.ColorMax);
 
+	// 未記載の旧JSONは無効(0)扱い。範囲外は丸める
+	a.FadeIn = std::clamp(j.value("fadeIn", a.FadeIn), 0.0f, 1.0f);
+	a.TwinkleAmount = std::clamp(j.value("twinkle", a.TwinkleAmount), 0.0f, 1.0f);
+	a.TwinkleSpeed = j.value("twinkleSpeed", a.TwinkleSpeed);
+
 	return a;
 }
 
@@ -301,6 +309,7 @@ static nlohmann::json LayerToJson(const GPUParticleLayer& l)
 	j["count"] = l.Count;
 	j["billboardMode"] = BillboardModeToString(l.BillboardMode);
 	j["stretchScale"] = l.StretchScale;
+	j["stretchMaxMul"] = l.StretchMaxMul;
 	return j;
 }
 
@@ -313,6 +322,8 @@ static GPUParticleLayer LayerFromJson(const nlohmann::json& j, const GPUParticle
 	// 旧形式のJSON(billboardMode未記載)はNormal扱いになる(後方互換)
 	l.BillboardMode = BillboardModeFromString(j.value("billboardMode", std::string("Normal")));
 	l.StretchScale = j.value("stretchScale", defaults.StretchScale);
+	// 未記載の旧JSONは既定(6倍)。1未満だと長さが潰れるため下限を設ける
+	l.StretchMaxMul = std::max(j.value("stretchMaxMul", defaults.StretchMaxMul), 1.0f);
 	return l;
 }
 

@@ -1,4 +1,5 @@
-﻿#include "Framework/KdFramework.h"
+
+#include "Framework/KdFramework.h"
 
 #include "KdStandardShader.h"
 
@@ -116,6 +117,7 @@ void KdStandardShader::BeginUnLit()
 	{
 		KdShaderManager::Instance().SetPSConstantBuffer(0, m_cb0_Obj.GetAddress());
 		KdShaderManager::Instance().SetPSConstantBuffer(2, m_cb2_Material.GetAddress());
+		KdShaderManager::Instance().SetPSConstantBuffer(4, m_cb4_SkyDome.GetAddress());
 	}
 }
 

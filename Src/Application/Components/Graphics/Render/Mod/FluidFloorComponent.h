@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "../../../Tags/IRenderStateModifier.h"
 #include "../../../Tags/IRenderable.h"
 #include "Framework/Shader/PostProcessShader/FluidSimulator.h"	// includeパスは配置に合わせて調整
@@ -50,7 +50,7 @@ public:
 		floor.sourceCount = sourceCount_;
 		fluid_.Init(simWidth_, params_.MapSize.x / params_.MapSize.y, &floor);
 
-		// 足音のFootDustなど、指定IDのエフェクトが出た位置から波紋を出す
+		// 足音のFootDustなど、指定名のエフェクト再生要求の位置から波紋を出す
 		if (!rippleEffectId_.empty())
 		{
 			rippleSub_ = GetOwner()->GetContext()->eventBus->SubscribeScoped<Events::PlayEffect>(

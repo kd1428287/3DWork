@@ -143,8 +143,7 @@ struct GPUParticleLayer
 	//	BillboardMode==Stretchの場合、このLayerから発生する全パーティクルが
 	//	速度方向へ伸びる板ポリになる(KdGPUParticle_VS.hlsl側で実際に計算される)。
 	//	StretchScaleは「速度→伸び量」の係数で、値が大きいほどよく伸びる。
-	//	伸び量そのもののクランプ範囲は暴走防止のためVS側の固定値を使う
-	//	(意図的にLayer単位のパラメータにはしていない。EffectInstance.h等のコメント参照)
+	//	長さの上限倍率はStretchMaxMulで指定する(下限と静止判定の閾値はVS側の固定値)
 	// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 	ParticleBillboardMode	BillboardMode = ParticleBillboardMode::Normal;
 	float					StretchScale = 0.15f;
