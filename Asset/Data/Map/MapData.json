@@ -367,6 +367,12 @@
             "preset": "Bright"
           },
           "type": "InkStyle"
+        },
+        {
+          "params": {
+            "width": 0.07999999821186066
+          },
+          "type": "Outline"
         }
       ],
       "id": 9,

@@ -30,6 +30,10 @@ public:
 	// 未登録のデバイス・ボタンならfalse(assertしない)
 	bool GetButtonCodes(std::string_view action, std::vector<int>& out, std::string_view device = "") const;
 
+	// deviceのaction軸の、方向ごとの入力コードを返す(上・右・下・左の順の4要素)。deviceが空なら直近のデバイス
+	// キーで構成された軸のみ対象。未登録の軸・キーを持たない軸(マウスやスティック)ならfalse(assertしない)
+	bool GetAxisDirectionCodes(std::string_view action, std::vector<std::vector<int>>& out, std::string_view device = "") const;
+
 	// trueの間、アプリが前面にない時は全入力を無効化する(既定ON)
 	void SetRequireFocus(bool enable) { m_requireFocus = enable; }
 
@@ -130,6 +134,9 @@ public:
 	// ボタンに割り当てられた入力コードを取得する。未登録ならfalse(GetButtonと違いassertしない)
 	bool GetButtonCodes(std::string_view name, std::vector<int>& out) const;
 
+	// 軸の方向ごとの入力コードを取得する。未登録・キーを持たない軸ならfalse(assertしない)
+	bool GetAxisDirectionCodes(std::string_view name, std::vector<std::vector<int>>& out) const;
+
 	const std::shared_ptr<KdInputAxisBase> GetAxis(std::string_view name) const;
 
 private:
@@ -226,6 +233,9 @@ public:
 	// フォーカス喪失中に毎フレーム呼ばれる(状態の持ち越し防止用)
 	virtual void OnFocusLost() {}
 
+	// 方向ごとの入力コードを上・右・下・左の順に返す。キーで構成されていない軸はfalse
+	virtual bool GetDirectionCodes(std::vector<std::vector<int>>&) const { return false; }
+
 	// 強制的に入力無しの状態にする
 	void NoInput() { m_axis = Math::Vector2::Zero; }
 
@@ -268,6 +278,8 @@ public:
 	void PreUpdate() override;
 
 	void Update() override;
+
+	bool GetDirectionCodes(std::vector<std::vector<int>>& ret) const override;
 
 private:
 

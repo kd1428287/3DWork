@@ -179,6 +179,16 @@ bool KdInputManager::GetButtonCodes(std::string_view action, std::vector<int>& o
 	return it->second->GetButtonCodes(action, out);
 }
 
+bool KdInputManager::GetAxisDirectionCodes(std::string_view action, std::vector<std::vector<int>>& out, std::string_view device) const
+{
+	const std::string key = device.empty() ? m_lastActiveDevice : std::string(device);
+
+	auto it = m_pInputDevices.find(key);
+	if (it == m_pInputDevices.end() || !it->second) return false;
+
+	return it->second->GetAxisDirectionCodes(action, out);
+}
+
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // 入力コレクター（入力デバイス）の追加
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
@@ -397,6 +407,14 @@ bool KdInputCollector::GetButtonCodes(std::string_view name, std::vector<int>& o
 	return true;
 }
 
+bool KdInputCollector::GetAxisDirectionCodes(std::string_view name, std::vector<std::vector<int>>& out) const
+{
+	auto it = m_spAxes.find(std::string(name));
+	if (it == m_spAxes.end() || !it->second) return false;
+
+	return it->second->GetDirectionCodes(out);
+}
+
 const std::shared_ptr<KdInputAxisBase> KdInputCollector::GetAxis(std::string_view name) const
 {
 	auto AxisIter = m_spAxes.find(name.data());
@@ -593,6 +611,19 @@ KdInputAxisForWindows::KdInputAxisForWindows(const std::shared_ptr<KdInputButton
 	m_spDirButtons.push_back(rightButton);
 	m_spDirButtons.push_back(downButton);
 	m_spDirButtons.push_back(leftButton);
+}
+
+bool KdInputAxisForWindows::GetDirectionCodes(std::vector<std::vector<int>>& ret) const
+{
+	// Up, Right, Down, Leftの順
+	ret.clear();
+	ret.resize(DIR::Max);
+
+	for (size_t i = 0; i < m_spDirButtons.size() && i < ret.size(); ++i)
+	{
+		if (m_spDirButtons[i]) m_spDirButtons[i]->GetCode(ret[i]);
+	}
+	return true;
 }
 
 void KdInputAxisForWindows::PreUpdate()

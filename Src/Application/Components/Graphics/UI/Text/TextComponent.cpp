@@ -17,8 +17,21 @@ static std::unordered_map<std::string, std::vector<std::pair<int, SpriteFrame>>>
 	return table;
 }
 
-// 1. 名前の直接指定 2. 割り当てキーの画像 3. 共通の直接指定、の順で探す
-static const SpriteFrame* FindIcon(const std::string& name)
+// 入力コード群のうち、登録済みで最も優先順位が高いキーの画像
+static const SpriteFrame* PickKeyFrame(const std::string& device, const std::vector<int>& codes)
+{
+	auto keys = KeyIconTable().find(device);
+	if (keys == KeyIconTable().end()) return nullptr;
+
+	for (auto& key : keys->second)
+	{
+		if (std::find(codes.begin(), codes.end(), key.first) != codes.end()) return &key.second;
+	}
+	return nullptr;
+}
+
+// 1. 名前の直接指定 2. ボタンの割り当てキー 3. 軸の上左下右キー 4. 共通の直接指定、の順で探す
+static bool FindIcons(const std::string& name, std::vector<SpriteFrame>& out)
 {
 	auto& input = KdInputManager::Instance();
 	const std::string& device = input.GetLastActiveDevice();
@@ -28,25 +41,52 @@ static const SpriteFrame* FindIcon(const std::string& name)
 	if (named != IconTable().end())
 	{
 		auto dev = named->second.find(device);
-		if (dev != named->second.end()) return &dev->second;
+		if (dev != named->second.end())
+		{
+			out.push_back(dev->second);
+			return true;
+		}
 	}
 
-	auto keys = KeyIconTable().find(device);
 	std::vector<int> codes;
-	if (keys != KeyIconTable().end() && input.GetButtonCodes(name, codes))
+	if (input.GetButtonCodes(name, codes))
 	{
-		for (auto& key : keys->second)
+		if (const SpriteFrame* frame = PickKeyFrame(device, codes))
 		{
-			if (std::find(codes.begin(), codes.end(), key.first) != codes.end()) return &key.second;
+			out.push_back(*frame);
+			return true;
+		}
+	}
+
+	// 軸は上・左・下・右の順に並べる(WASDなど)。1方向でも画像が無ければ使わない
+	std::vector<std::vector<int>> dirs;
+	if (input.GetAxisDirectionCodes(name, dirs) && dirs.size() == 4)
+	{
+		static const int order[4] = { 0, 3, 2, 1 };	// 入力側は上・右・下・左
+		std::vector<SpriteFrame> frames;
+		for (int idx : order)
+		{
+			const SpriteFrame* frame = PickKeyFrame(device, dirs[idx]);
+			if (!frame) break;
+			frames.push_back(*frame);
+		}
+		if (frames.size() == 4)
+		{
+			out = std::move(frames);
+			return true;
 		}
 	}
 
 	if (named != IconTable().end())
 	{
 		auto common = named->second.find("");
-		if (common != named->second.end()) return &common->second;
+		if (common != named->second.end())
+		{
+			out.push_back(common->second);
+			return true;
+		}
 	}
-	return nullptr;
+	return false;
 }
 
 // 画像1枚をそのまま使うフレームを作る
@@ -155,13 +195,16 @@ void TextComponent::ParseLine(const std::string& line, Line& out)
 
 				m_hasIconToken = true;
 
-				const SpriteFrame* frame = FindIcon(name);
-				if (frame)
+				std::vector<SpriteFrame> frames;
+				if (FindIcons(name, frames))
 				{
 					flush();
-					Segment seg;
-					seg.icon = *frame;
-					out.segments.push_back(seg);
+					for (auto& frame : frames)
+					{
+						Segment seg;
+						seg.icon = frame;
+						out.segments.push_back(seg);
+					}
 					i = close + 2;
 					continue;
 				}

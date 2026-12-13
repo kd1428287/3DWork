@@ -99,6 +99,25 @@ public:
 		lockBasePitch_ = basePitch;
 	}
 
+	// ロック中の肩越し構え。カメラをプレイヤーの横(右が正)へmetersだけずらす。
+	// これだけだとプレイヤーは画面の左へ寄り、注視はそのまま(アンカー基準)になる。
+	// 「対象を画面中央付近に置いてプレイヤーを横にずらす」構図にするには、
+	// SetLockOnFocusと併用する。
+	void SetLockOnShoulder(float meters) { lockOnShoulder_ = meters; }
+
+	// ロック中の注視。視線を、プレイヤー(0)と対象(1)の間の点へ向ける。
+	//   horizontal: 左右方向の重み。1に近いほど対象が画面の中央に寄り、プレイヤーは横にずれる。
+	//   vertical  : 上下方向の重み。大きいほど視線が対象の高さへ向く(巨大な敵の上部が入る)が、
+	//               プレイヤーの足元が画面下へずれる。
+	// 両方0(既定)なら従来どおり、プレイヤーが画面中央に固定される。
+	void SetLockOnFocus(float horizontal, float vertical) {
+		lockFocusHorizontal_ = std::clamp(horizontal, 0.0f, 1.0f);
+		lockFocusVertical_ = std::clamp(vertical, 0.0f, 1.0f);
+	}
+
+	// 注視点(対象のレティクル)の追従の滑らかさ(秒)。アニメーションによる注視点の揺れを抑える。
+	void SetLockOnFocusSmoothTime(float seconds) { lockFocusSmoothTime_ = seconds; }
+
 	// 対象の高低差を視線に反映する度合い(0=反映しない、1=対象の高さへ完全に向ける)
 	void SetLockOnPitchFollow(float follow) { lockPitchFollow_ = std::clamp(follow, 0.0f, 1.0f); }
 
@@ -150,11 +169,19 @@ public:
 		}
 		if (orbit_ != nullptr) orbit_->SetInputSuppressed(locked);
 
+		if (locked) UpdateFocusPoint(lockAim.point, deltaTime);
+		else focusValid_ = false; // 値(focusPoint_)は、解除後の振り戻しのため残す
+
 		// --- 腕のパラメータ ---
 		UpdateParams(locked ? &lockAim : nullptr, deltaTime);
 
 		// --- 姿勢 ---
 		CameraPose pose = EvaluateArm(easedAnchor_, aim, params_);
+
+		// 注視点を向く補正(ロック中のみ。解除時はlookAtBlendが0へ戻り、腕と平行な視線に滑らかに戻る)
+		if (followRotation_ && params_.lookAtBlend > kLookAtEpsilon) {
+			ApplyLookAt(pose);
+		}
 
 		if (!followRotation_) {
 			// 向きを一切追従させない固定角カメラ: 位置だけ追従する
@@ -249,6 +276,8 @@ private:
 		goal.distance = distance;
 		goal.anchorOffsetY = locked ? lockOnAnchorOffsetY_ : 0.0f;
 		goal.yawBias = locked ? lockOnYawBias_ : 0.0f;
+		goal.shoulder = locked ? lockOnShoulder_ : 0.0f;
+		goal.lookAtBlend = (locked && (lockFocusHorizontal_ > 0.0f || lockFocusVertical_ > 0.0f)) ? 1.0f : 0.0f;
 		goal.fov = baseFov_;
 
 		if (!paramsInitialized_) {
@@ -260,7 +289,42 @@ private:
 		params_.distance = CameraMath::SmoothDamp(params_.distance, goal.distance, distanceVelocity_, paramSmoothTime_, deltaTime);
 		params_.anchorOffsetY = CameraMath::SmoothDamp(params_.anchorOffsetY, goal.anchorOffsetY, anchorOffsetVelocity_, paramSmoothTime_, deltaTime);
 		params_.yawBias = CameraMath::SmoothDamp(params_.yawBias, goal.yawBias, yawBiasVelocity_, paramSmoothTime_, deltaTime);
+		params_.shoulder = CameraMath::SmoothDamp(params_.shoulder, goal.shoulder, shoulderVelocity_, paramSmoothTime_, deltaTime);
+		params_.lookAtBlend = CameraMath::SmoothDamp(params_.lookAtBlend, goal.lookAtBlend, lookAtVelocity_, paramSmoothTime_, deltaTime);
 		params_.fov = CameraMath::SmoothDamp(params_.fov, goal.fov, fovVelocity_, paramSmoothTime_, deltaTime);
+	}
+
+	// ---------------------------------------------------------------
+	// 注視点(対象のレティクル)を滑らかに追う。ロック開始の最初の1フレームは即座に合わせる。
+	// ---------------------------------------------------------------
+	void UpdateFocusPoint(const Math::Vector3& point, float deltaTime) {
+		if (!focusValid_) {
+			focusPoint_ = point;
+			focusVelocity_[0] = focusVelocity_[1] = focusVelocity_[2] = 0.0f;
+			focusValid_ = true;
+			return;
+		}
+		focusPoint_.x = CameraMath::SmoothDamp(focusPoint_.x, point.x, focusVelocity_[0], lockFocusSmoothTime_, deltaTime);
+		focusPoint_.y = CameraMath::SmoothDamp(focusPoint_.y, point.y, focusVelocity_[1], lockFocusSmoothTime_, deltaTime);
+		focusPoint_.z = CameraMath::SmoothDamp(focusPoint_.z, point.z, focusVelocity_[2], lockFocusSmoothTime_, deltaTime);
+	}
+
+	// カメラの視線を、プレイヤー(アンカー)と注視点の間の点へ向ける。
+	// 位置(腕+肩越し)は変えず、回転だけをlookAtBlendの割合で差し替える。
+	// AimState(視線の保持形式)は変えないので、解除後の視点操作にも影響しない。
+	void ApplyLookAt(CameraPose& pose) const {
+		const Math::Vector3 base(easedAnchor_.x, easedAnchor_.y + params_.anchorOffsetY, easedAnchor_.z);
+		const Math::Vector3 focus(
+			CameraMath::Lerp(base.x, focusPoint_.x, lockFocusHorizontal_),
+			CameraMath::Lerp(base.y, focusPoint_.y, lockFocusVertical_),
+			CameraMath::Lerp(base.z, focusPoint_.z, lockFocusHorizontal_));
+
+		const Math::Vector3 toFocus = focus - pose.position;
+		if (toFocus.LengthSquared() <= 1e-6f) return;
+
+		const AimState look = AimFromViewDirection(toFocus);
+		const Math::Quaternion lookRotation = Math::Quaternion::CreateFromYawPitchRoll(look.yaw, look.pitch, 0.0f);
+		pose.rotation = Math::Quaternion::Slerp(pose.rotation, lookRotation, std::clamp(params_.lookAtBlend, 0.0f, 1.0f));
 	}
 
 	float ComputeBossPullback(float framingRadius) const {
@@ -328,6 +392,10 @@ private:
 	float lockBasePitch_ = 0.15f;       // ロック中の基準の見下ろし角
 	float lockPitchFollow_ = 0.5f;
 	float lockOnYawBias_ = 0.0f;
+	float lockOnShoulder_ = 0.0f;       // 肩越しの横ずらし(m)。0=従来どおり
+	float lockFocusHorizontal_ = 0.0f;  // 注視の重み(左右)。0=従来どおり
+	float lockFocusVertical_ = 0.0f;    // 注視の重み(上下)
+	float lockFocusSmoothTime_ = 0.12f;
 	float lockOnAnchorOffsetY_ = -0.4f;
 	float lockOnTargetOffsetY_ = 1.5f;
 
@@ -338,6 +406,7 @@ private:
 
 	// 対象との水平距離がこれ未満のときは、ロックのyawを更新せず保つ(メートル)
 	static constexpr float kMinLockHorizontalDistance = 0.5f;
+	static constexpr float kLookAtEpsilon = 0.001f;
 
 	// ---------------------------------------------------------------
 	// 状態
@@ -357,6 +426,12 @@ private:
 	float anchorOffsetVelocity_ = 0.0f;
 	float yawBiasVelocity_ = 0.0f;
 	float fovVelocity_ = 0.0f;
+	float shoulderVelocity_ = 0.0f;
+	float lookAtVelocity_ = 0.0f;
+
+	Math::Vector3 focusPoint_ = Math::Vector3::Zero; // 平滑化済みの注視点(ワールド)
+	float focusVelocity_[3] = { 0.0f, 0.0f, 0.0f };
+	bool focusValid_ = false;
 
 	Math::Quaternion fixedRotation_ = Math::Quaternion::Identity;
 	bool fixedRotationCaptured_ = false;
