@@ -1,9 +1,10 @@
-#include "EnemyAIController.h"
+﻿#include "EnemyAIController.h"
 #include <cassert>
 #include <cfloat>
 #include <cmath>
 #include "../Common/CharacterEvents.h"
 #include "Application/Core/EventBus/Events/EffectEvents.h"
+#include "Application/Core/EventBus/Events/AttackSpawnEvents.h"
 #include "Application/Core/EventBus/Events/AudioEvents.h"
 
 namespace
@@ -539,12 +540,13 @@ void EnemyAIController::SetWeaponWindEmitting(const std::vector<std::string>& sl
 	else windSlots_.clear();
 }
 
-void EnemyAIController::ApplyAttackVisualData(const std::vector<std::string>& slots, const AttackVisualData& visual)
+void EnemyAIController::ApplyAttackData(const AttackData& attack)
 {
 	if (weaponSet_ == nullptr) return;
-	for (const std::string& slot : slots) {
+	weaponSet_->SetAttackDamageData(attack.weaponSlots, attack.damageData);
+	for (const std::string& slot : attack.weaponSlots) {
 		if (WeaponComponent* weapon = weaponSet_->GetWeapon(slot)) {
-			weapon->SetAttackVisualData(visual);
+			weapon->SetAttackVisualData(attack.visualData);
 		}
 	}
 }
@@ -620,17 +622,38 @@ void EnemyAIController::StopTelegraphEffect()
 
 Math::Vector3 EnemyAIController::ComputeTelegraphPosition() const
 {
-	// 基準はanchorSlotの武器位置。見つからなければルート位置
+	return ComputeAnchorPosition(telegraphData_.anchorSlot, telegraphData_.offset);
+}
+
+Math::Vector3 EnemyAIController::ComputeAnchorPosition(const std::string& slot, const Math::Vector3& offset) const
+{
+	// 基準はslotの武器位置。見つからなければルート位置
 	Math::Vector3 basePos = transform_->GetPosition();
-	if (!telegraphData_.anchorSlot.empty() && weaponSet_ != nullptr) {
-		if (WeaponComponent* weapon = weaponSet_->GetWeapon(telegraphData_.anchorSlot)) {
+	if (!slot.empty() && weaponSet_ != nullptr) {
+		if (WeaponComponent* weapon = weaponSet_->GetWeapon(slot)) {
 			if (TransformComponent* weaponTf = weapon->GetTransform()) {
 				basePos = weaponTf->GetPosition();
 			}
 		}
 	}
 	// offsetは敵の向きに合わせて回す
-	return basePos + Math::Vector3::Transform(telegraphData_.offset, transform_->GetRotation());
+	return basePos + Math::Vector3::Transform(offset, transform_->GetRotation());
+}
+
+void EnemyAIController::SpawnAttackObject(const AttackSpawnData& spawn, const AttackData& attack)
+{
+	Events::SpawnAttack e;
+	e.prefab = spawn.prefab;
+	e.position = ComputeAnchorPosition(spawn.anchorSlot, spawn.offset);
+	e.rotation = transform_->GetRotation();
+	e.owner = Handle<GameObject>(GetOwner());
+	e.damageData = attack.damageData;
+	e.visualData = attack.visualData;
+	GetOwner()->GetSceneEventBus().Publish(e);
+
+	if (!spawn.effectName.empty()) {
+		Events::PublishPlayEffect(GetOwner()->GetSceneEventBus(), spawn.effectName, e.position);
+	}
 }
 
 // --- 効果音 ---------------------------------------------------------------

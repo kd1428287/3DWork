@@ -18,6 +18,11 @@ namespace CameraMath {
 
 	constexpr float kPi = 3.14159265358979323846f;
 	constexpr float kTwoPi = kPi * 2.0f;
+	constexpr float kDegToRad = kPi / 180.0f;
+	constexpr float kRadToDeg = 180.0f / kPi;
+
+	constexpr float DegToRad(float degrees) { return degrees * kDegToRad; }
+	constexpr float RadToDeg(float radians) { return radians * kRadToDeg; }
 
 	inline float Lerp(float a, float b, float t) { return a + (b - a) * t; }
 

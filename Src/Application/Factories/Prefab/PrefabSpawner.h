@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include <string>
 #include "Application/Factories/Prefab/PrefabCatalog.h"
 
@@ -14,6 +14,9 @@ public:
 	// 未登録のidは無効なHandleを返す。positionを省略するとPrefabのposを使う。
 	Handle<GameObject> Spawn(const std::string& id);
 	Handle<GameObject> Spawn(const std::string& id, const Math::Vector3& position);
+
+	// Update中はこちらを使う(遅延追加)。
+	Handle<GameObject> SpawnDeferred(const std::string& id, const Math::Vector3& position, const Math::Quaternion& rotation);
 
 	// 破棄。IDespawnHandlerを持つ型はその後始末に任せ、無ければ即Destroyする。
 	void Despawn(Handle<GameObject> obj);

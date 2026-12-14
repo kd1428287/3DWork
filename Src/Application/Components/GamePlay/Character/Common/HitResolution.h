@@ -23,6 +23,7 @@ struct HitOutcome
 	float postureDamage = 0.0f;
 	float attackerPostureDamage = 0.0f; // パリィ時のみ使う
 	bool armored = false;				// ブロックのうち、ガードではなくハイパーアーマーだけで受けた場合
+	bool attackerRebounds = true;		// パリィ時に攻撃側が怯むか
 };
 
 // 適用の結果。後続の通知の分岐に使う。
@@ -74,6 +75,7 @@ inline HitOutcome ResolveHit(const HitJudgeState& state, const AttackDamageData&
 	if (state.inParryWindow && data.isParryable) {
 		outcome.type = HitType::Parry;
 		outcome.attackerPostureDamage = data.parryPostureDamage;
+		outcome.attackerRebounds = data.isReboundable;
 		return outcome;
 	}
 

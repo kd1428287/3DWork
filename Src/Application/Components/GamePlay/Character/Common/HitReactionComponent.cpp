@@ -74,6 +74,9 @@ bool HitReactionComponent::Accept(const Events::AttackHit& ctx)
 	AttackSourceComponent* attackSource = ctx.attackSource.Resolve();
 	if (attackSource == nullptr) return false;
 
+	// 無敵中はヒット記録を残さず素通りさせる(弾は消えずに通過できる)
+	if (query_->IsInvincible()) return false;
+
 	const Handle<GameObject> self(GetOwner());
 	if (attackSource->IsAlreadyHit(self)) return false;
 	attackSource->Hit(self);
@@ -117,6 +120,9 @@ void HitReactionComponent::NotifyAttacker(const HitOutcome& outcome, const HitRe
 	if (PostureComponent* attackerPosture = attacker->GetComponent<PostureComponent>()) {
 		attackerPosture->AddPostureDamage(outcome.attackerPostureDamage);
 	}
+
+	// 体幹ダメージは入れたうえで、怯みの通知だけを止める
+	if (!outcome.attackerRebounds) return;
 
 	Events::AttackDeflected deflected;
 	deflected.incomingDir = resolved.incomingDir;

@@ -31,6 +31,7 @@ private:
 
 	void Advance(float deltaTime);
 	void UpdateFacing() const;
+	void FireSpawns(float previous, float current);
 	void StartAttack(const EnemyAttackDefinition* def);
 	void BeginWindup();
 	bool TryChainCombo();

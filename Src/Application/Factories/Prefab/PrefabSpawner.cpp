@@ -1,4 +1,4 @@
-#include "PrefabSpawner.h"
+﻿#include "PrefabSpawner.h"
 #include "Application/Factories/Prefab/PrefabFactory.h"
 #include "Application/Components/Tags/IDespawnHandler.h"
 
@@ -24,6 +24,13 @@ Handle<GameObject> PrefabSpawner::Spawn(const std::string& id, const Math::Vecto
 	const PrefabDefinition* def = catalog_.Find(id);
 	if (!def) return UnknownId(id);
 	return Handle<GameObject>(PrefabFactory::Create(objectManager_, *def, position));
+}
+
+Handle<GameObject> PrefabSpawner::SpawnDeferred(const std::string& id, const Math::Vector3& position, const Math::Quaternion& rotation)
+{
+	const PrefabDefinition* def = catalog_.Find(id);
+	if (!def) return UnknownId(id);
+	return Handle<GameObject>(PrefabFactory::CreateDeferred(objectManager_, *def, position, rotation));
 }
 
 void PrefabSpawner::Despawn(Handle<GameObject> obj)

@@ -32,6 +32,12 @@ public:
 	{
 		if (deltaTime <= 0.0f)return;
 
+		// 生成直後に原点からの方向にならないよう、初回は現在位置で埋める
+		if (!bufferReady_) {
+			posBuffer_.fill(transform_->GetPosition());
+			bufferReady_ = true;
+		}
+
 		bufferHead_ = (bufferHead_ + 1) % BUFFER_SIZE;
 		posBuffer_[bufferHead_] = transform_->GetPosition();
 
@@ -112,6 +118,7 @@ private:
 	static constexpr size_t BUFFER_SIZE = 5;
 	std::array<Math::Vector3, BUFFER_SIZE> posBuffer_;
 	size_t bufferHead_ = 0;
+	bool bufferReady_ = false;
 	Math::Vector3 lastValidSwingDir_;
 	static constexpr float SWING_THRESHOLD = 0.001f;
 };

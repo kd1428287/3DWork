@@ -38,7 +38,7 @@ GameObject* TerrainFactory::CreateSkydome(ObjectManager& objectManager, int owne
 	auto* follow = skydome->AddComponent<FollowCameraComponent>();
 	follow->SetOffset(Math::Vector3{ 0,-25.f,0 });
 	skydome->AddComponent<ForceMaxDepthComponent>();
-	skydome->AddComponent<SkyDomeEdgeFadeComponent>()->SetFadeRange(0.0f, 0.12f);
+	//skydome->AddComponent<SkyDomeEdgeFadeComponent>()->SetFadeRange(0.0f, 0.12f);
 	return skydome;
 }
 

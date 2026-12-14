@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include <optional>
 #include <random>
 #include "Application/Definitions/Character/Enemy/EnemyAIData.h"
@@ -138,8 +138,10 @@ public:
 	void SetWeaponTrailEmitting(const std::vector<std::string>& slots, bool emitting);
 	// 開始はpresetが空なら何もしない。WindShellComponentの無い部位は無視する。
 	void SetWeaponWindEmitting(const std::vector<std::string>& slots, bool emitting, const std::string& preset = "");
-	// 攻撃演出データ(SE/エフェクト等)を対象スロットの武器へ渡す。
-	void ApplyAttackVisualData(const std::vector<std::string>& slots, const AttackVisualData& visual);
+	// ダメージと演出のデータを、その技のweaponSlotsの武器へ渡す。
+	void ApplyAttackData(const AttackData& attack);
+	// 独立した攻撃判定の生成を依頼する(実体はAttackSpawnServiceが作る)。
+	void SpawnAttackObject(const AttackSpawnData& spawn, const AttackData& attack);
 	// Recoveryフェーズ(隙)中はtrue。攻撃エグゼキュータが書き換える。
 	void SetVulnerable(bool vulnerable);
 	// Windup/Active中はtrue。通常被弾の怯みを無視する判定に使う(攻撃エグゼキュータが書き換える)。
@@ -198,6 +200,7 @@ private:
 
 	void UpdateTelegraphEffect();
 	Math::Vector3 ComputeTelegraphPosition() const;
+	Math::Vector3 ComputeAnchorPosition(const std::string& slot, const Math::Vector3& offset) const;
 	TransformComponent* FindPlayerTransform() const;
 	void OnAttackDeflected(const Events::AttackDeflected& e);
 	void OnAttackHit(const Events::AttackHit& e);

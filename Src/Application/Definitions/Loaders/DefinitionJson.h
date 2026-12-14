@@ -42,5 +42,8 @@ COMPONENT_PARAMS_DEFINE_TYPE(AttackMoveData,
 COMPONENT_PARAMS_DEFINE_TYPE(AttackCancelData,
 	recoveryMoveCancelStart, recoveryEvadeCancelStart, recoveryAttackCancelStart, comboWindowAfterRecovery)
 
+// AttackDataがspawnsとして使うため、先に登録しておく
+COMPONENT_PARAMS_DEFINE_TYPE(AttackSpawnData, prefab, time, anchorSlot, offset, effectName)
+
 COMPONENT_PARAMS_DEFINE_TYPE(AttackData,
-	chargeData, damageData, visualData, moveData, phaseData, cancelData, weaponSlots)
+	chargeData, damageData, visualData, moveData, phaseData, cancelData, weaponSlots, spawns)

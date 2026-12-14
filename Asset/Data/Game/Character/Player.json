@@ -732,7 +732,7 @@
             "type": "HitStop"
           },
           {
-            "name": "LightParticles",
+            "name": "BlockEffect",
             "normalBlend": 0.5,
             "reflect": true,
             "trigger": "Block",

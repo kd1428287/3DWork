@@ -1,4 +1,4 @@
-
+﻿
 #pragma once
 #include <string>
 #include "nlohmann/json.hpp"
@@ -89,6 +89,16 @@ struct AttackCancelData
 	float comboWindowAfterRecovery = 0.0f;
 };
 
+// 攻撃中に生成する、独立した攻撃判定(衝撃波・弾)
+struct AttackSpawnData
+{
+	std::string prefab;          // PrefabCatalogのid
+	float time = 0.0f;           // Activeフェーズ開始からの秒数
+	std::string anchorSlot;      // 発生基準の武器スロット(空ならルート)
+	Math::Vector3 offset = Math::Vector3::Zero; // 敵の向き基準
+	std::string effectName;      // 発生位置に出すエフェクト(空ならなし)
+};
+
 // 攻撃行動全体のデータ構造体
 struct AttackData
 {
@@ -101,6 +111,8 @@ struct AttackData
 
 	// このAttackのActiveフェーズで有効化するWeaponSetComponent上のスロット名
 	std::vector<std::string> weaponSlots = { "Main" };
+
+	std::vector<AttackSpawnData> spawns;
 };
 
 

@@ -295,6 +295,7 @@
     <ClInclude Include="Src\Application\Components\GamePlay\Camera\FixedPoseCameraController.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Camera\ICameraView.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Camera\LockOnAim.h" />
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\AttackObjectComponent.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\AttackSourceComponent.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\CharacterInputBufferComponent.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\CharacterEvents.h" />
@@ -413,6 +414,7 @@
     <ClInclude Include="Src\Application\Components\Tags\IRenderable.h" />
     <ClInclude Include="Src\Application\Components\Tags\IRenderStateModifier.h" />
     <ClInclude Include="Src\Application\Core\EventBus\EventBus.h" />
+    <ClInclude Include="Src\Application\Core\EventBus\Events\AttackSpawnEvents.h" />
     <ClInclude Include="Src\Application\Core\EventBus\Events\CameraEvents.h" />
     <ClInclude Include="Src\Application\Core\EventBus\Events\CollisionEvents.h" />
     <ClInclude Include="Src\Application\Core\EventBus\Events\DebugEvents.h" />
@@ -444,6 +446,7 @@
     <ClInclude Include="Src\Application\Definitions\Character\Common\BehaviorTree\BTPendingReactionAction.h" />
     <ClInclude Include="Src\Application\Definitions\Character\Common\BehaviorTree\BTWeightedAttackAction.h" />
     <ClInclude Include="Src\Application\Definitions\Character\Common\BehaviorTree\IBTNode.h" />
+    <ClInclude Include="Src\Application\Definitions\Character\Common\CameraProfile.h" />
     <ClInclude Include="Src\Application\Definitions\Character\Common\CharacterCollisionDefaults.h" />
     <ClInclude Include="Src\Application\Definitions\Character\Common\CharacterData.h" />
     <ClInclude Include="Src\Application\Definitions\Character\Common\CharacterDefinitionCommon.h" />
@@ -465,6 +468,7 @@
     <ClInclude Include="Src\Application\Definitions\Effect\WindShellPreset.h" />
     <ClInclude Include="Src\Application\Definitions\Json\CoreJson.h" />
     <ClInclude Include="Src\Application\Definitions\Json\KdJson.h" />
+    <ClInclude Include="Src\Application\Definitions\Loaders\CameraProfileLoader.h" />
     <ClInclude Include="Src\Application\Definitions\Loaders\ComponentParamsOrderedJson.h" />
     <ClInclude Include="Src\Application\Definitions\Loaders\DefinitionJson.h" />
     <ClInclude Include="Src\Application\Definitions\Loaders\EffectDataLoader.h" />
@@ -574,6 +578,7 @@
     <ClInclude Include="Src\Application\Systems\Collision\CollisionResolver.h" />
     <ClInclude Include="Src\Application\Systems\Collision\CollisionSystem.h" />
     <ClInclude Include="Src\Application\Systems\Collision\RaycastSystem.h" />
+    <ClInclude Include="Src\Application\Systems\GamePlay\AttackSpawnService.h" />
     <ClInclude Include="Src\Application\Systems\GamePlay\CameraSystem.h" />
     <ClInclude Include="Src\Application\Systems\GamePlay\ComboSystem.h" />
     <ClInclude Include="Src\Application\Systems\GamePlay\GameInputSystem.h" />
@@ -769,6 +774,7 @@
     <ClCompile Include="Src\Application\Scene\ResultScene\ResultScene.cpp" />
     <ClCompile Include="Src\Application\Scene\TitleScene\TitleScene.cpp" />
     <ClCompile Include="Src\Application\Scene\TutorialScene\TutorialScene.cpp" />
+    <ClCompile Include="Src\Application\Systems\GamePlay\AttackSpawnService.cpp" />
     <ClCompile Include="Src\Application\Systems\GamePlay\ResultView.cpp" />
     <ClCompile Include="Src\Application\Systems\GamePlay\RethalSynchronizationSystem.cpp" />
     <ClCompile Include="Src\Application\Systems\GamePlay\RethalSyncronizationSystem.cpp" />

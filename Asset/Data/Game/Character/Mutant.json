@@ -553,7 +553,7 @@
           },
           "hyperArmor": false,
           "loseTargetRange": 14.0,
-          "maintainDistance": 3.0,
+          "maintainDistance": 2.5,
           "movementAnimations": {
             "idle": {
               "animationName": "Idle",
@@ -590,11 +590,11 @@
               "animationName": "Died",
               "duration": 2.0
             },
-			"Fatalized": {
-				"animationName": "Executed07_Root",
-				"duration": 3.0,
-				"useRootMotion": true
-			},
+            "Fatalized": {
+              "animationName": "Executed07_Root",
+              "duration": 3.0,
+              "useRootMotion": true
+            },
             "HitReaction": {
               "animationName": "Kockback",
               "duration": 1.5,

@@ -1452,6 +1452,21 @@
     <ClInclude Include="Src\Application\Effect\Common\EffectService.h">
       <Filter>Src\Application\Effect\Common</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\Definitions\Loaders\CameraProfileLoader.h">
+      <Filter>Src\Application\Definitions\Loaders</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Definitions\Character\Common\CameraProfile.h">
+      <Filter>Src\Application\Definitions\Character\Common</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Core\EventBus\Events\AttackSpawnEvents.h">
+      <Filter>Src\Application\Core\EventBus\Events</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\AttackObjectComponent.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Common</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Systems\GamePlay\AttackSpawnService.h">
+      <Filter>Src\Application\Systems\GamePlay</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -1993,6 +2008,9 @@
     </ClCompile>
     <ClCompile Include="Src\Application\Effect\Common\EffectService.cpp">
       <Filter>Src\Application\Effect\Common</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Systems\GamePlay\AttackSpawnService.cpp">
+      <Filter>Src\Application\Systems\GamePlay</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

@@ -23,6 +23,7 @@
 #include "Application/Components/GamePlay/Character/Common/PostureComponent.h"
 #include "Application/Components/GamePlay/Character/Common/WeaponComponent.h"
 #include "Application/Components/GamePlay/Character/Common/WeaponSetComponent.h"
+#include "Application/Components/GamePlay/Character/Common/AttackObjectComponent.h"
 
 using namespace Registration;
 
@@ -183,10 +184,12 @@ void RegisterCombatComponents(ComponentRegistry& registry)
 	registry.AddWithParams<AttachToBoneParams>("AttachToBone", BuildAttachToBone);
 	registry.AddWithParams<AttachBoneToBoneParams>("AttachBoneToBone", BuildAttachBoneToBone);
 	registry.AddWithParams<WeaponParams>("Weapon", BuildWeapon);
+	registry.Add<AttackObjectComponent>("AttackObject");
 
 	registry.AddRaw("AttackSource", [](BuildContext& ctx, const nlohmann::json&) {
-		GameObject* owner = RequireParent(ctx, "AttackSource");
-		ctx.Add<AttackSourceComponent>()->SetOwner(Handle<GameObject>(owner));
+		// 親が無い場合(弾など)の持ち主は、生成側が設定する
+		auto* source = ctx.Add<AttackSourceComponent>();
+		if (ctx.parent) source->SetOwner(Handle<GameObject>(ctx.parent));
 		});
 
 	registry.AddWithParams<TwoBoneIKParams>("TwoBoneIK", [](BuildContext& ctx, const TwoBoneIKParams& p) {

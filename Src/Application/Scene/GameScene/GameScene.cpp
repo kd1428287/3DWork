@@ -13,11 +13,16 @@
 #include "Application/Effect/Shape/ShapeEffectDispatcher.h"
 #include "Application/Effect/Common/EffectService.h"
 #include "Application/Effect/Shell/WindShellDispatcher.h"
+#include "Application/Systems/GamePlay/AttackSpawnService.h"
+
 
 // factory
 #include "Application/Factories/Prefab/PrefabFactory.h"
 #include "Application/Factories/GamePlay/Map/TerrainFactory.h"
 #include "Application/Factories/Common/CameraFactory.h"
+#include "Application/Factories/Prefab/PrefabCatalog.h"
+#include "Application/Factories/Prefab/PrefabSpawner.h"
+#include <filesystem>
 
 // definitions
 #include "Application/Definitions/Loaders/MapLoader.h"
@@ -37,6 +42,9 @@ namespace
 {
 	constexpr const char* kDefaultPlayerPrefab = "Asset/Data/Game/Player.json";
 
+	// 攻撃判定Prefabの置き場所(ファイル名がidになる)
+	constexpr const char* kAttackPrefabDir = "Asset/Data/Game/AttackObjects";
+
 	// BGM関連
 	constexpr const char* kGameBgm = "Asset/Sounds/Game/Magatukami.wav";
 	constexpr float kBgmFadeIn = 2.0f;
@@ -54,6 +62,18 @@ namespace
 	const Math::Vector3 kShapeTestCenter = { 0.0f, 3.5f, 0.0f };					// プレイヤー付近へ合わせる
 
 #endif
+
+	// フォルダ内のJSONを「ファイル名 → パス」で集める。フォルダが無ければ空
+	std::unordered_map<std::string, std::string> CollectPrefabPaths(const char* dir)
+	{
+		std::unordered_map<std::string, std::string> paths;
+		std::error_code error;
+		for (const auto& entry : std::filesystem::directory_iterator(dir, error)) {
+			if (entry.path().extension() != ".json") continue;
+			paths[entry.path().stem().string()] = entry.path().generic_string();
+		}
+		return paths;
+	}
 
 	// マーカーの位置・向きでPrefabを生成する。読み込みに失敗したらnullptr
 	GameObject* SpawnAtMarker(ObjectManager& om, const std::string& path, const SpawnMarkerDef& m)
@@ -199,7 +219,6 @@ void GameScene::BuildWorld()
 	MapLoader loader;
 	loader.LoadMapFromJson("Asset/Data/Map/MapData.json", *objManager_, terrainFactory, &markers);
 
-	// 以降のオブジェクト生成より先にバスを購読させる(元の生成順を維持)
 	slashTrailDispatcher_ = std::make_unique<SlashTrailDispatcher>();
 	slashTrailDispatcher_->Init();
 	SlashTrailParams params;
@@ -288,6 +307,10 @@ void GameScene::BuildSystems()
 
 	timeScaleSystem_ = std::make_unique<TimeScaleSystem>(*localBus_, *objManager_);
 
+	attackPrefabs_ = std::make_unique<PrefabCatalog>(CollectPrefabPaths(kAttackPrefabDir));
+	prefabSpawner_ = std::make_unique<PrefabSpawner>(*attackPrefabs_, *objManager_);
+	attackSpawnService_ = std::make_unique<AttackSpawnService>(*prefabSpawner_, *localBus_);
+
 	// 更新順はここで一括管理する
 	systemManager_->SetExecutionOrder(
 		[this](float dt) { inputSystem_->Update(dt); },
@@ -313,7 +336,7 @@ void GameScene::SetupEnvironment()
 	ambient.SetDirLightShadowArea(Math::Vector2(100.f, 100.f), 100);
 	//ambient.AddPointLight(Math::Vector3(0.2f,0.2f,0.2f), 10.0f, Math::Vector3(0, 5, 0), true);
 	ambient.SetFogEnable(false, true);
-	ambient.SetheightFog({ 0.1f, 0.1f, 0.1f }, 80.f, -10.f, 100.f);
+	ambient.SetheightFog({ 0.7f, 0.7f, 0.7f }, 80.f, -10.f, 100.f);
 	ambient.SetAmbientLight(Math::Vector4(0.28f, 0.31f, 0.36f, 1.0f));
 
 	// ポストプロセス

@@ -1,6 +1,7 @@
-#pragma once
+﻿#pragma once
 #include "CameraTypes.h"
 #include "CameraSmoothing.h"
+#include "Application/Definitions/Character/Common/CameraProfile.h"
 #include "CameraTargetComponent.h"
 #include "CameraOrbitComponent.h"
 #include "CameraZoomComponent.h"
@@ -37,6 +38,39 @@ public:
 		// 以下は存在する場合のみ使う(いずれも任意)
 		orbit_ = GetOwner()->GetComponent<CameraOrbitComponent>();
 		zoom_ = GetOwner()->GetComponent<CameraZoomComponent>();
+	}
+
+	// ---------------------------------------------------------------
+	// プロファイルの一括適用
+	//   個別のsetterを並べる代わりに、CameraProfileをまとめて適用する窓口。
+	//   角度(度)→ラジアンの変換はここだけで行う。
+	//   実行中に呼んでもよい: 距離・高さ・肩越し・注視は、ArmParamsの平滑化で
+	//   滑らかに遷移する(プロファイルの切り替えで視点が飛ばない)。
+	//   ※ 個別のsetterは互換のため残している。プロファイル適用後に個別に上書きしてもよい。
+	// ---------------------------------------------------------------
+	void ApplyProfile(const CameraProfile& profile) {
+		SetDistance(profile.distance);
+		SetDistanceLimits(profile.minDistance, profile.maxDistance);
+		SetFov(profile.fov);
+		// SetFollowRotationは固定角の再取得を伴うので、値が変わるときだけ呼ぶ
+		if (followRotation_ != profile.followRotation) SetFollowRotation(profile.followRotation);
+
+		SetFollowEaseSpeed(profile.followEaseSpeed);
+		SetFollowEaseSpeedVertical(profile.followEaseSpeedVertical);
+		SetParamSmoothTime(profile.paramSmoothTime);
+
+		const CameraLockOnProfile& lock = profile.lockOn;
+		SetLockOnTurnSmoothTime(lock.turnSmoothTime);
+		SetLockOnPitchLimits(CameraMath::DegToRad(lock.pitchMinDeg), CameraMath::DegToRad(lock.pitchMaxDeg));
+		SetLockOnShoulderOffset(CameraMath::DegToRad(lock.yawBiasDeg), CameraMath::DegToRad(lock.basePitchDeg));
+		SetLockOnPitchFollow(lock.pitchFollow);
+		SetLockOnAnchorOffsetY(lock.anchorOffsetY);
+		SetLockOnShoulder(lock.shoulder);
+		SetLockOnFocus(lock.focusHorizontal, lock.focusVertical);
+		SetLockOnFocusSmoothTime(lock.focusSmoothTime);
+		SetLockOnTargetOffsetY(lock.targetOffsetY);
+
+		SetBossPullback(profile.boss.refRadius, profile.boss.gain, profile.boss.maxPullback);
 	}
 
 	// ---------------------------------------------------------------

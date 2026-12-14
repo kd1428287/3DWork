@@ -1,4 +1,4 @@
-#include "PrefabFactory.h"
+﻿#include "PrefabFactory.h"
 #include "Application/Factories/ComponentRegistry.h"
 
 #include "Application/Definitions/Prefab/PrefabIO.h"
@@ -7,20 +7,20 @@
 namespace
 {
 	GameObject* CreateImpl(ObjectManager& objectManager, const PrefabDefinition& def,
-		const Math::Vector3& position, GameObject* parent)
+		const Math::Vector3& position, const Math::Quaternion& rotation, GameObject* parent, bool deferred)
 	{
-		GameObject* obj = objectManager.Instantiate(def.name);
+		GameObject* obj = deferred ? objectManager.InstantiateDeferred(def.name) : objectManager.Instantiate(def.name);
 		if (!obj) return nullptr;
 
 		TransformComponent* transform = obj->AddComponent<TransformComponent>();
 		transform->SetPosition(position);
-		transform->SetRotation(def.rotation);
+		transform->SetRotation(rotation);
 		transform->SetScale(def.scale);
 
 		PrefabFactory::AddComponents(objectManager, *obj, def.components, parent);
 
 		for (const PrefabDefinition& child : def.children) {
-			CreateImpl(objectManager, child, child.pos, obj);
+			CreateImpl(objectManager, child, child.pos, child.rotation, obj, deferred);
 		}
 		return obj;
 	}
@@ -28,12 +28,18 @@ namespace
 
 GameObject* PrefabFactory::Create(ObjectManager& objectManager, const PrefabDefinition& def)
 {
-	return CreateImpl(objectManager, def, def.pos, nullptr);
+	return CreateImpl(objectManager, def, def.pos, def.rotation, nullptr, false);
 }
 
 GameObject* PrefabFactory::Create(ObjectManager& objectManager, const PrefabDefinition& def, const Math::Vector3& position)
 {
-	return CreateImpl(objectManager, def, position, nullptr);
+	return CreateImpl(objectManager, def, position, def.rotation, nullptr, false);
+}
+
+GameObject* PrefabFactory::CreateDeferred(ObjectManager& objectManager, const PrefabDefinition& def,
+	const Math::Vector3& position, const Math::Quaternion& rotation)
+{
+	return CreateImpl(objectManager, def, position, rotation, nullptr, true);
 }
 
 bool PrefabFactory::AddComponents(ObjectManager& objectManager, GameObject& obj,

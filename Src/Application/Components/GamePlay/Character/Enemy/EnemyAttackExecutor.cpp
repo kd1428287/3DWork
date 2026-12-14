@@ -59,15 +59,17 @@ void EnemyAttackExecutor::Advance(float deltaTime)
 			SetPhase(Phase::Active);
 			elapsed_ = 0.0f;
 			owner_.FinishTelegraphEffect();
-			owner_.ApplyAttackVisualData(current_->attackData.weaponSlots, current_->attackData.visualData);
+			owner_.ApplyAttackData(current_->attackData);
 			owner_.SetWeaponHitBoxEnabled(current_->attackData.weaponSlots, true);
 			owner_.SetWeaponTrailEmitting(current_->attackData.weaponSlots, true);
 			owner_.PlayAnimation(current_->attackData.phaseData.active);
 			owner_.PlayAttackSwingSE();
+			FireSpawns(-1.0f, 0.0f);
 		}
 		break;
 
 	case Phase::Active:
+		FireSpawns(elapsed_ - deltaTime, elapsed_);
 		if (elapsed_ >= phaseData.active.duration) {
 			SetPhase(Phase::Recovery);
 			elapsed_ = 0.0f;
@@ -93,6 +95,16 @@ void EnemyAttackExecutor::Advance(float deltaTime)
 	}
 
 	UpdateFacing();
+}
+
+// (previous, current]に発生時刻がある生成を出す。Activeより後の指定は終了時に出す。
+void EnemyAttackExecutor::FireSpawns(float previous, float current)
+{
+	const AttackData& data = current_->attackData;
+	for (const AttackSpawnData& spawn : data.spawns) {
+		const float time = std::min(spawn.time, data.phaseData.active.duration);
+		if (time > previous && time <= current) owner_.SpawnAttackObject(spawn, data);
+	}
 }
 
 // Charge/Windup/Activeのturn速度が正なら追従し、それ以外(0以下、Recovery)は解除する。
