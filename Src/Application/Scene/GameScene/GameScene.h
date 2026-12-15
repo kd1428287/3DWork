@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "../BaseScene/BaseScene.h"
 #include "Application/Core/EventBus/Events/AudioEvents.h"
@@ -48,7 +48,6 @@ private:
 	// OnEnter()の内訳。呼び出し順に依存があるので順番を変えない
 	void BuildWorld();
 	void BuildSystems();
-	void SetupEnvironment();
 
 	// ボス撃破後のリザルト演出(別シーンにせずGameScene内で完結させる)
 	void SetupResult();

@@ -1,0 +1,6 @@
+{
+  "_comment": "TODO: チュートリアル用マップに差し替える",
+  "map": "Asset/Data/Map/TutorialMapData.json",
+  "environment": "Asset/Data/Environment/Tutorial.json",
+  "camera": "Asset/Data/Camera/camera_profiles.json"
+}

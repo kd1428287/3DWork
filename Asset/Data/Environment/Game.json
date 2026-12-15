@@ -1,0 +1,43 @@
+{
+  "dirLight": {
+    "direction": [-0.45, -0.75, 0.48],
+    "color": [1.62, 1.66, 1.6],
+    "shadowArea": [100.0, 100.0],
+    "shadowHeight": 100.0
+  },
+  "ambient": [0.28, 0.31, 0.36, 1.0],
+  "fog": {
+    "distanceEnable": false,
+    "heightEnable": true,
+    "height": {
+      "color": [0.1, 0.1, 0.1],
+      "top": 80.0,
+      "bottom": -10.0,
+      "distance": 100.0
+    }
+  },
+  "post": {
+    "farClip": 50.0,
+    "focusNear": 0.0,
+    "focusFar": 50.0,
+    "exposure": 1.05,
+    "contrast": 1.25,
+    "saturation": 0.85,
+    "temperature": -0.3,
+    "tint": -0.15,
+    "motionBlur": {
+      "enabled": true,
+      "strength": 0.0,
+      "maxLength": 0.08,
+      "objectStrength": 1.0
+    },
+    "surface": {
+      "texture": "Asset/Textures/Game/p0028_l.png",
+      "intensity": 0.6,
+      "lumaRange": [0.4, 1.2],
+      "tiling": [2.0, 2.0],
+      "offset": [0.0, 0.0],
+      "jitter": 0.15
+    }
+  }
+}

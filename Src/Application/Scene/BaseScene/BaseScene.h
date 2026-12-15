@@ -1,8 +1,13 @@
 ﻿#pragma once
 
+#include <string>
 #include <unordered_map>
+#include <vector>
 #include "Application/Systems/SystemManager.h"
+#include "Application/Definitions/Scene/SceneData.h"
 
+class GameObject;
+struct SpawnMarkerDef;
 class UIScreenDirector;
 
 class BaseScene
@@ -56,10 +61,20 @@ protected:
 	// UIEditorで作った画面を画面名で読み込む。読み込み済みなら何もしない。visible=falseなら非表示で読み込む
 	bool LoadUI(const std::string& screenName, bool visible = true);
 
+	// Asset/Data/Scene/{name}.json を読む。読めなければ全項目が空のまま続行する
+	bool LoadSceneData(const std::string& name);
+
+	// 以下はLoadSceneData()の内容を使う。呼ぶ順序(カメラはプレイヤー生成後など)はシーン側で決める
+	void ApplyEnvironment();					// 環境を適用する。未指定・読み込み失敗なら既定値で適用
+	std::vector<SpawnMarkerDef> BuildMap();	// スカイドームとマップを生成し、スポーンマーカーを返す
+	GameObject* CreateCamera(GameObject* target = nullptr);
+
 	// 宣言順の逆に破棄される(派生メンバ → systemManager_ → objManager_ → localBus_)
 	std::unique_ptr<EventBus> localBus_ = nullptr;
 	std::unique_ptr<ObjectManager> objManager_ = nullptr;
 	std::unique_ptr<SystemManager> systemManager_ = nullptr;
+
+	SceneData sceneData_;
 
 private:
 

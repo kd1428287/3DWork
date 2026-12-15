@@ -7,15 +7,21 @@
 #include "Application/Components/GamePlay/Camera/CameraCollisionComponent.h"
 #include "Application/Components/GamePlay/Camera/CameraShakeComponent.h"
 #include "Application/Components/GamePlay/Camera/CameraInputCompoent.h"
+#include "Application/Components/GamePlay/Camera/CameraProfileControllerComponent.h"
 
-
-GameObject* CameraFactory::CreateCamera(ObjectManager& objectManager, GameObject* target, int ownerCameraId)
+namespace
 {
-	CameraTargetComponent* targetComponent = target ? target->GetComponent<CameraTargetComponent>() : nullptr;
-	return CreateCamera(objectManager, targetComponent, ownerCameraId);
+	// カメラプロファイルのJSON。データの配置場所に合わせて変更すること
+	constexpr const char* kCameraProfilePath = "Asset/Data/Camera/camera_profiles.json";
 }
 
-GameObject* CameraFactory::CreateCamera(ObjectManager& objectManager, CameraTargetComponent* target, int ownerCameraId)
+GameObject* CameraFactory::CreateCamera(ObjectManager& objectManager, GameObject* target, int ownerCameraId, const std::string& profilePath)
+{
+	CameraTargetComponent* targetComponent = target ? target->GetComponent<CameraTargetComponent>() : nullptr;
+	return CreateCamera(objectManager, targetComponent, ownerCameraId, profilePath);
+}
+
+GameObject* CameraFactory::CreateCamera(ObjectManager& objectManager, CameraTargetComponent* target, int ownerCameraId, const std::string& profilePath)
 {
 	GameObject* camera = objectManager.Instantiate("camera");
 	camera->AddComponent<TransformComponent>();
@@ -33,6 +39,12 @@ GameObject* CameraFactory::CreateCamera(ObjectManager& objectManager, CameraTarg
 	auto* shake = camera->AddComponent<CameraShakeComponent>();
 	shake->SetRotationAmplitude({ 0.1f,0.1f,0.15f });
 	camera->AddComponent<CameraInputComponent>();
+
+	// カメラプロファイル。読み込みに成功すると、上のsetterの値はプロファイルの内容で置き換わる。
+	// 失敗した場合は何も起きず、上のsetterの値がそのまま使われる(原因はLoader側が警告する)
+	auto* profileController = camera->AddComponent<CameraProfileControllerComponent>();
+	const std::string path = profilePath.empty() ? std::string(kCameraProfilePath) : profilePath;
+	profileController->LoadProfiles(path);
 
 	return camera;
 }

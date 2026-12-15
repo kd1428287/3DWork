@@ -286,6 +286,7 @@
     <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraFollowComponent.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraInputCompoent.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraOrbitComponent.h" />
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraProfileControllerComponent.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraShakeComponent.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraSmoothing.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraTargetComponent.h" />
@@ -436,6 +437,7 @@
     <ClInclude Include="Src\Application\Core\Scene\SceneTransition.h" />
     <ClInclude Include="Src\Application\Core\Scene\SceneType.h" />
     <ClInclude Include="Src\Application\Core\Scene\TransitionController.h" />
+    <ClInclude Include="Src\Application\Definitions\Camera\CameraProfile.h" />
     <ClInclude Include="Src\Application\Definitions\Character\Common\BehaviorTree\Blackboard.h" />
     <ClInclude Include="Src\Application\Definitions\Character\Common\BehaviorTree\BTBlackboardConditions.h" />
     <ClInclude Include="Src\Application\Definitions\Character\Common\BehaviorTree\BTCommittedSelector.h" />
@@ -446,7 +448,6 @@
     <ClInclude Include="Src\Application\Definitions\Character\Common\BehaviorTree\BTPendingReactionAction.h" />
     <ClInclude Include="Src\Application\Definitions\Character\Common\BehaviorTree\BTWeightedAttackAction.h" />
     <ClInclude Include="Src\Application\Definitions\Character\Common\BehaviorTree\IBTNode.h" />
-    <ClInclude Include="Src\Application\Definitions\Character\Common\CameraProfile.h" />
     <ClInclude Include="Src\Application\Definitions\Character\Common\CharacterCollisionDefaults.h" />
     <ClInclude Include="Src\Application\Definitions\Character\Common\CharacterData.h" />
     <ClInclude Include="Src\Application\Definitions\Character\Common\CharacterDefinitionCommon.h" />
@@ -479,6 +480,7 @@
     <ClInclude Include="Src\Application\Definitions\Loaders\ShapeEffectDataLoader.h" />
     <ClInclude Include="Src\Application\Definitions\Loaders\SlashTrailDataLoader.h" />
     <ClInclude Include="Src\Application\Definitions\Loaders\UILoader.h" />
+    <ClInclude Include="Src\Application\Definitions\Map\CameraSettings.h" />
     <ClInclude Include="Src\Application\Definitions\Map\MapData.h" />
     <ClInclude Include="Src\Application\Definitions\Map\SpawnMarker.h" />
     <ClInclude Include="Src\Application\Definitions\Map\SpawnMarkerJson.h" />
@@ -493,6 +495,10 @@
     <ClInclude Include="Src\Application\Definitions\Prefab\ComponentRegister.h" />
     <ClInclude Include="Src\Application\Definitions\Prefab\Prefab.h" />
     <ClInclude Include="Src\Application\Definitions\Prefab\PrefabIO.h" />
+    <ClInclude Include="Src\Application\Definitions\Scene\EnvironmentData.h" />
+    <ClInclude Include="Src\Application\Definitions\Scene\EnvironmentDataJson.h" />
+    <ClInclude Include="Src\Application\Definitions\Scene\SceneData.h" />
+    <ClInclude Include="Src\Application\Definitions\Scene\SceneDataJson.h" />
     <ClInclude Include="Src\Application\Definitions\UI\GaugeBarStyle.h" />
     <ClInclude Include="Src\Application\Definitions\UI\SpriteAtlasData.h" />
     <ClInclude Include="Src\Application\Definitions\UI\UIData.h" />
@@ -552,6 +558,7 @@
     <ClInclude Include="Src\Application\Factories\ComponentRegistry.h" />
     <ClInclude Include="Src\Application\Factories\GameObjectFactory.h" />
     <ClInclude Include="Src\Application\Factories\GamePlay\Map\TerrainFactory.h" />
+    <ClInclude Include="Src\Application\Factories\Json\CameraSettingsJson.h" />
     <ClInclude Include="Src\Application\Factories\Json\CombatConfigJson.h" />
     <ClInclude Include="Src\Application\Factories\Json\GraphicsConfigJson.h" />
     <ClInclude Include="Src\Application\Factories\Json\PhysicsConfigJson.h" />
@@ -564,6 +571,7 @@
     <ClInclude Include="Src\Application\Factories\Registrations\RegistrationHelpers.h" />
     <ClInclude Include="Src\Application\main.h" />
     <ClInclude Include="Src\Application\Scene\BaseScene\BaseScene.h" />
+    <ClInclude Include="Src\Application\Scene\BaseScene\EnvironmentApplier.h" />
     <ClInclude Include="Src\Application\Scene\BaseScene\IUIScreenEffect.h" />
     <ClInclude Include="Src\Application\Scene\BaseScene\UIFadeEffect.h" />
     <ClInclude Include="Src\Application\Scene\BaseScene\UIInkSpreadEffect.h" />
@@ -700,6 +708,7 @@
     <ClCompile Include="Src\Application\Core\Scene\TransitionController.cpp" />
     <ClCompile Include="Src\Application\Definitions\Character\Common\CharacterData.cpp" />
     <ClCompile Include="Src\Application\Definitions\Effect\EffectParams.cpp" />
+    <ClCompile Include="Src\Application\Definitions\Loaders\CameraProfileLoader.cpp" />
     <ClCompile Include="Src\Application\Definitions\Loaders\EffectDataLoader.cpp" />
     <ClCompile Include="Src\Application\Definitions\Loaders\EnemyAttackTableLoader.cpp" />
     <ClCompile Include="Src\Application\Definitions\Loaders\JsonLoader.cpp" />
@@ -769,6 +778,7 @@
     <ClCompile Include="Src\Application\Factories\Registrations\RegistrationHelpers.cpp" />
     <ClCompile Include="Src\Application\main.cpp" />
     <ClCompile Include="Src\Application\Scene\BaseScene\BaseScene.cpp" />
+    <ClCompile Include="Src\Application\Scene\BaseScene\EnvironmentApplier.cpp" />
     <ClCompile Include="Src\Application\Scene\BaseScene\UIScreenDirector.cpp" />
     <ClCompile Include="Src\Application\Scene\GameScene\GameScene.cpp" />
     <ClCompile Include="Src\Application\Scene\ResultScene\ResultScene.cpp" />

@@ -1,5 +1,7 @@
 ﻿#pragma once
 
+#include <string>
+
 #include "nlohmann/json.hpp"
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
@@ -22,6 +24,29 @@ public:
 	// (json版は読み書きでキーがアルファベット順に並び替わる)
 	static bool Load(const std::string& path, nlohmann::ordered_json& out);
 	static bool Save(const std::string& path, const nlohmann::ordered_json& j);
+
+	// pathのJSONを型Tとして読む(Tにはfrom_jsonが必要)。失敗時はfalseでoutは変更しない
+	template <class T>
+	static bool LoadAs(const std::string& path, T& out)
+	{
+		nlohmann::json j;
+		if (!Load(path, j))
+		{
+			OutputDebugStringA(("JsonLoader: failed to read " + path + "\n").c_str());
+			return false;
+		}
+
+		try
+		{
+			out = j.get<T>();
+			return true;
+		}
+		catch (const std::exception& e)
+		{
+			OutputDebugStringA(("JsonLoader: " + path + ": " + e.what() + "\n").c_str());
+			return false;
+		}
+	}
 
 	// ファイルの最終更新日時を取得する(ホットリロード検知用)。存在しない場合はfalse
 	static bool GetLastWriteTime(const std::string& path, FILETIME& out);

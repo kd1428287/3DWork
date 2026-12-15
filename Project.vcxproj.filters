@@ -316,6 +316,12 @@
     <Filter Include="Src\Application\Components\GamePlay\Character\Judge\Enemy">
       <UniqueIdentifier>{fe1795df-1687-47f8-be8d-ec1ad9df853e}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\Definitions\Camera">
+      <UniqueIdentifier>{f96cef2a-4549-4b7c-a093-1a135e11e43e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\Definitions\Scene">
+      <UniqueIdentifier>{dfcec088-b0d3-494c-820f-7b92683aa6fc}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -1455,9 +1461,6 @@
     <ClInclude Include="Src\Application\Definitions\Loaders\CameraProfileLoader.h">
       <Filter>Src\Application\Definitions\Loaders</Filter>
     </ClInclude>
-    <ClInclude Include="Src\Application\Definitions\Character\Common\CameraProfile.h">
-      <Filter>Src\Application\Definitions\Character\Common</Filter>
-    </ClInclude>
     <ClInclude Include="Src\Application\Core\EventBus\Events\AttackSpawnEvents.h">
       <Filter>Src\Application\Core\EventBus\Events</Filter>
     </ClInclude>
@@ -1466,6 +1469,33 @@
     </ClInclude>
     <ClInclude Include="Src\Application\Systems\GamePlay\AttackSpawnService.h">
       <Filter>Src\Application\Systems\GamePlay</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Factories\Json\CameraSettingsJson.h">
+      <Filter>Src\Application\Factories\Json</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Definitions\Camera\CameraProfile.h">
+      <Filter>Src\Application\Definitions\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraProfileControllerComponent.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Definitions\Scene\EnvironmentData.h">
+      <Filter>Src\Application\Definitions\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Definitions\Scene\EnvironmentDataJson.h">
+      <Filter>Src\Application\Definitions\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Scene\BaseScene\EnvironmentApplier.h">
+      <Filter>Src\Application\Scene\BaseScene</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Definitions\Scene\SceneDataJson.h">
+      <Filter>Src\Application\Definitions\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Definitions\Scene\SceneData.h">
+      <Filter>Src\Application\Definitions\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Definitions\Map\CameraSettings.h">
+      <Filter>Src\Application\Definitions\Map</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -2011,6 +2041,12 @@
     </ClCompile>
     <ClCompile Include="Src\Application\Systems\GamePlay\AttackSpawnService.cpp">
       <Filter>Src\Application\Systems\GamePlay</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Definitions\Loaders\CameraProfileLoader.cpp">
+      <Filter>Src\Application\Definitions\Loaders</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Scene\BaseScene\EnvironmentApplier.cpp">
+      <Filter>Src\Application\Scene\BaseScene</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

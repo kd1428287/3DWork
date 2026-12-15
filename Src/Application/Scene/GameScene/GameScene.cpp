@@ -13,19 +13,15 @@
 #include "Application/Effect/Shape/ShapeEffectDispatcher.h"
 #include "Application/Effect/Common/EffectService.h"
 #include "Application/Effect/Shell/WindShellDispatcher.h"
-#include "Application/Systems/GamePlay/AttackSpawnService.h"
-
 
 // factory
 #include "Application/Factories/Prefab/PrefabFactory.h"
-#include "Application/Factories/GamePlay/Map/TerrainFactory.h"
-#include "Application/Factories/Common/CameraFactory.h"
 #include "Application/Factories/Prefab/PrefabCatalog.h"
 #include "Application/Factories/Prefab/PrefabSpawner.h"
-#include <filesystem>
+#include "Application/Systems/GamePlay/AttackSpawnService.h"
 
 // definitions
-#include "Application/Definitions/Loaders/MapLoader.h"
+#include "Application/Definitions/Map/SpawnMarker.h"
 
 // result
 #include "Application/Systems/GamePlay/ResultController.h"
@@ -42,8 +38,8 @@ namespace
 {
 	constexpr const char* kDefaultPlayerPrefab = "Asset/Data/Game/Player.json";
 
-	// 攻撃判定Prefabの置き場所(ファイル名がidになる)
-	constexpr const char* kAttackPrefabDir = "Asset/Data/Game/AttackObjects";
+	// 攻撃判定オブジェクトの定義(キーがid)
+	constexpr const char* kAttackObjectsPath = "Asset/Data/Game/Attack/AttackObjects.json";
 
 	// BGM関連
 	constexpr const char* kGameBgm = "Asset/Sounds/Game/Magatukami.wav";
@@ -62,18 +58,6 @@ namespace
 	const Math::Vector3 kShapeTestCenter = { 0.0f, 3.5f, 0.0f };					// プレイヤー付近へ合わせる
 
 #endif
-
-	// フォルダ内のJSONを「ファイル名 → パス」で集める。フォルダが無ければ空
-	std::unordered_map<std::string, std::string> CollectPrefabPaths(const char* dir)
-	{
-		std::unordered_map<std::string, std::string> paths;
-		std::error_code error;
-		for (const auto& entry : std::filesystem::directory_iterator(dir, error)) {
-			if (entry.path().extension() != ".json") continue;
-			paths[entry.path().stem().string()] = entry.path().generic_string();
-		}
-		return paths;
-	}
 
 	// マーカーの位置・向きでPrefabを生成する。読み込みに失敗したらnullptr
 	GameObject* SpawnAtMarker(ObjectManager& om, const std::string& path, const SpawnMarkerDef& m)
@@ -187,10 +171,11 @@ void GameScene::OnDrawSprite()
 
 void GameScene::OnEnter()
 {
+	LoadSceneData("Game");
 	SetupResult();
 	BuildWorld();
 	BuildSystems();
-	SetupEnvironment();
+	ApplyEnvironment();
 	Application::Instance().ShowCursolEnable(false);
 
 	// 明転(In)に合わせてBGMをフェードイン再生
@@ -212,12 +197,7 @@ void GameScene::OnExit()
 void GameScene::BuildWorld()
 {
 	// 地形・マップ(スポーンマーカーはここで回収し、生成は後段で行う)
-	TerrainFactory terrainFactory;
-	terrainFactory.CreateSkydome(*objManager_, 0);
-
-	std::vector<SpawnMarkerDef> markers;
-	MapLoader loader;
-	loader.LoadMapFromJson("Asset/Data/Map/MapData.json", *objManager_, terrainFactory, &markers);
+	const std::vector<SpawnMarkerDef> markers = BuildMap();
 
 	slashTrailDispatcher_ = std::make_unique<SlashTrailDispatcher>();
 	slashTrailDispatcher_->Init();
@@ -270,8 +250,7 @@ void GameScene::BuildWorld()
 	}
 
 	// カメラ
-	CameraFactory cameraFactory;
-	cameraFactory.CreateCamera(*objManager_, player);
+	CreateCamera(player);
 
 	// UI
 	LoadUI("GameHud");
@@ -307,7 +286,7 @@ void GameScene::BuildSystems()
 
 	timeScaleSystem_ = std::make_unique<TimeScaleSystem>(*localBus_, *objManager_);
 
-	attackPrefabs_ = std::make_unique<PrefabCatalog>(CollectPrefabPaths(kAttackPrefabDir));
+	attackPrefabs_ = std::make_unique<PrefabCatalog>(kAttackObjectsPath);
 	prefabSpawner_ = std::make_unique<PrefabSpawner>(*attackPrefabs_, *objManager_);
 	attackSpawnService_ = std::make_unique<AttackSpawnService>(*prefabSpawner_, *localBus_);
 
@@ -324,41 +303,6 @@ void GameScene::BuildSystems()
 		[this](float dt) { objManager_->PostUpdate(dt); },
 		[this](float dt) { objManager_->Flush(); }
 	);
-}
-
-void GameScene::SetupEnvironment()
-{
-	auto& post = KdShaderManager::Instance().m_postProcessShader;
-	auto& ambient = KdShaderManager::Instance().WorkAmbientController();
-
-	// ライト・フォグ
-	ambient.SetDirLight(Math::Vector3(-0.45f, -0.75f, 0.48f), Math::Vector3(1.62f, 1.66f, 1.6f));
-	ambient.SetDirLightShadowArea(Math::Vector2(100.f, 100.f), 100);
-	//ambient.AddPointLight(Math::Vector3(0.2f,0.2f,0.2f), 10.0f, Math::Vector3(0, 5, 0), true);
-	ambient.SetFogEnable(false, true);
-	ambient.SetheightFog({ 0.7f, 0.7f, 0.7f }, 80.f, -10.f, 100.f);
-	ambient.SetAmbientLight(Math::Vector4(0.28f, 0.31f, 0.36f, 1.0f));
-
-	// ポストプロセス
-	post.SetFarClippingDistance(50.f);
-	post.SetFocusRange(0, 50.0f);
-	post.SetExposure(1.05f);
-	post.SetContrast(1.25f);
-	post.SetSaturation(0.85f);
-	post.SetTemperature(-0.3f);
-	post.SetTint(-0.15f);
-
-	post.SetMotionBlurEnabled(true);
-	post.SetMotionBlurStrength(0.f);
-	post.SetMotionBlurMaxLength(0.08f);
-	post.SetMotionBlurObjectStrength(1.0f);
-
-	// 画面全体に重ねる質感テクスチャ(約0.15秒ごとに位置を切り替える)
-	post.SetSurfaceTexture(KdAssets::Instance().m_textures.GetData("Asset/Textures/Game/p0028_l.png"));
-	post.SetSurfaceIntensity(0.6f);
-	post.SetSurfaceLumaRange(0.4f, 1.2f);
-	post.SetSurfaceTransform({ 2.0f, 2.0f }, { 0, 0 });
-	post.SetSurfaceJitter(0.15f);
 }
 
 void GameScene::SetupResult()

@@ -1,4 +1,4 @@
-#include "TutorialScene.h"
+﻿#include "TutorialScene.h"
 #include <algorithm>
 #include "Application/main.h"
 #include "Application/Core/Scene/SceneManager.h"
@@ -19,11 +19,9 @@
 #include "Application/Factories/Prefab/PrefabFactory.h"
 #include "Application/Factories/Prefab/PrefabCatalog.h"
 #include "Application/Factories/Prefab/PrefabSpawner.h"
-#include "Application/Factories/GamePlay/Map/TerrainFactory.h"
-#include "Application/Factories/Common/CameraFactory.h"
 
 // definitions
-#include "Application/Definitions/Loaders/MapLoader.h"
+#include "Application/Definitions/Map/SpawnMarker.h"
 
 // component
 #include "Application/Components/GamePlay/Character/Player/PlayerStatusController.h"
@@ -38,24 +36,11 @@
 namespace
 {
 	constexpr const char* kDefaultPlayerPrefab = "Asset/Data/Game/Character/Player.json";
-	constexpr const char* kMapData = "Asset/Data/Map/TutorialMapData.json";	// TODO: チュートリアル用マップに差し替える
 	constexpr const char* kTutorialBgm = "Asset/Sounds/Game/Magatukami.wav";
 	constexpr float kBgmFadeIn = 2.0f;
 	constexpr float kBgmFadeOut = 1.0f;
 
 	constexpr int kSkipKey = VK_RETURN;
-
-	// 地形・マップを生成し、スポーンマーカーを返す
-	std::vector<SpawnMarkerDef> LoadMap(ObjectManager& om)
-	{
-		TerrainFactory terrainFactory;
-		terrainFactory.CreateSkydome(om, 0);
-
-		std::vector<SpawnMarkerDef> markers;
-		MapLoader loader;
-		loader.LoadMapFromJson(kMapData, om, terrainFactory, &markers);
-		return markers;
-	}
 
 	// Prefabを生成する。markerがあれば位置・向きを上書きし、読み込み失敗時はnullptr
 	GameObject* SpawnPrefab(ObjectManager& om, const std::string& path, const SpawnMarkerDef* marker = nullptr)
@@ -93,9 +78,10 @@ TutorialScene::~TutorialScene() = default;
 
 void TutorialScene::OnEnter()
 {
+	LoadSceneData("Tutorial");
 	BuildWorld();
 	BuildSystems();
-	SetupEnvironment();
+	ApplyEnvironment();
 	SetupTutorial();
 	Application::Instance().ShowCursolEnable(false);
 
@@ -162,14 +148,13 @@ void TutorialScene::OnDrawBright()
 void TutorialScene::BuildWorld()
 {
 	// 敵はチュートリアル側で生成するので、ここではプレイヤーのみ
-	const auto markers = LoadMap(*objManager_);
+	const auto markers = BuildMap();
 
 	// プレイヤーがバスを購読できるよう、生成より先に準備する
 	SetupSlashTrail();
 	player_ = SpawnPlayer(*objManager_, markers);
 
-	CameraFactory cameraFactory;
-	cameraFactory.CreateCamera(*objManager_, player_);
+	CreateCamera(player_);
 
 	LoadUI("GameHud");
 }
@@ -228,47 +213,13 @@ void TutorialScene::BuildSystems()
 	);
 }
 
-void TutorialScene::SetupEnvironment()
-{
-	auto& post = KdShaderManager::Instance().m_postProcessShader;
-	auto& ambient = KdShaderManager::Instance().WorkAmbientController();
-
-	// ライト・フォグ
-	ambient.SetDirLight(Math::Vector3(-0.45f, -0.75f, 0.48f), Math::Vector3(1.62f, 1.66f, 1.6f));
-	ambient.SetDirLightShadowArea(Math::Vector2(100.f, 100.f), 100);
-	ambient.SetFogEnable(false, true);
-	ambient.SetheightFog({ 0.7f, 0.7f, 0.7f }, 80.f, -10.f, 100.f);
-	ambient.SetAmbientLight(Math::Vector4(0.28f, 0.31f, 0.36f, 1.0f));
-
-	// ポストプロセス
-	post.SetFarClippingDistance(50.f);
-	post.SetFocusRange(0, 50.0f);
-	post.SetExposure(1.05f);
-	post.SetContrast(1.25f);
-	post.SetSaturation(0.85f);
-	post.SetTemperature(-0.3f);
-	post.SetTint(-0.15f);
-
-	post.SetMotionBlurEnabled(true);
-	post.SetMotionBlurStrength(0.f);
-	post.SetMotionBlurMaxLength(0.08f);
-	post.SetMotionBlurObjectStrength(1.0f);
-
-	// 画面全体に重ねる質感テクスチャ(約0.15秒ごとに位置を切り替える)
-	post.SetSurfaceTexture(KdAssets::Instance().m_textures.GetData("Asset/Textures/Game/p0028_l.png"));
-	post.SetSurfaceIntensity(0.6f);
-	post.SetSurfaceLumaRange(0.4f, 1.2f);
-	post.SetSurfaceTransform({ 2.0f, 2.0f }, { 0, 0 });
-	post.SetSurfaceJitter(0.15f);
-}
-
 void TutorialScene::SetupTutorial()
 {
 	// TODO: 各フェーズの設定値(座標、回数など)はTutorialDataTableで調整する
 	TutorialConfig config = TutorialDataTable::Create();
 
 	// カタログはスポナーより長く生きる必要がある
-	prefabCatalog_ = std::make_unique<PrefabCatalog>(config.prefabPaths);
+	prefabCatalog_ = std::make_unique<PrefabCatalog>(config.prefabPaths.at("TutorialAttackerEnemy"));
 	prefabSpawner_ = std::make_unique<PrefabSpawner>(*prefabCatalog_, *objManager_);
 
 	// 画面は非表示で読み込み、Stateの要求で表示する

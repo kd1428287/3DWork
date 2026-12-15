@@ -1,0 +1,5 @@
+{
+  "map": "Asset/Data/Map/MapData.json",
+  "environment": "Asset/Data/Environment/Game.json",
+  "camera": "Asset/Data/Camera/camera_profiles.json"
+}

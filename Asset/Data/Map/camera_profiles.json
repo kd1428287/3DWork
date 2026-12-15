@@ -1,0 +1,56 @@
+{
+  "_comment": "カメラプロファイル。角度は度。\"extends\"で親を継承し、書いたキーだけを上書きする。\"_\"で始まるキーはコメント。",
+  "profiles": {
+    "default": {
+      "distance": 3.5,
+      "minDistance": 2.0,
+      "maxDistance": 12.0,
+      "fov": 60.0,
+      "followRotation": true,
+      "followEaseSpeed": 8.0,
+      "followEaseSpeedVertical": 0.0,
+      "paramSmoothTime": 0.15,
+      "lockOn": {
+        "turnSmoothTime": 0.15,
+        "basePitchDeg": 8.6,
+        "pitchFollow": 0.5,
+        "pitchMinDeg": -68.8,
+        "pitchMaxDeg": 68.8,
+        "yawBiasDeg": 0.0,
+        "anchorOffsetY": -0.4,
+        "shoulder": 0.0,
+        "focusHorizontal": 0.0,
+        "focusVertical": 0.0,
+        "focusSmoothTime": 0.12,
+        "targetOffsetY": 1.5
+      },
+      "boss": {
+        "refRadius": 1.5,
+        "gain": 1.0,
+        "maxPullback": 6.0
+      }
+    },
+
+    "indoor_tight": {
+      "_comment": "狭い室内用。距離を詰め、上限も下げる。",
+      "extends": "default",
+      "distance": 2.8,
+      "minDistance": 1.5,
+      "maxDistance": 5.0
+    },
+
+    "boss_large": {
+      "_comment": "巨大な敵とのロック戦。肩越し＋注視で、プレイヤーを左寄り・ボスを中央寄りに置く。",
+      "extends": "default",
+      "lockOn": {
+        "basePitchDeg": 14.0,
+        "shoulder": 0.5,
+        "focusHorizontal": 0.7,
+        "focusVertical": 0.3
+      },
+      "boss": {
+        "maxPullback": 5.0
+      }
+    }
+  }
+}

@@ -2,6 +2,18 @@
 #include "Application/main.h"
 #include "Application/Editor/Tools/MapEditor.h"
 #include "UIScreenDirector.h"
+#include "EnvironmentApplier.h"
+#include "Application/Definitions/Loaders/JsonLoader.h"
+#include "Application/Definitions/Loaders/MapLoader.h"
+#include "Application/Definitions/Scene/EnvironmentDataJson.h"
+#include "Application/Definitions/Scene/SceneDataJson.h"
+#include "Application/Factories/Common/CameraFactory.h"
+#include "Application/Factories/GamePlay/Map/TerrainFactory.h"
+
+namespace
+{
+	constexpr const char* kSceneDataDir = "Asset/Data/Scene/";
+}
 
 BaseScene::BaseScene() = default;
 BaseScene::~BaseScene() = default;
@@ -153,4 +165,37 @@ void BaseScene::UnloadUI(const std::string& screenName)
 Handle<GameObject> BaseScene::FindUI(const std::string& screenName, const std::string& elementName) const
 {
 	return uiDirector_ ? uiDirector_->Find(screenName, elementName) : Handle<GameObject>{};
+}
+
+bool BaseScene::LoadSceneData(const std::string& name)
+{
+	return JsonLoader::LoadAs(std::string(kSceneDataDir) + name + ".json", sceneData_);
+}
+
+void BaseScene::ApplyEnvironment()
+{
+	// 未指定や読み込み失敗のときは、既定値のまま適用する
+	EnvironmentData env;
+	if (!sceneData_.environment.empty()) { JsonLoader::LoadAs(sceneData_.environment, env); }
+	EnvironmentApplier::Apply(env);
+}
+
+std::vector<SpawnMarkerDef> BaseScene::BuildMap()
+{
+	TerrainFactory terrainFactory;
+	terrainFactory.CreateSkydome(*objManager_, 0);
+
+	std::vector<SpawnMarkerDef> markers;
+	if (!sceneData_.map.empty())
+	{
+		MapLoader loader;
+		loader.LoadMapFromJson(sceneData_.map, *objManager_, terrainFactory, &markers);
+	}
+	return markers;
+}
+
+GameObject* BaseScene::CreateCamera(GameObject* target)
+{
+	CameraFactory cameraFactory;
+	return cameraFactory.CreateCamera(*objManager_, target, 0, sceneData_.camera);
 }

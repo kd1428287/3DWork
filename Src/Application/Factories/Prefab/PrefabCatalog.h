@@ -1,12 +1,12 @@
-#pragma once
+﻿#pragma once
 
 #include "Application/Definitions/Prefab/Prefab.h"
 
 // id → Prefab定義の対応表。定義の保持と引き当てだけを行い、生成はPrefabSpawnerが担当する。
 class PrefabCatalog {
 public:
-	// pathsは id → Prefab JSONファイルパス の対応表。読み込みに失敗した定義はログに出して飛ばす。
-	explicit PrefabCatalog(const std::unordered_map<std::string, std::string>& paths);
+	// libraryPathは { id: Prefab } 形式のJSON。読み込みに失敗した定義はログに出して飛ばす。
+	explicit PrefabCatalog(const std::string& libraryPath);
 	~PrefabCatalog() = default;
 
 	PrefabCatalog(const PrefabCatalog&) = delete;

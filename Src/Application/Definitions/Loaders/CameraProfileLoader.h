@@ -4,7 +4,7 @@
 #include <unordered_map>
 
 #include "nlohmann/json.hpp"
-#include "../Character/Common/CameraProfile.h"
+#include "../Camera/CameraProfile.h"
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // カメラプロファイルJSON全体(1ファイル分)のデータ

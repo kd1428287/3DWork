@@ -48,6 +48,25 @@ bool LoadPrefabFile(const std::string& path, PrefabDefinition& out)
 	}
 }
 
+bool LoadPrefabLibrary(const std::string& path, std::unordered_map<std::string, PrefabDefinition>& out)
+{
+	nlohmann::json root;
+	if (!JsonLoader::Load(path, root) || !root.is_object()) return false;
+
+	for (const auto& [id, node] : root.items()) {
+		if (!node.is_object()) continue;	// "_comment"など
+		try {
+			PrefabDefinition def = node.get<PrefabDefinition>();
+			if (!node.contains("name")) def.name = id;
+			out[id] = std::move(def);
+		}
+		catch (const std::exception& e) {
+			OutputDebugStringA(("PrefabLibrary: " + path + " / " + id + ": " + e.what() + "\n").c_str());
+		}
+	}
+	return true;
+}
+
 bool SavePrefabFile(const std::string& path, const PrefabDefinition& def)
 {
 	return JsonLoader::Save(path, PrefabToJson(def));

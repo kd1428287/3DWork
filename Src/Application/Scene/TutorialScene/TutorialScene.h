@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "../BaseScene/BaseScene.h"
 #include "Application/Core/EventBus/Events/AudioEvents.h"
@@ -44,7 +44,6 @@ private:
 	void BuildWorld();
 	void SetupSlashTrail();	// BuildWorld()内で、プレイヤー生成より先に呼ぶ
 	void BuildSystems();
-	void SetupEnvironment();
 	void SetupTutorial();
 
 	// スキップキーを押した瞬間だけtrue

@@ -1,7 +1,7 @@
 ﻿#pragma once
 #include "CameraTypes.h"
 #include "CameraSmoothing.h"
-#include "Application/Definitions/Character/Common/CameraProfile.h"
+#include "Application/Definitions/Camera/CameraProfile.h"
 #include "CameraTargetComponent.h"
 #include "CameraOrbitComponent.h"
 #include "CameraZoomComponent.h"

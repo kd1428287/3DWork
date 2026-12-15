@@ -44,7 +44,8 @@ public:
 		postureBar_.Update(dt, ReadGaugeRatio(self, GaugeBarType::Posture).value_or(0.0f));
 	}
 
-	// 不透明物の描画後に走るエフェクトパスで描く(深度は読むだけで書かない)
+	// 不透明物の描画後に走るエフェクトパスで描く
+	// 深度も書く(DoFが背景ではなくゲージ自身の距離でぼかし量を決めるため)
 	void DrawEffect() override
 	{
 		if (binding_.IsDied()) return;
@@ -64,7 +65,7 @@ public:
 		const Math::Vector2 postureSize = postureBarSize_ * mpp;
 
 		shader.BeginUnLit();
-		sm.ChangeDepthStencilState(KdDepthStencilState::ZWriteDisable);
+		sm.ChangeDepthStencilState(KdDepthStencilState::ZEnable);
 		sm.ChangeBlendState(KdBlendState::Alpha);
 
 		// HPバーの上辺を基準点に置き、体幹バーはその2px下へ並べる

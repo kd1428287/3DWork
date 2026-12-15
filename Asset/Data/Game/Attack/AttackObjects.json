@@ -1,0 +1,63 @@
+{
+  "SlamWave": {
+    "components": [
+      {
+        "params": {
+          "bodyShapeName": "",
+          "ignoreParent": false,
+          "shapes": [
+            {
+              "categoryMask": [
+                "HitBox"
+              ],
+              "collideMask": [],
+              "enabled": true,
+              "isStatic": false,
+              "isTrigger": true,
+              "name": "HitBox",
+              "offset": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "radius": 4.0,
+              "shape": "Sphere",
+              "useDefaultCollideMask": true,
+              "wantsStayEvent": false
+            }
+          ],
+          "wireFrame": true
+        },
+        "type": "Collider"
+      },
+      {
+        "type": "AttackSource"
+      },
+      {
+        "type": "Weapon"
+      },
+      {
+        "params": {
+          "lifetime": 0.1
+        },
+        "type": "AttackObject"
+      }
+    ],
+    "pos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ]
+  }
+}
