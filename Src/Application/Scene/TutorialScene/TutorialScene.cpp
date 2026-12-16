@@ -219,7 +219,7 @@ void TutorialScene::SetupTutorial()
 	TutorialConfig config = TutorialDataTable::Create();
 
 	// カタログはスポナーより長く生きる必要がある
-	prefabCatalog_ = std::make_unique<PrefabCatalog>(config.prefabPaths.at("TutorialAttackerEnemy"));
+	prefabCatalog_ = std::make_unique<PrefabCatalog>(config.prefabPaths);
 	prefabSpawner_ = std::make_unique<PrefabSpawner>(*prefabCatalog_, *objManager_);
 
 	// 画面は非表示で読み込み、Stateの要求で表示する

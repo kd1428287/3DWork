@@ -18,6 +18,7 @@
 #include "Application/Factories/Prefab/PrefabFactory.h"
 #include "Application/Factories/Prefab/PrefabCatalog.h"
 #include "Application/Factories/Prefab/PrefabSpawner.h"
+#include "Application/Definitions/Prefab/PrefabIO.h"
 #include "Application/Systems/GamePlay/AttackSpawnService.h"
 
 // definitions
@@ -90,13 +91,13 @@ void GameScene::OnUpdate(float deltaTime)
 		const bool f9 = (GetAsyncKeyState(VK_F9) & 0x8000) != 0;
 
 		auto spawn = [this](const char* name, const Math::Vector3& pos, float maxDuration)
-		{
-			Events::PlayEffect e;
-			e.name = name;
-			e.position = pos;
-			e.maxDuration = maxDuration;
-			localBus_->Publish(e);
-		};
+			{
+				Events::PlayEffect e;
+				e.name = name;
+				e.position = pos;
+				e.maxDuration = maxDuration;
+				localBus_->Publish(e);
+			};
 
 		if (f8 && !prevF8) { spawn("ShapeTestAlpha", kShapeTestCenter, 0.0f); }
 		if (f9 && !prevF9) { spawn("ShapeTestAdd", kShapeTestCenter + Math::Vector3(0.0f, 0.0f, 2.0f), 1.2f); }
@@ -286,7 +287,12 @@ void GameScene::BuildSystems()
 
 	timeScaleSystem_ = std::make_unique<TimeScaleSystem>(*localBus_, *objManager_);
 
-	attackPrefabs_ = std::make_unique<PrefabCatalog>(kAttackObjectsPath);
+	std::unordered_map<std::string, PrefabDefinition> attackObjects;
+	if (!LoadPrefabLibrary(kAttackObjectsPath, attackObjects))
+	{
+		std::cerr << "[Attack] failed to load " << kAttackObjectsPath << std::endl;
+	}
+	attackPrefabs_ = std::make_unique<PrefabCatalog>(std::move(attackObjects));
 	prefabSpawner_ = std::make_unique<PrefabSpawner>(*attackPrefabs_, *objManager_);
 	attackSpawnService_ = std::make_unique<AttackSpawnService>(*prefabSpawner_, *localBus_);
 
