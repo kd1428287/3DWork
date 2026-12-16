@@ -10,30 +10,26 @@
 #include "CameraShakeSolver.h"
 #include "CameraDirector.h"
 #include "CameraTargetComponent.h"
-#include "Application/Definitions/Loaders/CameraProfileLoader.h"
+#include "Application/Definitions/Loaders/CameraLoader.h"
 #include "Application/Core/EventBus/EventBus.h"
-#include "Application/Core/EventBus/Events/InputLockEvents.h"
 #include "../Character/Enemy/LockOnTargetComponent.h"
 
 // ============================================================
 // カメラを表すコンポーネント。カメラのGameObjectに載るのは、
 // TransformComponentとこれの2つだけ。
 //
-// 旧構成(Follow/Orbit/Collision/Shake/Zoom/Input/ProfileController/View/Director の
-// 9〜11コンポーネント)で行っていた処理を、順序を明示してここに集約している。
 // ロジック本体はGameObjectに依存しない部品(Solver)に分けてある。
 //
 // 責務:
 //   1. 「これがカメラである」ことの管理(SceneContext::activeCameraへの登録)
 //   2. 追従対象の決定(シーン内のCameraTargetComponentを検索。生成時に対象を渡さない)
-//   3. 入力(視点操作・ズーム)、視線(AimState)とズーム倍率の保持
+//   3. 入力(視点操作・ズーム)は追従対象のCameraTargetComponentから受け取る。視線(AimState)とズーム倍率の保持
 //   4. プロファイルの読み込みと選択
 //   5. 姿勢パイプラインの実行と、最終姿勢のTransform/KdCameraへの書き込み
 //   6. 外部へのカメラ情報の提供(ICameraView)と、描画前の行列転送(PreDraw)
 //
 // 1フレームの流れ:
-//   PreUpdate : 入力の取り込み(視点操作の移動量、ズーム)
-//   PostUpdate: 対象の解決 → プロファイル選択 → 視点入力の積分(ロック中は無効)
+//   PostUpdate: 対象の解決 → 入力の取り出し → プロファイル選択 → 視点入力の積分(ロック中は無効)
 //               → Follow(姿勢生成) → Collision(壁補正) → Director(イベントカメラ上書き、任意)
 //               → Shake(最終姿勢にだけ載せる) → Transformへ書き込み
 //   PreDraw   : アクティブカメラなら、行列をシェーダーへ転送
@@ -64,7 +60,6 @@ public:
 
 		follow_.SetAimPitchLimits(config.orbit.minPitch, config.orbit.maxPitch);
 		collision_.SetParams(config.collision);
-		shake_.SetParams(config.shake);
 		zoomScale_ = std::clamp(zoomScale_, config.zoom.minScale, config.zoom.maxScale);
 
 		// プロファイルを読み込めない場合に使う値(読み込みに成功すれば置き換わる)
@@ -73,13 +68,14 @@ public:
 		follow_.SetProfile(fallback);
 
 		if (!config.profilePath.empty()) LoadProfiles(config.profilePath);
+		if (!config.shakePresetPath.empty()) LoadShakePresets(config.shakePresetPath);
 	}
 
 	// camera_profiles.jsonを読み込む。失敗時はfalseを返し、読み込み済みのデータは保たれる。
 	bool LoadProfiles(const std::string& path)
 	{
 		CameraProfileFile loaded;
-		if (!CameraProfileLoader::Load(path, loaded)) return false;
+		if (!CameraLoader::LoadProfiles(path, loaded)) return false;
 
 		profiles_ = std::move(loaded);
 		profilesLoaded_ = true;
@@ -106,15 +102,6 @@ public:
 		if (auto* ctx = GetOwner()->GetContext()) {
 			ctx->objectManager->SetActiveCamera(this);
 		}
-
-		inputLockSub_ = GLOBALEVENT->SubscribeScoped<Events::InputLockChanged>(
-			[this](const Events::InputLockChanged& e) { inputLocked_ = e.locked; });
-
-		// TODO(要確認): シェイクイベントの購読をここに置く。
-		//   発行側は Events::PublishCameraShake(bus, intensity) と
-		//   Events::PublishCameraShakeSettings(bus, perSecond, frequency, posAmp, rotAmp)。
-		//   購読する構造体の名前がアップロードされたファイルに無かったため未配線。
-		//   受け取ったら AddTrauma(intensity) と SetShakeParams(...) を呼ぶ。
 	}
 
 	void OnDestroy() override
@@ -123,28 +110,6 @@ public:
 			if (ctx->activeCamera == this) {
 				ctx->objectManager->SetActiveCamera(nullptr);
 			}
-		}
-	}
-
-	// ---------------------------------------------------------------
-	// 入力の取り込み
-	// ---------------------------------------------------------------
-	void PreUpdate(float deltaTime) override
-	{
-		// 入力ロック中、またはイベントカメラが入力を止めている間は、
-		// 停止中(deltaTimeが0)でも視点を動かさない
-		const bool blocked = inputLocked_ || director_.IsInputBlocked();
-
-		if (blocked || deltaTime == 0.0f) {
-			lookDelta_ = Math::Vector2::Zero;
-			return;
-		}
-
-		lookDelta_ = KdInputManager::Instance().GetAxisState("Look");
-
-		// ズームはロック中も有効
-		if (!config_.zoom.axisName.empty()) {
-			AddZoomInput(KdInputManager::Instance().GetAxisState(config_.zoom.axisName).y);
 		}
 	}
 
@@ -164,12 +129,18 @@ public:
 		// 1. 通常カメラの姿勢(Follow → Collision)。対象が無ければ直前の姿勢を保つ。
 		CameraPose pose = rigPose_;
 		if (CameraTargetComponent* target = target_.Resolve()) {
+			// 入力は常に取り出す。停止中/ブロック中は捨てる(解除時にまとめて反映されないように)
+			const CameraTargetInput cameraInput = target->ConsumeCameraInput();
+			const bool inputBlocked = (deltaTime == 0.0f) || director_.IsInputBlocked();
+
 			LockOnAim lockAim;
 			const bool locked = TryGetLockAim(ctx, lockAim);
 
 			UpdateProfile();
-			if (!locked) IntegrateLookInput();
-			lookDelta_ = Math::Vector2::Zero;
+			if (!inputBlocked) {
+				AddZoomInput(cameraInput.zoomDelta); // ズームはロック中も有効
+				if (!locked) IntegrateLookInput(cameraInput.lookDelta);
+			}
 
 			CameraFollowSolver::Input input;
 			input.targetPoint = target->GetFixationPoint();
@@ -238,8 +209,17 @@ public:
 	CameraDirector& GetDirector() { return director_; }
 
 	// シェイク。目安: 0.3(小さい被弾) 〜1.0(大技のヒット/大爆発)
-	void AddTrauma(float amount) { shake_.AddTrauma(amount); }
-	void SetShakeParams(const CameraShakeParams& params) { shake_.SetParams(params); }
+	// presetIdはCameraShakeId("名前")。同じ揺れ方はtraumaへ加算され、違う揺れ方は並行して揺れる。
+	void AddTrauma(float amount, uint32_t presetId = kDefaultShakePresetId) { shake_.AddTrauma(presetId, amount); }
+
+	// camera_shake_presets.jsonを読み込む。失敗時はfalseを返し、読み込み済みの設定は保たれる。
+	bool LoadShakePresets(const std::string& path)
+	{
+		CameraShakePresetFile loaded;
+		if (!CameraLoader::LoadShakePresets(path, loaded)) return false;
+		shake_.SetPresets(std::move(loaded));
+		return true;
+	}
 
 	// ズーム。倍率はカメラ距離に掛かる(1.0=標準、小さいほど寄る)。
 	// なめらかな遷移はFollowSolver側のArmParams平滑化が担うので、ここでは即座に書き換えるだけでよい。
@@ -348,8 +328,7 @@ private:
 
 	// ---------------------------------------------------------------
 	// ロック注視点の取得
-	//   ロック対象が変わったときだけ、必要なコンポーネントを探してキャッシュする
-	//   (旧: ロック中は毎フレームGetComponentしていた)。
+	//   ロック対象が変わったときだけ、必要なコンポーネントを探してキャッシュする。
 	// ---------------------------------------------------------------
 	bool TryGetLockAim(const SceneContext* ctx, LockOnAim& out)
 	{
@@ -379,8 +358,6 @@ private:
 	// プロファイルの選択
 	//   優先順位: マップ指定(SetMapProfile) > "default"。
 	//   切り替えはdirtyのときだけ。値の遷移はFollowSolverの平滑化に任せるので、視点は飛ばない。
-	//   ※ 旧ProfileControllerにあった「ロック対象別プロファイル」は、
-	//     LockOnTargetComponentにGetLockProfileが存在せず実装されていなかったため入れていない。
 	// ---------------------------------------------------------------
 	void UpdateProfile()
 	{
@@ -392,10 +369,10 @@ private:
 	// ---------------------------------------------------------------
 	// 視線(AimState)
 	// ---------------------------------------------------------------
-	void IntegrateLookInput()
+	void IntegrateLookInput(const Math::Vector2& lookDelta)
 	{
-		aim_.yaw += lookDelta_.x * config_.orbit.sensitivity;
-		aim_.pitch += lookDelta_.y * config_.orbit.sensitivity * (config_.orbit.invertPitch ? -1.0f : 1.0f);
+		aim_.yaw += lookDelta.x * config_.orbit.sensitivity;
+		aim_.pitch += lookDelta.y * config_.orbit.sensitivity * (config_.orbit.invertPitch ? -1.0f : 1.0f);
 		WriteAim(aim_);
 	}
 
@@ -475,10 +452,7 @@ private:
 	bool profileDirty_ = false;
 	std::string mapProfileName_;
 
-	// --- 入力・視線・ズーム ---
-	Math::Vector2 lookDelta_ = Math::Vector2::Zero;
-	bool inputLocked_ = false;
-	ScopedSubscriber inputLockSub_;
+	// --- 視線・ズーム ---
 	AimState aim_;
 	float zoomScale_ = 1.0f;
 

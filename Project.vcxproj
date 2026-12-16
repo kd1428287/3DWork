@@ -285,6 +285,8 @@
     <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraDirector.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraFollowSolver.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraRigConfig.h" />
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraShakeId.h" />
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraShakePresets.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraShakeSolver.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraSmoothing.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraTargetComponent.h" />
@@ -434,6 +436,8 @@
     <ClInclude Include="Src\Application\Core\Scene\SceneType.h" />
     <ClInclude Include="Src\Application\Core\Scene\TransitionController.h" />
     <ClInclude Include="Src\Application\Definitions\Camera\CameraProfile.h" />
+    <ClInclude Include="Src\Application\Definitions\Camera\CameraShakeId.h" />
+    <ClInclude Include="Src\Application\Definitions\Camera\CameraShakePresetFile.h" />
     <ClInclude Include="Src\Application\Definitions\Character\Common\BehaviorTree\Blackboard.h" />
     <ClInclude Include="Src\Application\Definitions\Character\Common\BehaviorTree\BTBlackboardConditions.h" />
     <ClInclude Include="Src\Application\Definitions\Character\Common\BehaviorTree\BTCommittedSelector.h" />
@@ -465,7 +469,7 @@
     <ClInclude Include="Src\Application\Definitions\Effect\WindShellPreset.h" />
     <ClInclude Include="Src\Application\Definitions\Json\CoreJson.h" />
     <ClInclude Include="Src\Application\Definitions\Json\KdJson.h" />
-    <ClInclude Include="Src\Application\Definitions\Loaders\CameraProfileLoader.h" />
+    <ClInclude Include="Src\Application\Definitions\Loaders\CameraLoader.h" />
     <ClInclude Include="Src\Application\Definitions\Loaders\ComponentParamsOrderedJson.h" />
     <ClInclude Include="Src\Application\Definitions\Loaders\DefinitionJson.h" />
     <ClInclude Include="Src\Application\Definitions\Loaders\EffectDataLoader.h" />
@@ -704,7 +708,7 @@
     <ClCompile Include="Src\Application\Core\Scene\TransitionController.cpp" />
     <ClCompile Include="Src\Application\Definitions\Character\Common\CharacterData.cpp" />
     <ClCompile Include="Src\Application\Definitions\Effect\EffectParams.cpp" />
-    <ClCompile Include="Src\Application\Definitions\Loaders\CameraProfileLoader.cpp" />
+    <ClCompile Include="Src\Application\Definitions\Loaders\CameraLoader.cpp" />
     <ClCompile Include="Src\Application\Definitions\Loaders\EffectDataLoader.cpp" />
     <ClCompile Include="Src\Application\Definitions\Loaders\EnemyAttackTableLoader.cpp" />
     <ClCompile Include="Src\Application\Definitions\Loaders\JsonLoader.cpp" />

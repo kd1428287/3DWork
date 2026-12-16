@@ -1,4 +1,4 @@
-#include "Framework/KdFramework.h"
+﻿#include "Framework/KdFramework.h"
 
 #include <algorithm>
 #include <cmath>
@@ -129,7 +129,7 @@ namespace
 		void Play(const FeedbackContext& ctx) const override
 		{
 			// 設定はカメラ側に残るため、シェイクの度に送り直す
-			Events::PublishCameraShakeSettings(ctx.contextBus, p_.perSecond, p_.frequency, p_.posAmplitude, p_.rotAmplitude);
+			//Events::PublishCameraShakeSettings(ctx.contextBus, p_.perSecond, p_.frequency, p_.posAmplitude, p_.rotAmplitude);
 			Events::PublishCameraShake(ctx.contextBus, p_.intensity);
 		}
 		FeedbackPolicy Policy() const override { return FeedbackPolicy::Replace; }

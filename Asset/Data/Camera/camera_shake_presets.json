@@ -1,0 +1,22 @@
+{
+  "presets": {
+    "default": {
+      "traumaDecayPerSecond": 1.5,
+      "noiseFrequency": 12,
+      "posAmplitude": [0.05, 0.05, 0.0],
+      "rotAmplitude": [0.1, 0.1, 0.15]
+    },
+    "light_hit": {
+      "traumaDecayPerSecond": 3.0,
+      "noiseFrequency": 20,
+      "posAmplitude": [0.03, 0.03, 0.0],
+      "rotAmplitude": [0.05, 0.05, 0.08]
+    },
+    "heavy_hit": {
+      "traumaDecayPerSecond": 1.0,
+      "noiseFrequency": 8,
+      "posAmplitude": [0.12, 0.12, 0.0],
+      "rotAmplitude": [0.2, 0.2, 0.25]
+    }
+  }
+}

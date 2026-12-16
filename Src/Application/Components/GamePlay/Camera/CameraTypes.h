@@ -28,7 +28,7 @@ struct ArmParams {
 	float anchorOffsetY = 0.0f; // アンカーの上下ずらし(負で下げる)
 	float yawBias = 0.0f;       // 腕のyawの加算(視線ごと回る。被写体は画面の反対側へずれる)
 	float shoulder = 0.0f;      // 肩越しの横ずらし(メートル)。正でカメラが右へ寄り、アンカーは画面の左に見える
-	float lookAtBlend = 0.0f;   // 0=視線は腕と平行(アンカーが画面中心) / 1=注視点の方を向く(CameraFollowComponentが使う)
+	float lookAtBlend = 0.0f;   // 0=視線は腕と平行(アンカーが画面中心) / 1=注視点の方を向く
 	float fov = 60.0f;          // 度
 };
 
@@ -62,7 +62,7 @@ inline AimState AimFromViewDirection(const Math::Vector3& viewDirection) {
 }
 
 // アンカーとAimStateとArmParamsから、カメラ姿勢を求める純粋関数(回転は腕と平行)。
-// 注視点を向く補正(lookAtBlend)は、注視点を知っているCameraFollowComponent側で掛ける。
+// 注視点を向く補正(lookAtBlend)は、CameraFollowSolver側で掛ける。
 // 通常時もロック時も同じ式を使う(モードで変わるのはaimとparamsの値だけ)。
 inline CameraPose EvaluateArm(const Math::Vector3& anchor, const AimState& aim, const ArmParams& params) {
 	const Math::Quaternion rotation =

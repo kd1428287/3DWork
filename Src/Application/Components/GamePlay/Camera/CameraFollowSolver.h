@@ -8,15 +8,7 @@
 // カメラの追従ロジック(通常カメラ=「リグ」の姿勢を生成する)。
 // コンポーネントではなく、CameraComponentが所有する部品。GameObjectには依存しない。
 //
-// 旧CameraFollowComponentからの変更点:
-//   ・設定はCameraProfileをそのまま保持する(旧: ApplyProfile→約17個のsetter→約25個のメンバ)。
-//   ・視線(AimState)の保持者はCameraComponent。Solve()に参照で渡し、
-//     ロック中だけここで書き換える(旧: Orbitを直接書き換え、入力抑制フラグも立てていた)。
-//   ・ズーム倍率・ロック注視点・追従対象の座標は、すべてInputで受け取る
-//     (旧: GetComponentで兄弟/対象のコンポーネントを探していた)。
-//   ・固定角カメラ(followRotation=false)は廃止(使用されていなかった)。
-//
-// 設計の要点(旧から変更なし):
+// 設計の要点:
 //   ・視線の真実はAimState(yaw/pitch)の1つだけ。ロックON/OFFで角度のコピーは不要。
 //   ・位置は通常時もロック時も同じ式(EvaluateArm)で求める。
 //     モードで変わるのはaimとArmParamsの目標値だけで、ArmParamsは毎フレーム平滑化する。

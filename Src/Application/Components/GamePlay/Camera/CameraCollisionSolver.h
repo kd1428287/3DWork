@@ -1,7 +1,7 @@
 #pragma once
 #include "CameraTypes.h"
 
-// 壁めり込み防止の設定。既定値は、旧CameraFactoryが設定していた値。
+// 壁めり込み防止の設定。
 struct CameraCollisionParams
 {
 	float sweepRadius = 0.3f;                          // カメラの太さの近似半径
@@ -14,11 +14,7 @@ struct CameraCollisionParams
 // カメラの貫通防止。コンポーネントではなく、CameraComponentが所有する部品。
 // Transformには触らず、受け取ったCameraPoseの位置だけを補正する。
 //
-// 旧CameraCollisionComponentからの変更点:
-//   ・追従対象のHandleを別に持たない。ピボットと自己ヒット除外対象は、
-//     CameraComponentが解決済みの対象から渡す(対象の二重管理をやめた)。
-//
-// --- 既知の制約(旧から変更なし) ---------------------------------
+// --- 既知の制約 ---------------------------------
 //   - ピボット自体が地形の内部にめり込んでいる場合、レイが「当たらない」と
 //     誤判定され、カメラが壁を素通りする(fail-open)。未解決。
 //   - 除外できる自己ヒット対象は1体のみ(追従対象の持ち主)。

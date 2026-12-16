@@ -1,9 +1,8 @@
 #pragma once
 #include <string>
 #include "CameraCollisionSolver.h"
-#include "CameraShakeSolver.h"
 
-// 視点操作(マウス)の設定。既定値は旧CameraOrbitComponentの値。
+// 視点操作(マウス)の設定。
 struct CameraOrbitParams
 {
 	float sensitivity = 0.0025f; // ピクセル移動量→ラジアンの変換係数
@@ -12,16 +11,12 @@ struct CameraOrbitParams
 	bool invertPitch = true;     // マウスを上に動かしたときの見上げ/見下ろしの向き
 };
 
-// ズームの設定。既定値は旧CameraZoomComponentの値。
+// ズームの設定。
 struct CameraZoomParams
 {
 	float minScale = 0.4f;
 	float maxScale = 2.0f;
 	float inputSensitivity = 0.1f; // 入力1単位あたりの変化の強さ
-
-	// ズームに使う入力軸の名前。軸のy成分(ホイール等、正で寄る)を使う。
-	// 空(既定)ならズーム入力は無効(SetZoomScaleによるプログラムからの操作は可能)。
-	std::string axisName;
 };
 
 // ============================================================
@@ -52,5 +47,7 @@ struct CameraRigConfig
 	CameraOrbitParams orbit;
 	CameraZoomParams zoom;
 	CameraCollisionParams collision;
-	CameraShakeParams shake;
+
+	// camera_shake_presets.jsonのパス。空ならシェイクは組み込みの既定値だけで動く。
+	std::string shakePresetPath;
 };

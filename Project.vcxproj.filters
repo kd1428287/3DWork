@@ -1413,9 +1413,6 @@
     <ClInclude Include="Src\Application\Effect\Common\EffectService.h">
       <Filter>Src\Application\Effect\Common</Filter>
     </ClInclude>
-    <ClInclude Include="Src\Application\Definitions\Loaders\CameraProfileLoader.h">
-      <Filter>Src\Application\Definitions\Loaders</Filter>
-    </ClInclude>
     <ClInclude Include="Src\Application\Core\EventBus\Events\AttackSpawnEvents.h">
       <Filter>Src\Application\Core\EventBus\Events</Filter>
     </ClInclude>
@@ -1484,6 +1481,21 @@
     </ClInclude>
     <ClInclude Include="Src\Application\Components\GamePlay\Camera\LockOnAim.h">
       <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraShakeId.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraShakePresets.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Definitions\Camera\CameraShakePresetFile.h">
+      <Filter>Src\Application\Definitions\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Definitions\Camera\CameraShakeId.h">
+      <Filter>Src\Application\Definitions\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Definitions\Loaders\CameraLoader.h">
+      <Filter>Src\Application\Definitions\Loaders</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -2030,11 +2042,11 @@
     <ClCompile Include="Src\Application\Systems\GamePlay\AttackSpawnService.cpp">
       <Filter>Src\Application\Systems\GamePlay</Filter>
     </ClCompile>
-    <ClCompile Include="Src\Application\Definitions\Loaders\CameraProfileLoader.cpp">
-      <Filter>Src\Application\Definitions\Loaders</Filter>
-    </ClCompile>
     <ClCompile Include="Src\Application\Scene\BaseScene\EnvironmentApplier.cpp">
       <Filter>Src\Application\Scene\BaseScene</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Definitions\Loaders\CameraLoader.cpp">
+      <Filter>Src\Application\Definitions\Loaders</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

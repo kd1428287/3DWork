@@ -64,9 +64,16 @@ public:
 	// 今フレームに積んだ入力は丸々1フレーム分の猶予を持つ。
 	void PreUpdate(float deltaTime) override
 	{
-		if (allowedInputs_ == Events::InputKind::None || device_ == nullptr) return;
+		if (allowedInputs_ == Events::InputKind::None || device_ == nullptr) {
+			SendCameraInput(Math::Vector2::Zero, 0.0f);
+			return;
+		}
 
 		PlayerRawInput raw = device_->Poll();
+
+		// カメラ入力は、入力ロックされていないときだけ通す
+		const bool cameraAllowed = (allowedInputs_ == Events::InputKind::All);
+		SendCameraInput(cameraAllowed ? raw.lookDelta : Math::Vector2::Zero, cameraAllowed ? raw.zoomDelta : 0.0f);
 		const bool allowMove = IsAllowed(Events::InputKind::Move);
 		if (!allowMove) raw.moveAxis = Math::Vector2::Zero;
 		const Math::Vector3 dir{ raw.moveAxis.x, 0.0f, raw.moveAxis.y };
@@ -129,6 +136,12 @@ public:
 	Math::Vector3 GetDesiredVelocity() override { return intent_.moveDirection; }
 
 private:
+	// 持ち主のCameraTargetComponentへカメラ入力を渡す(毎フレーム上書き)。
+	void SendCameraInput(const Math::Vector2& look, float zoom) {
+		if (cameraTarget_ == nullptr) cameraTarget_ = GetOwner()->GetComponent<CameraTargetComponent>();
+		if (cameraTarget_ != nullptr) cameraTarget_->SetCameraInput(look, zoom);
+	}
+
 	void ClearInput() {
 		intent_ = PlayerIntent{};
 		buffer_.ClearAll(); // ロック前に積まれた先行入力が演出中に発動しないよう捨てる
@@ -157,6 +170,7 @@ private:
 
 	TransformComponent* transform_ = nullptr;
 	PlayerLockOnComponent* lockOnComponent_ = nullptr;
+	CameraTargetComponent* cameraTarget_ = nullptr; // 初回の送信時に取得する
 
 	uint32_t allowedInputs_ = Events::InputKind::All;	// ロック中に通す入力。Allで未ロック、Noneで全ロック
 	ScopedSubscriber inputLockSub_;

@@ -1,9 +1,16 @@
 #include "Application/main.h"
-#include "CameraProfileLoader.h"
+#include "CameraLoader.h"
 
 #include <algorithm>
 #include <initializer_list>
 #include <vector>
+
+#include "Application/Definitions/Json/KdJson.h"
+#include "Application/Definitions/Camera/CameraShakeId.h"
+#include "JsonLoader.h"
+
+// シェイクのプリセット1件分のJSON変換。未指定キーはstructの既定値になる(Vector3はCoreJson.hで変換済み)
+COMPONENT_PARAMS_DEFINE_TYPE(CameraShakeParams, traumaDecayPerSecond, noiseFrequency, posAmplitude, rotAmplitude)
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // 警告の報告先を1箇所に集約しておく(EffectDataLoaderと同じ方針)
@@ -12,7 +19,7 @@
 static void ReportWarning(const std::string& message)
 {
 #ifdef _DEBUG
-	std::string msg = "[CameraProfileLoader] " + message + "\n";
+	std::string msg = "[CameraLoader] " + message + "\n";
 	OutputDebugStringA(msg.c_str());
 #else
 	(void)message;
@@ -282,9 +289,9 @@ const CameraProfile& CameraProfileFile::GetOrDefault(const std::string& name) co
 }
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
-// CameraProfileLoader
+// CameraLoader(プロファイル)
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
-bool CameraProfileLoader::Load(const std::string& path, CameraProfileFile& out)
+bool CameraLoader::LoadProfiles(const std::string& path, CameraProfileFile& out)
 {
 	try
 	{
@@ -343,12 +350,12 @@ bool CameraProfileLoader::Load(const std::string& path, CameraProfileFile& out)
 	{
 		// JsonLoader::Load自体が投げた場合や、想定していない構造による例外の最終防衛ライン。
 		// ここに来た場合はファイル全体を信用せず、outには一切触れずfalseを返す
-		ReportWarning(std::string("Load() failed with an unexpected exception, aborted: ") + path + " : " + e.what());
+		ReportWarning(std::string("LoadProfiles() failed with an unexpected exception, aborted: ") + path + " : " + e.what());
 		return false;
 	}
 }
 
-CameraProfile CameraProfileLoader::ApplyOverrides(const CameraProfile& base, const nlohmann::json& overrides)
+CameraProfile CameraLoader::ApplyOverrides(const CameraProfile& base, const nlohmann::json& overrides)
 {
 	if (!overrides.is_object())
 	{
@@ -365,4 +372,54 @@ CameraProfile CameraProfileLoader::ApplyOverrides(const CameraProfile& base, con
 		ReportWarning(std::string("failed to apply overrides, ignored: ") + e.what());
 		return base;
 	}
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// CameraLoader(シェイクプリセット)
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+const CameraShakeParams& CameraShakePresetFile::GetOrDefault(uint32_t id) const
+{
+	auto it = Presets.find(id);
+	if (it == Presets.end()) { it = Presets.find(kDefaultShakePresetId); }
+	if (it != Presets.end()) { return it->second; }
+
+	static const CameraShakeParams builtIn;
+	return builtIn;
+}
+
+bool CameraLoader::LoadShakePresets(const std::string& path, CameraShakePresetFile& out)
+{
+	nlohmann::json j;
+	if (!JsonLoader::Load(path, j)) { return false; }
+
+	if (!j.is_object() || !j.contains("presets") || !j.at("presets").is_object())
+	{
+		ReportWarning("'presets' object not found, aborted: " + path);
+		return false;
+	}
+
+	CameraShakePresetFile data;
+	const nlohmann::json& presetsJson = j.at("presets");
+	for (auto it = presetsJson.begin(); it != presetsJson.end(); ++it)
+	{
+		const std::string& name = it.key();
+		if (!name.empty() && name[0] == '_') { continue; }	// コメント
+
+		try
+		{
+			data.Presets[CameraShakeId(name.c_str())] = it.value().get<CameraShakeParams>();
+		}
+		catch (const std::exception& e)
+		{
+			ReportWarning("failed to parse shake preset '" + name + "', skipped: " + e.what());
+		}
+	}
+
+	if (data.Presets.find(kDefaultShakePresetId) == data.Presets.end())
+	{
+		ReportWarning("'default' shake preset is not defined, built-in defaults will be used as fallback");
+	}
+
+	out = std::move(data);
+	return true;
 }
