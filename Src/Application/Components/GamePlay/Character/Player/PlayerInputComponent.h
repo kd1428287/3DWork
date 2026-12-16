@@ -7,7 +7,7 @@
 #include "../../../Tags/IMovementSource.h"
 
 #include "../../Camera/CameraComponent.h"
-#include "../../Camera/CameraOrbitComponent.h"
+//#include "../../Camera/CameraOrbitComponent.h"
 
 #include "Application/Entity/InputBuffer.h"
 #include "PlayerLockOnComponent.h"
@@ -58,7 +58,7 @@ public:
 	bool IsAllowed(uint32_t kind) const { return (allowedInputs_ & kind) != 0; }
 
 	// activeCameraが使えない/yawを決められない場合のフォールバック先(別GameObject上のためHandle保持)。
-	void SetCameraOrbitFallback(Handle<CameraOrbitComponent> orbit) { cameraOrbitFallback_ = orbit; }
+	//void SetCameraOrbitFallback(Handle<CameraOrbitComponent> orbit) { cameraOrbitFallback_ = orbit; }
 
 	// 毎フレームPreUpdateで呼ばれる。バッファの期限減算もここで行うため、
 	// 今フレームに積んだ入力は丸々1フレーム分の猶予を持つ。
@@ -143,10 +143,10 @@ private:
 				return true;
 			}
 		}
-		if (CameraOrbitComponent* orbit = cameraOrbitFallback_.Resolve()) {
+		/*if (CameraOrbitComponent* orbit = cameraOrbitFallback_.Resolve()) {
 			outBasis = Math::Quaternion::CreateFromYawPitchRoll(orbit->GetYaw(), 0.0f, 0.0f);
 			return true;
-		}
+		}*/
 		return false;
 	}
 
@@ -161,7 +161,7 @@ private:
 	uint32_t allowedInputs_ = Events::InputKind::All;	// ロック中に通す入力。Allで未ロック、Noneで全ロック
 	ScopedSubscriber inputLockSub_;
 
-	Handle<CameraOrbitComponent> cameraOrbitFallback_;
+	//Handle<CameraOrbitComponent> cameraOrbitFallback_;
 
 	// 自身の水平前方ベクトルがこれ以下(ほぼ真上/真下)ならyawを決めずカメラ基準へフォールバックする閾値。
 	static constexpr float kMinForwardLengthSq = 1e-6f;

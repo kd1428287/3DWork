@@ -1,10 +1,9 @@
-﻿#pragma once
+#pragma once
 
-#include <string>
+#include "Application/Components/GamePlay/Camera/CameraRigConfig.h"
 
 class GameObject;
 class ObjectManager;
-class CameraTargetComponent;
 
 class CameraFactory {
 public:
@@ -15,9 +14,11 @@ public:
 	CameraFactory(const CameraFactory&) = delete;
 	CameraFactory& operator=(const CameraFactory&) = delete;
 
-	// targetがnullptrやCameraTargetComponentを持たない場合は、追従対象なしで生成する。
-	// profilePathが空なら既定のプロファイルファイルを使う。
-	GameObject* CreateCamera(ObjectManager& objectManager, GameObject* target = nullptr, int ownerCameraId = 0, const std::string& profilePath = "");
-	// 既定引数を持たせない(GameObject*版との呼び分けがあいまいになるため)。
-	GameObject* CreateCamera(ObjectManager& objectManager, CameraTargetComponent* target, int ownerCameraId = 0, const std::string& profilePath = "");
+	// カメラのGameObjectを生成する。追従対象は指定しない
+	// (対象は、カメラが生成後にシーン内のCameraTargetComponentから自分で決める)。
+	GameObject* CreateCamera(ObjectManager& objectManager, const CameraRigConfig& config = {});
+
+	// 既存のGameObjectにカメラ構成を組み立てる。
+	// データ駆動(コンポーネント登録の"CameraRig")から呼ぶための入口。
+	static void BuildRig(GameObject* camera, const CameraRigConfig& config);
 };

@@ -1410,51 +1410,6 @@
     <ClInclude Include="Src\Application\Components\Graphics\Effect\EffectFollow.h">
       <Filter>Src\Application\Components\Graphics\Effect</Filter>
     </ClInclude>
-    <ClInclude Include="Src\Application\Components\GamePlay\Camera\LockOnAim.h">
-      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraCollisionComponent.h">
-      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraComponent.h">
-      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraDirectorComponent.h">
-      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraFollowComponent.h">
-      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraInputCompoent.h">
-      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraOrbitComponent.h">
-      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraShakeComponent.h">
-      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraSmoothing.h">
-      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraTargetComponent.h">
-      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraTypes.h">
-      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraViewComponent.h">
-      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraZoomComponent.h">
-      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\Components\GamePlay\Camera\FixedPoseCameraController.h">
-      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\Components\GamePlay\Camera\ICameraView.h">
-      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
-    </ClInclude>
     <ClInclude Include="Src\Application\Effect\Common\EffectService.h">
       <Filter>Src\Application\Effect\Common</Filter>
     </ClInclude>
@@ -1476,9 +1431,6 @@
     <ClInclude Include="Src\Application\Definitions\Camera\CameraProfile.h">
       <Filter>Src\Application\Definitions\Camera</Filter>
     </ClInclude>
-    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraProfileControllerComponent.h">
-      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
-    </ClInclude>
     <ClInclude Include="Src\Application\Definitions\Scene\EnvironmentData.h">
       <Filter>Src\Application\Definitions\Scene</Filter>
     </ClInclude>
@@ -1496,6 +1448,42 @@
     </ClInclude>
     <ClInclude Include="Src\Application\Definitions\Map\CameraSettings.h">
       <Filter>Src\Application\Definitions\Map</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraCollisionSolver.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraComponent.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraDirector.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraFollowSolver.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraRigConfig.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraShakeSolver.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraSmoothing.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraTargetComponent.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\CameraTypes.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\FixedPoseCameraController.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\ICameraView.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Camera\LockOnAim.h">
+      <Filter>Src\Application\Components\GamePlay\Camera</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

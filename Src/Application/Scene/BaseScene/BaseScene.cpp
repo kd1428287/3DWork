@@ -197,5 +197,7 @@ std::vector<SpawnMarkerDef> BaseScene::BuildMap()
 GameObject* BaseScene::CreateCamera(GameObject* target)
 {
 	CameraFactory cameraFactory;
-	return cameraFactory.CreateCamera(*objManager_, target, 0, sceneData_.camera);
+	CameraRigConfig config;
+	config.profilePath = sceneData_.camera;
+	return cameraFactory.CreateCamera(*objManager_, config);
 }

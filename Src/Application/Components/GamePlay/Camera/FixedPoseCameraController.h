@@ -1,16 +1,16 @@
 #pragma once
-#include "CameraDirectorComponent.h"
+#include "CameraDirector.h"
 
 // ============================================================
 // 検証用: 固定姿勢を返すだけのコントローラ。
-// CameraDirectorComponentのスタック/ブレンド/解放の動作確認に使う。
+// CameraDirectorのスタック/ブレンド/解放の動作確認に使う。
 // durationを指定すると、その秒数でEvaluateがfalseを返して自動終了する。
 //
 // 使用例(デバッグキー等から):
 //   CameraRequest req;
 //   req.controller = std::make_shared<FixedPoseCameraController>(pose, 3.0f);
 //   req.priority = 10;
-//   director->Push(std::move(req));
+//   director.Push(std::move(req));
 // ============================================================
 class FixedPoseCameraController : public ICameraController {
 public:

@@ -25,8 +25,8 @@ private:
 		CameraComponent* camera = objManager_.GetActiveCamera();
 		if (camera == nullptr) return;
 
-		CameraShakeComponent* shake = camera->GetOwner()->GetComponent<CameraShakeComponent>();
-		if (shake != nullptr) shake->AddTrauma(e.trauma);
+		/*CameraShakeComponent* shake = camera->GetOwner()->GetComponent<CameraShakeComponent>();
+		if (shake != nullptr) shake->AddTrauma(e.trauma);*/
 	}
 
 	void OnCameraShakeSettings(const Events::CameraShakeSetting e)
@@ -34,14 +34,14 @@ private:
 		CameraComponent* camera = objManager_.GetActiveCamera();
 		if (camera == nullptr) return;
 
-		CameraShakeComponent* shake = camera->GetOwner()->GetComponent<CameraShakeComponent>();
+		/*CameraShakeComponent* shake = camera->GetOwner()->GetComponent<CameraShakeComponent>();
 		if (shake != nullptr)
 		{
 			if (e.perSecond >= 0)shake->SetTraumaDecay(e.perSecond);
 			if (e.frequency >= 0)shake->SetNoiseFrequency(e.frequency);
 			if (e.posAmplitude != Math::Vector3(0, 0, 0))shake->SetPositionAmplitude(e.posAmplitude);
 			if (e.rotAmplitude != Math::Vector3(0, 0, 0))shake->SetRotationAmplitude(e.rotAmplitude);
-		}
+		}*/
 	}
 
 	ObjectManager& objManager_;

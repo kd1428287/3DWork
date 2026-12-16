@@ -6,6 +6,8 @@
 
 // ============================================================
 // イベントカメラ等の「特殊な制御された挙動」を受け入れる仕組み。
+// ※ コンポーネントではなく、CameraComponentが所有する部品。
+//   取得はCameraComponent::GetDirector()。
 // ※ 今回のスコープは仕組みのみ。具体的なコントローラ(カットシーン用の
 //    軌道、ボス登場演出等)は含まない。検証用にFixedPoseCameraController.hがある。
 //
@@ -79,9 +81,8 @@ struct CameraRequest {
 	}
 };
 
-class CameraDirectorComponent : public ComponentBase {
+class CameraDirector {
 public:
-	explicit CameraDirectorComponent(GameObject* owner) : ComponentBase(owner) {}
 
 	// リクエストを積む。controllerが空なら無効(kInvalidCameraRequestId)。
 	CameraRequestId Push(CameraRequest request) {
