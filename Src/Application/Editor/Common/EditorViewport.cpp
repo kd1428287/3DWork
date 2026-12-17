@@ -1,4 +1,5 @@
-﻿#include "Application/main.h"
+﻿
+#include "Application/main.h"
 
 #include "EditorViewport.h"
 
@@ -134,7 +135,6 @@ void EditorViewport::DrawSceneWindow(bool editorEnabled)
 		m_screenPos = ImGui::GetCursorScreenPos();
 		m_screenSize = regionSize;
 
-		// ※ KdTextureがSRVを保持している前提。実際のアクセサ名が違う場合はここを合わせてください
 		ImGui::Image((ImTextureID)m_sceneColor->WorkSRView(), regionSize);
 	}
 

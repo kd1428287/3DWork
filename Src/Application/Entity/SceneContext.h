@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "Handle.h"
 
 class EventBus;
@@ -17,7 +17,7 @@ class EffectDispatcher;
 //
 // 「カメラ」のように"Sceneに1つだけの既知の対象"への参照が増える
 // たびに、GameObject自体にポインタを1つずつ生やしていくと、
-// 以前ComponentBaseが描画フックで肥大化したのと同じ問題が起きる。
+// GameObjectが肥大化していく。
 // そのため、この手の「シーン全体に共有したい非所有参照」は
 // すべてここにまとめ、GameObjectはSceneContext*を1つだけ持つ。
 //

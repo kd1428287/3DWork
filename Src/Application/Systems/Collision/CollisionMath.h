@@ -1,4 +1,5 @@
-﻿#pragma once
+﻿
+#pragma once
 
 // 当たり判定の純粋な幾何計算だけを集めた場所。
 namespace CollisionMath
@@ -211,8 +212,7 @@ namespace CollisionMath
 
 				t = (b * s + f) / e;
 
-				// tが[0,1]の外に出た場合、その端点に固定してsを求め直す
-				// (Ericson本のロバスト化版と同じ処理)。
+				// tが範囲外なら端点に固定してsを求め直す。
 				if (t < 0.0f) {
 					t = 0.0f;
 					s = std::clamp(-c / a, 0.0f, 1.0f);
@@ -281,13 +281,8 @@ namespace CollisionMath
 		return axisPoint + dir * (c.radius / len);
 	}
 
-	// レイ vs Capsule。円柱の側面(無限円柱として交点を求め、線分の範囲内かで
-	// 絞り込む)+両端の半球(RayVsSphereをそのまま流用)、の3パーツに分けて
-	// 判定し、最も手前のヒットを採用する。
-	// ※レイの発射点がカプセル内部から始まっているケースは円柱側面については
-	//   厳密に扱えていない(RayVsAABBと同様の簡易実装。発射点が内部にある
-	//   状況は「攻撃判定の中に元々いる」ような特殊ケースなので、実用上は
-	//   Enter/Exit判定(CollisionSystem側)で別途カバーされる想定)。
+	// レイ vs Capsule。側面と両端の半球に分けて、最も手前を採用する。
+	// 始点がカプセル内部の場合、側面の判定は正確ではない。
 	inline RayHitResult RayVsCapsule(
 		const Math::Vector3& rayOrigin, const Math::Vector3& rayDir, float rayRange,
 		const Capsule& capsule)
@@ -367,8 +362,7 @@ namespace CollisionMath
 	}
 
 
-	// ※ レイの発射点が既にAABB内部から始まっているケースは
-	//   「当たらない」扱いにする簡易実装(前進方向の脱出交点は求めない)。
+	// 始点がAABB内部の場合は当たらない扱い。
 	inline RayHitResult RayVsAABB(
 		const Math::Vector3& rayOrigin, const Math::Vector3& rayDir, float rayRange,
 		const Math::Vector3& boxCenter, const Math::Vector3& boxHalf)
@@ -514,8 +508,7 @@ namespace CollisionMath
 	}
 
 	// AABB vs 三角形1枚
-	// 正確な交差判定にはSAT(分離軸判定/13軸)を使うが、押し出し量・向きの
-	// 計算は「三角形の平面法線方向にBOXを投影して押し出す」近似で行う
+	// 判定はSAT(13軸)、押し出しは三角形の法線方向への投影で近似。
 	inline OverlapResult AABBVsTriangle(
 		const Math::Vector3& boxCenter, const Math::Vector3& boxHalf,
 		const Math::Vector3& v0, const Math::Vector3& v1, const Math::Vector3& v2)
@@ -628,16 +621,8 @@ namespace CollisionMath
 
 	// OBB(回転を考慮するBOX)の判定
 
-	// 実装方針:「一方のBOXのローカル座標系(回転を打ち消した空間)に
-	// 相手を持ち込んでから、既存のAABB用の関数を再利用する」という
-	// 手法を基本にしている。
-	//   - 球・レイ相手: 球もレイも回転に依存しない形状なので、BOXの
-	//     ローカル空間に持ち込めばそのままAABBVsシリーズが使える。
-	//   - 三角形相手: 三角形の3頂点をBOXのローカル空間に持ち込めば、
-	//     やはりAABBVsTriangle(SAT)がそのまま使える。
-	//   - OBB相手(BOX同士): 相手も回転しているため、片方をローカル空間に
-	//     持ち込むだけでは軸並行にならない。この組み合わせだけは
-	//     15軸(両BOXの主軸3+3、主軸同士の外積9)のSATを別途実装する。
+	// 基本は相手をBOXのローカル空間に移してAABB用の関数を使う。
+	// OBB同士だけは15軸のSATで判定する。
 	struct OrientedBox
 	{
 		Math::Vector3		center{};
@@ -710,12 +695,8 @@ namespace CollisionMath
 		return result;
 	}
 
-	// Capsule vs OBB。BOXのローカル空間(回転を打ち消した空間)へ線分の
-	// 両端だけ持ち込み、「線分上の点をBOXの範囲にクランプ→そのクランプ
-	// 結果に最も近い線分上の点」を数回往復させて最近接点対に近似収束させる
-	// (CapsuleVsTriangleと同じ交互射影の考え方。BOXは各軸へのクランプが
-	// そのまま最近接点になる凸形状なので、三角形の場合よりむしろ単純)。
-	// 収束後はSphereVsAABBに委譲し、結果をワールド空間へ戻す。
+	// Capsule vs OBB。BOXのローカル空間で最近接点を往復して近似し、
+	// SphereVsAABBで判定する。
 	inline OverlapResult CapsuleVsOBB(const Capsule& capsule, const OrientedBox& box)
 	{
 		Math::Quaternion invRot;

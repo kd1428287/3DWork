@@ -1,4 +1,5 @@
-﻿#pragma once
+﻿
+#pragma once
 #include "Application/Definitions/Character/Player/PlayerCombatTypes.h"
 #include "Application/Definitions/Character/Player/PlayerInputTypes.h"
 #include "Application/Definitions/Character/Common/StateMachine/StateMachine.h"
@@ -20,8 +21,7 @@ public:
 	virtual float GetElapsed() const = 0;
 
 	// 次のアクションへの遷移可否（デフォルトは不可）。
-	// Guardもここに揃えることで、PlayerActionDispatcher側にCombatStateの
-	// ハードコード判定を書かずに済むようにする。
+	// Guardもここに揃え、呼び出し側でCombatStateを直接判定しないようにする。
 	virtual bool CanStartAttack(const PlayerStateContext* ctx) const { return false; }
 	virtual bool CanStartEvade(const PlayerStateContext* ctx) const { return false; }
 	virtual bool CanStartGuard(const PlayerStateContext* ctx) const { return false; }
@@ -29,7 +29,7 @@ public:
 
 	// ガードキーを離した際に即座に解除してよいか(デフォルトは常に許可)。
 	// StateGuardがパリィ成功演出中だけfalseを返し、演出を強制的に
-	// 見せ切る(PlayerActionDispatcher参照)。
+	// 見せ切る。
 	virtual bool CanReleaseGuard(const PlayerStateContext* ctx) const { return true; }
 
 	// 入力ディスパッチャ向けの統一窓口。個別のCanStartXxxへ振り分けるだけ。
@@ -124,7 +124,7 @@ public:
 	float GetElapsed() const override { return elapsed_; }
 
 	bool IsInJustEvadeWindow(const PlayerStateContext* ctx) const override;
-	bool IsInvincible(const PlayerStateContext* ctx) const override; // 追加
+	bool IsInvincible(const PlayerStateContext* ctx) const override;
 
 private:
 	CombatState phase_ = CombatState::Evade;
@@ -158,19 +158,13 @@ public:
 	void ParrySuccess(PlayerStateContext* ctx);
 	void GuardHit(PlayerStateContext* ctx);
 
-	// ガードキー解放時にPlayerActionDispatcherから
-	// 呼ばれる解除要求。ここではまだNoneへ遷移せず、終了アニメーション
-	// (endAnimationName)の再生を開始するだけ。endDuration経過後、
-	// Update()側が自律的にChangeStateToNone()する(StateAttackの
-	// Recovery終了と同じ考え方)。
+	// ガードキーを離したときに呼ぶ。終了アニメーションを再生し、
+	// endDuration後にUpdate()でNoneへ戻る。
 	void RequestRelease(PlayerStateContext* ctx);
 
 private:
-	// パリィ判定はGuard内部のサブフェーズとして扱う。
-	// ParrySuccessは時間経過ではなくNotifyParrySuccess()による外部通知で
-	// 開始し、parrySuccessDuration秒経過で自動的にNormalBlockへ戻る
-	// (GetGuardPhase()参照。CombatStateやControllerには手を入れず
-	//  Guard内部だけで完結させる、という元々の方針を踏襲)。
+	// パリィはGuard内のサブフェーズ。NotifyParrySuccess()で始まり、
+	// parrySuccessDuration秒でNormalBlockに戻る。
 	enum class GuardPhase { JustWindow, NormalBlock, ParrySuccess, Release };
 	GuardPhase GetGuardPhase(const PlayerStateContext* ctx) const;
 

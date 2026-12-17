@@ -2,7 +2,7 @@
 
 #include <algorithm>
 #include <vector>
-#include "Application/Components/Physics/Collision/ColliderComponent.h" 
+#include "Application/Components/Physics/Collision/ColliderComponent.h"
 
 // ============================================================
 // Player/Enemy等、複数キャラクターのFactory/Definitionで共通して
@@ -49,10 +49,6 @@ struct WeaponDefinition
 
 	Math::Vector3 socketLocalPosition;
 	// Yaw, Pitch, Roll（度数）。
-	// 注意: 既存実装ではYawだけ度数のままCreateFromYawPitchRollに渡され、
-	// Pitchのみ XMConvertToRadians を通す非対称な呼び出しになっている
-	// （PlayerFactory.cpp参照）。データ化にあたっても見た目を変えないよう、
-	// 挙動はそのまま踏襲している。直すなら別タスクとして意図的に。
 	Math::Vector3 socketLocalEulerRotationDeg;
 
 	WeaponColliderDefinition hitBox;
@@ -91,7 +87,7 @@ struct MotionClipData
 	int			endFrame = 0;
 	bool		isForce = true;
 
-	// 空なら従来の等速再生。あればdurationを各weightの比で分配して再生する
+	// 空なら等速再生。あればdurationを各weightの比で分配して再生する
 	std::vector<MotionSegment> segments;
 
 	// 経過秒 → 再生位置(0〜1)。durationが無効なら先頭を返す

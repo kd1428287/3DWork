@@ -1,4 +1,5 @@
-﻿#pragma once
+﻿
+#pragma once
 
 #include "../Common/CombatData.h"
 #include "../Common/CharacterDefinitionCommon.h"
@@ -34,14 +35,7 @@ enum class CombatState
 
 
 
-// Playerが「先行入力として覚えておきたいコマンド」の語彙。
-// CharacterInputBufferComponent<TCommand>(../Common/
-// CharacterInputBufferComponent.h)はコマンドの語彙に依存しない汎用の
-// 入れ物であり、この列挙型自体はPlayer固有の値としてここに置く
-// (将来Enemy AIが同じ仕組みを使う場合は、EnemyCommandのような
-//  別の語彙をEnemy側のヘッダに定義し、
-//  CharacterInputBufferComponent<EnemyCommand>を使えばよい。
-//  Playerの語彙をEnemy側へ流用する必要は無い)。
+// 先行入力として覚えておくコマンド。
 enum class ActionCommand
 {
 	Attack,
@@ -159,9 +153,7 @@ struct ComboLink
 	// この入力コマンドが来たときにこのリンクを辿る候補になる。
 	ActionCommand requiredCommand = ActionCommand::Attack;
 
-	// 同じrequiredCommandを持つLinkが複数ある場合、値が小さい方から
-	// 順に(コントローラー側の追加条件と合わせて)チェックし、最初に
-	// 成立したものを採用する。分岐が無いなら既定の0のままでよい。
+	// 同じ入力のLinkが複数ある場合は、値が小さい方から判定する。
 	int priority = 0;
 
 	// 繋がる先の攻撃id(PlayerAttackDefinition::id)。存在しないidを
@@ -169,30 +161,22 @@ struct ComboLink
 	std::string nextAttackId;
 };
 
-// Player用の1技分のデータ。EnemyAttackDefinition(EnemyAIData.h)と
-// 対になる構成で、汎用のAttackDataをメンバに持ち、Player固有の
-// コンボ接続情報を添える。
+// Player用の1技分のデータ。
 struct PlayerAttackDefinition
 {
 	std::string id; // PlayerAttackTable内でユニークな識別子
 
 	AttackData attack; // 汎用の攻撃データ(CombatData.h、Enemyと共通)
 
-	// Recovery中(attack.cancelData.comboWindowAfterRecovery込み)に
-	// 入力があった場合、ここに列挙されたLinkのうち条件に合うものへ
-	// 遷移する。空なら、ここでコンボが終了する
-	// (単発技・フィニッシュ技はこれで表現する)。
+	// Recovery中の入力で遷移する候補。空ならコンボ終了。
 	std::vector<ComboLink> comboLinks;
 
-	// Idle(非コンボ中)から、この攻撃へ直接入るための入力コマンド。
-	// 未設定(std::nullopt)なら、他の攻撃のcomboLinks経由でしか
-	// 辿り着けない技として扱う(=分岐でしか出さない派生フィニッシュ用)。
+	// 非コンボ中にこの技を出す入力。
+	// std::nulloptならcomboLinks経由でのみ出る。
 	std::optional<ActionCommand> entryCommand = ActionCommand::Attack;
 };
 
-// Playerが持つ全攻撃データの一覧。PlayerStatusControllerはこれを
-// 1つ保持し、現在の攻撃id(comboIndex_の代わり)を文字列で追跡する形に
-// なる。
+// 全攻撃データの一覧。現在の攻撃はidで追跡する。
 struct PlayerAttackTable
 {
 	std::vector<PlayerAttackDefinition> attacks;
@@ -222,10 +206,6 @@ struct PlayerAttackTable
 };
 
 // --- 回避1回分のデータ全体 -----------------------------------------
-// (旧名EvadeMoveData。中身はevadeDistance/evadeDirection以外にも
-// 秒数・ジャスト回避判定窓・方向別アニメーション名まで含んでおり、
-// 「Move(移動)」だけを表す名前ではなくなっていたため、AttackData/
-// GuardDataと同じ「〜Data」の命名に揃えた。)
 struct EvadeData
 {
 	float activeDuration = 0.25f;
@@ -266,9 +246,7 @@ struct MovementPhaseClips
 	bool endUseRootMotion = true;
 };
 
-// ロックオン中のWalk(歩行)8方向分の、Loopのみのクリップ名。
-// ロックオン中は向きを固定したまま8方向のいずれかを再生するだけで、
-// Start/Endは持たない。
+// ロックオン中の8方向歩き(Loopのみ)。
 struct WalkLockedAnimationSet
 {
 	std::string forward;
@@ -296,12 +274,8 @@ struct WalkLockedAnimationSet
 	}
 };
 
-// Walk(歩行)のアニメーションデータ一式。
-// forward: 非ロックオン中に常に使う、前進のStart/Loop/End
-//          (非ロック時は入力方向へ向き直してから前進するため、
-//           キャラクター視点では常に「前方」の1種類のみで済む)。
-// locked:  ロックオン中、向きを固定したまま入力方向で切り替える8方向の
-//          Loopのみのクリップ。
+// forward: 非ロックオン中の前進(Start/Loop/End)
+// locked:  ロックオン中の8方向(Loopのみ)
 struct WalkAnimationSet
 {
 	MovementPhaseClips forward;
@@ -331,18 +305,13 @@ struct GuardData
 	MotionClipData hit;
 	MotionClipData end;
 
-	// Guard中(start/loop/parry/hit/end全て)のルートモーション移動量に
-	// 掛ける倍率。ルートモーションが動きすぎる場合、1.0未満にして抑制する
-	// (RootMotionApplierComponent::SetRootMotionWarp参照)。既定1.0は無効化なし。
+	// Guard中のルートモーション移動量の倍率。1.0で抑制なし。
 	float rootMotionScale = 1.0f;
 };
 
 // --- スタン(被弾リアクション)のデータ全体 -----------------------------
-// 「怯み→基の姿勢に戻る」までが1本のクリップに収録されているため、
-// AttackData::phaseDataと同じ考え方(同じクリップをstartFrame/endFrameで
-// 区切り、複数フェーズとして繋げて再生する)を採用する。
-// Reaction/Recoveryとも、クリップ内のフレーム範囲・秒数・キャンセル猶予を持つ
-// (スタン時間は攻撃側ではなく、食らった側のStateが決める)。
+// 1本のクリップをフレーム範囲でReaction/Recoveryに分けて再生する。
+// スタン時間は食らった側で決める。
 struct StaggerPhaseData
 {
 	std::string animationName; // Reaction/Recovery共通の1本のクリップ
@@ -388,9 +357,5 @@ struct DeadData
 	std::string se;
 };
 
-// 以前は配列サイズ(コンボ段数の上限)そのものを表す定数だったが、
-// コンボ木への移行に伴い固定長配列という前提が無くなったため、
-// 役割を「1回のコンボで辿った段数がこれを超えたら想定外のループと
-// みなしてassertする」デバッグ用の安全弁に変更した
-// (PlayerAttackTable::comboLinksの循環参照による無限ループ検出用)。
+// comboLinksの循環を検出するための上限段数(超えたらassert)。
 constexpr int kMaxComboChainLength = 6;

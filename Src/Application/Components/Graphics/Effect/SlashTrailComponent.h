@@ -1,9 +1,10 @@
-﻿#pragma once
+﻿
+#pragma once
 #include <string>
 #include <vector>
 #include <unordered_map>
 #include <cassert>
-#include "Application/Effect/SlashTrail/SlashTrailDispatcher.h"	// ※実際のパスに合わせて修正
+#include "Application/Effect/SlashTrail/SlashTrailDispatcher.h"
 
 // 軌跡の根元(base)と先端(tip)。部位のローカル座標。
 struct SlashTrailShape

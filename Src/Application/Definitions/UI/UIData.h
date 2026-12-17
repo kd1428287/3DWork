@@ -1,6 +1,6 @@
+﻿
 #pragma once
 
-// ※ DirectXTK(SimpleMath) は既存のPCH等で読み込まれている前提です。
 #include <cstdint>
 #include <filesystem>
 #include <fstream>

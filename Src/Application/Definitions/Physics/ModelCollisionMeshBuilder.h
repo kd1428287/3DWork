@@ -1,4 +1,5 @@
-﻿#pragma once
+﻿
+#pragma once
 
 #include "Application/Definitions/Physics/TriangleMeshData.h"
 
@@ -23,11 +24,7 @@
 //
 // 使用例:
 //   auto meshData = KdModelCollisionMeshBuilder::Build(modelData);
-//   colliderComponent->AddMesh("terrain", meshData, ColliderLayer::Ground);
-//
-// ※ TriangleMeshData の実際のメンバ名がここで想定しているもの
-//   (positions / triangles / boundsCenter / boundsRadius)と異なる場合は、
-//   該当箇所だけ実際の定義に合わせて調整してください。
+//   colliderComponent->AddMesh("terrain", meshData, ColliderCategory::Ground);
 // ============================================================
 namespace KdModelCollisionMeshBuilder
 {

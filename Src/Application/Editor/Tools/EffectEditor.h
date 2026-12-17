@@ -51,21 +51,11 @@ struct EffectObject
 //	マップ配置エフェクトの描画は3D描画パス側(半透明描画のタイミング)から
 //	DrawPreviewParticles() を呼び出して行う(ゲームカメラ・メインシーンのRTに合成される)。
 //
-//	これとは別に、選択中の1エフェクトだけを専用カメラ・専用のオフスクリーンバッファに
-//	描画する「Effect Preview」ウィンドウを持つ。EditorViewport(ゲーム画面をオフスクリーンに
-//	描いてImGui::Imageで表示するクラス)と全く同じパターンを踏襲しており、ゲームのメインシーン・
-//	ゲームカメラとは完全に独立している。
-//	・RenderPreviewViewport() ： 3D描画パス側から、メインシーン描画・DrawPreviewParticles()とは
-//	  別に1回呼ぶ(EditorViewport::BeginSceneDraw()と同様、呼び出し前後でRT/ビューポート/
-//	  カメラ定数バッファを退避・復元するため、メインシーンの描画状態には一切影響しない)
-//	・DrawPreviewWindow()     ： ImGui描画パス側から呼ぶ(Update()内で自動的に呼ばれる)
-//
-//	※ ImGuizmo::BeginFrame() はMapEditor::Update()側で呼ばれている前提のため、
-//	  ここでは呼ばない(1フレームに複数回呼ぶと内部状態がおかしくなるため)
-//
-//	保存/読み込みはEffectDataLoader(EffectDispatcherと共有するJSONスキーマ)経由で行う。
-//	鍔迫り合いの火花(WeaponClashParry/WeaponClashBlock)も専用データ型は持たず、
-//	m_objects内の通常のEffectObjectとして扱われる(GPUParticleParams::Layers参照)。
+//	選択中のエフェクトは「Effect Preview」ウィンドウで、ゲームとは独立して描画する。
+//	・RenderPreviewViewport() ：3D描画パス側から1回呼ぶ
+//	・DrawPreviewWindow()     ：Update()内で呼ばれる
+//	・ImGuizmo::BeginFrame()はMapEditor側で呼ぶので、ここでは呼ばない
+//	保存/読み込みはEffectDataLoaderを使う。
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 class EffectEditor
 {
@@ -155,7 +145,7 @@ private:
 	// EffectDataFile::Groupsと同じ形。Load()/Save()でそのまま読み書きする
 	std::unordered_map<std::string, std::vector<std::string>>	m_groups;
 
-	// 現在Effect Previewウィンドウに表示しているグループ名。空なら従来通りm_selected単体を表示する。
+	// 現在Effect Previewウィンドウに表示しているグループ名。空ならm_selected単体を表示する。
 	// Hierarchyで個別オブジェクトを選択した瞬間にクリアされる(単体プレビューへ戻る)
 	std::string					m_previewedGroup;
 

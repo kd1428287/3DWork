@@ -1,3 +1,4 @@
+﻿
 
 // PlayerStatusController.h
 #pragma once
@@ -133,7 +134,7 @@ public:
 	void ClearLockOn();
 	bool IsLockedOn() const;
 
-	// --- 武器の装備登録(PlayerFactory等、Stateの外から呼ぶ用) ---
+	// --- 武器の装備登録(Stateの外から呼ぶ) ---
 	void SetWeapon(Handle<WeaponComponent> weapon);
 
 	// --- 判断層(既定はPlayerJudge。Awakeより前に差し替えると既定は作られない) ---
@@ -221,4 +222,4 @@ private:
 	StateMachine<PlayerStateContext, IPlayerState> stateMachine_;
 
 	static constexpr const char* kMainWeaponSlot = "Main";
-};
+};

@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -8,8 +8,7 @@
 // イベントカメラ等の「特殊な制御された挙動」を受け入れる仕組み。
 // ※ コンポーネントではなく、CameraComponentが所有する部品。
 //   取得はCameraComponent::GetDirector()。
-// ※ 今回のスコープは仕組みのみ。具体的なコントローラ(カットシーン用の
-//    軌道、ボス登場演出等)は含まない。検証用にFixedPoseCameraController.hがある。
+// ※ 具体的なコントローラは含まない。検証用にFixedPoseCameraController.hがある。
 //
 // 使い方:
 //   1. ICameraControllerを実装する(Evaluateで毎フレームの姿勢を返す)

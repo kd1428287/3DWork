@@ -1,23 +1,16 @@
-﻿#pragma once
+﻿
+#pragma once
 
 // ============================================================
 // キャラクター(人型オブジェクト)の体格に関わる、複数箇所で
 // 一致していなければならない値をここに集約する。
 //
-// 経緯: 「Transform原点から足裏までの距離」という同じ意味の値が、
-// 以前はGroundSensorComponentのデフォルト値・EnemyFactory・
-// PlayerFactoryにそれぞれ独立した定数として書かれていた。
-// GroundSensorComponentが接地レイを飛ばす基準の高さと、Bodyコライダー
-// (物理的な押し返しに使う形状)の下端の高さは本来1つの依存関係で
-// あるにもかかわらず別々に管理されていたため、片方だけ変更すると
-// 「Bodyコライダーで地面に静止しているのに、接地レイの発射点が
-// ズレていて接地を検出できず、重力が際限なく積み上がって最終的に
-// 地面を貫通する」という不具合を引き起こした(実際に発生した不具合)。
+// GroundSensorComponentの接地レイの基準高さと、Bodyコライダーの下端は
+// 一致させること。ずれると接地を検出できず、重力が積み上がって地面を貫通する。
 //
 // 使い方:
 //   - GroundSensorComponentはfootOffsetの既定値としてここを参照する。
-//   - 各Factory(EnemyFactory/PlayerFactory等)は、Bodyコライダーの
-//     下端(・対称配置の場合は上端も)の位置をここから計算する。
+//   - Bodyコライダーの下端(対称配置の場合は上端も)の位置はここから計算する。
 //   - GroundSensorComponentに明示的に別の値をセットした場合は、
 //     必ずBodyコライダー側の寸法もそれに合わせて変更すること
 //     (この一元管理はあくまで「デフォルトの食い違い」を防ぐためのもので、
@@ -50,9 +43,6 @@ namespace CharacterCollisionDefaults
 	constexpr float kBodyWidth = 0.6f;
 
 	// 目線の高さ(足裏からの距離)。kHeight(頭頂)より低い値を想定。
-	// カメラの注視点オフセット(PlayerFactory::CameraTargetComponent等)や、
-	// ロックオン時にカメラが狙う高さの基準として使う。現状は
-	// PlayerFactory.cpp側にマジックナンバー(1.5f)で直書きされている値を
-	// ここへ一元化する想定。
+	// カメラの注視点オフセット(CameraTargetComponent)の既定値。
 	constexpr float kEyeHeight = 1.6f;
 }

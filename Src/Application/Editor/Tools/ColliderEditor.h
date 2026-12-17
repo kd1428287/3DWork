@@ -96,7 +96,7 @@ private:
 	bool	m_focused = false;
 
 	// Prefab
-	char						m_prefabPathBuf[260] = "Asset/Data/Prefab/Player.json";	// ※実際の置き場所に合わせる
+	char						m_prefabPathBuf[260] = "Asset/Data/Prefab/Player.json";
 	nlohmann::ordered_json		m_prefabRoot;
 	std::vector<PrefabNode>		m_prefabNodes;
 	int							m_prefabIndex = -1;

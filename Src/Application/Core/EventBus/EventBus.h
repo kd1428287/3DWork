@@ -39,7 +39,7 @@ public:
 		subscribers.clear();
 	}
 
-	// イベント購読 (SubscriptionId を返す従来型)
+	// イベント購読 (SubscriptionId を返す)
 	template <typename T>
 	SubscriptionId Subscribe(std::function<void(const T&)> callback) {
 		auto wrapper = [callback](const Event& e) {

@@ -30,7 +30,7 @@ public:
 	virtual void NotifyGuardHit() = 0;
 
 	// 体幹崩壊(満タン)の扱いを自前で行うか。trueなら体幹をResetせずEnterStagger(true)だけ通知し、
-	// 崩れ状態への遷移とResetは受け取った側が行う。既定は従来どおり(false)。
+	// 崩れ状態への遷移とResetは受け取った側が行う。既定はfalse。
 	virtual bool HandlesPostureBreak() const { return false; }
 
 	// 今無敵か(回避中・致命中など)。trueなら被弾を一切受け付けない。既定は無敵なし。

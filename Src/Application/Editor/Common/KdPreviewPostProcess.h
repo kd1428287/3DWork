@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 //============================================================
 // KdPreviewPostProcess
@@ -9,7 +9,7 @@
 //	  Bloomは「srcBright(Bright/加算描画専用のオフスクリーン)に描かれた内容をぼかして
 //	  srcColorへ加算合成する」だけの単純な処理で、本編のLightBloomProcess()と違い
 //	  シーン全体からの輝度抽出(閾値によるBrightPS抽出)は行わない。エフェクトプレビューは
-//	  元々パーティクルしか描いていないため、Bright方面の直接描画だけで十分な為
+//	  パーティクルしか描いていないため、Bright方面の直接描画だけで十分な為
 //	・VS/PS/定数バッファは本編用シングルトンであるKdPostProcessShaderのものを
 //	  そのまま使い回す(KdPostProcessShader::ApplyColorGradeOnly()/GenerateBlurTexture()経由)。
 //	  このクラス自身が持つのは「プレビューサイズに合わせた出力・Bloom用テクスチャ」と
@@ -17,7 +17,7 @@
 //	・本編のKdPostProcessShaderが持つ固定サイズのRTPack群(m_postEffectRTPack等)には
 //	  一切触れないため、本編のポストプロセスパイプラインへの影響は無い。
 //
-//	使い方(想定)：
+//	使い方：
 //		EffectEditor/MapEditorの RenderPreviewViewport() 内で、
 //		プレビュー用オフスクリーンへの描画が全て終わった直後に
 //			m_previewPostProcess.Apply(m_previewViewport.Color, m_previewViewport.Bright);

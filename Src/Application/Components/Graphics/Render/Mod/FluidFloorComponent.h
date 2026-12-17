@@ -1,7 +1,8 @@
+﻿
 #pragma once
 #include "../../../Tags/IRenderStateModifier.h"
 #include "../../../Tags/IRenderable.h"
-#include "Framework/Shader/PostProcessShader/FluidSimulator.h"	// includeパスは配置に合わせて調整
+#include "Framework/Shader/PostProcessShader/FluidSimulator.h"
 #include "Application/Core/EventBus/Events/EffectEvents.h"
 
 // 床の墨の設定。ワールドXZの範囲と、床の高さ等(未指定のキーは初期値)

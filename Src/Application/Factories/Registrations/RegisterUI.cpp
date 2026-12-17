@@ -1,3 +1,4 @@
+﻿
 // UI(ゲージ・テキスト・画像・ボタン)とボス識別のコンポーネント登録。
 
 #include <sstream>
@@ -15,7 +16,7 @@
 #include "Application/Core/EventBus/Events/EffectEvents.h"
 #include "Application/Systems/SelectableManager.h"
 
-// UI(配置フォルダは実際の場所に合わせて調整)
+// UI
 #include "Application/Components/Graphics/UI/Gauge/GaugeComponent.h"
 #include "Application/Components/Graphics/UI/Gauge/EnemyOverheadGaugeComponent.h"
 #include "Application/Components/Tags/BossTagComponent.h"

@@ -19,7 +19,7 @@ public:
 
 		// 並進: ローカルの移動量にワープ補正(Yaw回転・距離スケール)をかけてから、
 		// 現在の向きでワールドへ変換して加算する。warpRotation_/warpScale_が
-		// 既定値(Identity/1.0)なら、従来通り素のルートモーションと同じ結果になる。
+		// 既定値(Identity/1.0)なら、素のルートモーションと同じ結果になる。
 		const Math::Vector3 localDelta = modelAnimator_->ConsumeRootMotionDelta();
 		if (localDelta.LengthSquared() > 0.0f) {
 			const Math::Vector3 warpedLocal = Math::Vector3::Transform(localDelta, warpRotation_) * warpScale_;

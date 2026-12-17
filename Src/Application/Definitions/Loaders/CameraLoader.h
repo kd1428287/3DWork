@@ -27,7 +27,7 @@ struct CameraProfileFile
 	// 名前で引く。フォールバックの順序:
 	//   空文字         → "default"(警告なし。「指定なし」を意味する)
 	//   未知の名前     → "default"(警告あり)
-	//   "default"も無い → 組み込みの既定値(CameraProfile{}。従来どおりの挙動)
+	//   "default"も無い → 組み込みの既定値(CameraProfile{})
 	const CameraProfile& GetOrDefault(const std::string& name) const;
 };
 

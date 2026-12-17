@@ -118,14 +118,17 @@ namespace
 void RegisterPlayerComponents(ComponentRegistry& registry)
 {
 	registry.Add<PlayerComponent>("Player");
-	registry.AddRaw("PlayerInput", [](BuildContext& ctx, const nlohmann::json&) {
-		PlayerInputComponent* input = ctx.Add<PlayerInputComponent>();
-		if (kVerifyScenario != VerifyScenario::None) {
-			input->SetInputDevice(MakeVerifyScript(kVerifyScenario));
-			// どのシナリオで動いているかを出力ウィンドウに出す(0=None 1=Full ... 8=Engage)。
-			OutputDebugStringA(("PlayerInput: verify scenario = " + std::to_string(static_cast<int>(kVerifyScenario)) + "\n").c_str());
-		}
-		});
+	registry.Add<PlayerInputComponent>("PlayerInput");
+
+	//registry.AddRaw("PlayerInput", [](BuildContext& ctx, const nlohmann::json&) {
+	//	PlayerInputComponent* input = ctx.Add<PlayerInputComponent>();
+	//	if (kVerifyScenario != VerifyScenario::None) {
+	//		input->SetInputDevice(MakeVerifyScript(kVerifyScenario));
+	//		// どのシナリオで動いているかを出力ウィンドウに出す(0=None 1=Full ... 8=Engage)。
+	//		OutputDebugStringA(("PlayerInput: verify scenario = " + std::to_string(static_cast<int>(kVerifyScenario)) + "\n").c_str());
+	//	}
+	//	});
+
 	registry.Add<PlayerLockOnComponent>("PlayerLockOn");
 	registry.Add<PlayerFacingComponent>("PlayerFacing");
 	registry.Add<PlayerInkGaugeComponent>("PlayerInkGauge");

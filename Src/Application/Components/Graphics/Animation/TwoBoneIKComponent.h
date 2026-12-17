@@ -1,4 +1,5 @@
-﻿#pragma once
+﻿
+#pragma once
 #include "TwoBoneIK.h"
 #include "SkeletonComponent.h"
 #include "../../Tags/IAnimationPostProcess.h"
@@ -6,47 +7,11 @@
 // ============================================================
 // TwoBoneIKComponent
 //
-// SkeletonComponentが計算したFK(アニメーション由来)のポーズに対し、
-// 指定した3関節チェーン(root-mid-end。例: 肩-肘-手首、股関節-膝-足首)の
-// 末端(end)をワールド空間の目標位置(target)へ近づけるよう、root/mid
-// 関節のローカル回転を上書きする。腕・脚のどちらにも同じ実装を使い回せる
-// (TwoBoneIK::Solveがチェーンの意味を一切知らないため)。
+// 3関節(root-mid-end)のendを目標位置へ近づけるIK。
+// SkeletonComponent::PostUpdate()から呼ばれ、行列の再計算はそこでまとめて行う。
 //
-// --- 実行順序・複数チェーンについて -----------------------------------
-// IAnimationPostProcessを実装しており、SolveIK()はSkeletonComponentの
-// PostUpdate()(gameplayロジックのUpdate()より"後")から、具体的な型を
-// 問わずGetTagged<IAnimationPostProcess>()経由で呼ばれる。SetTarget()が
-// Update()内でのgameplay結果に依存するケース(照準・接地IK等)を想定した
-// 順序。FKはこれより前(SkeletonComponent::PreUpdate())に完了済みなので、
-// SolveIK()内で参照するFKポーズは同フレームのものであることが保証される。
-//
-// GameObjectは型ごとに1インスタンストまでしか持てない(GameObject.h
-// 参照)ため、左腕・右腕のように複数チェーンを同一GameObjectへ同時に
-// 付けたい場合は、本クラスをそのまま複数付けるのではなく、下記のように
-// 型を分けるだけの薄いサブクラスを用意すること:
-//
-//   class LeftArmIKComponent : public TwoBoneIKComponent {
-//   public:
-//       using TwoBoneIKComponent::TwoBoneIKComponent;
-//   };
-//
-// SolveIK()自体はローカル回転の書き込みのみ行い、CalcNodeMatrices()は
-// 呼ばない(呼ぶと、同一SkeletonComponentに複数のIAnimationPostProcessが
-// 付いている場合にその数だけ再計算が重複してしまうため)。書き換え後の
-// 再計算は、SkeletonComponent::PostUpdate()が全SolveIK()呼び出しの後で
-// 1回だけFinalize()を呼ぶことでまとめて行う。これにより、mid/end以下の
-// 子ボーン(BoneSocketComponent経由で武器を追従させている手首等)の
-// ワールド行列も同フレーム内で正しく更新される。
-//
-// --- 現在の実装の割り切り --------------------------------------------
-// ・endボーン自身の向き(手首の捻り等)は補正しない。root/midの回転
-//   だけを解いて、end位置をtargetへ近づけるところまでに留めている。
-// ・ボーンの解決(FindWorkNode()による名前検索)は初回のSolveIK()呼び出し
-//   時に一度だけ行い、以降は解決済みのNode*を直接使う(RootMotionExtractor
-//   と同じ方式)。初回に見つからなかった場合は毎フレーム再探索しない。
-// ・KdModelWork::FindNode()に、書き込み可能なNode*を返す非const版が
-//   存在する前提で実装している。無ければSkeletonComponent側に
-//   同等のpublicメソッドを1つ追加すること。
+// 同じGameObjectに複数付ける場合は、型を分けたサブクラスを用意する。
+// endの向き(手首の捻りなど)は補正しない。
 // ============================================================
 class TwoBoneIKComponent : public ComponentBase, public IAnimationPostProcess {
 public:
@@ -77,11 +42,7 @@ public:
 
 	void ClearTarget() { hasTarget_ = false; }
 
-	// IAnimationPostProcess実装。SkeletonComponent::PostUpdate()から、
-	// gameplayロジックのUpdate()より後に呼ばれる。ローカル回転の
-	// 書き込みのみを行い、CalcNodeMatrices()の呼び出しは呼び出し元
-	// (SkeletonComponent::PostUpdate()の一括Finalize()呼び出し)に委ねる
-	// (詳細はファイル冒頭の「実行順序・複数チェーンについて」参照)。
+	// SkeletonComponent::PostUpdate()から呼ばれる。ローカル回転を書き込むだけ。
 	void SolveIK() override {
 		if (!hasTarget_ || skeleton_ == nullptr) return;
 
@@ -92,11 +53,8 @@ public:
 		KdModelWork::Node* mid = mid_;
 		KdModelWork::Node* end = end_;
 
-		// 現在(FK)のモデル空間での回転・位置を取得する。オーナー
-		// (GameObject)の回転はrootParent/root/mid全てに等しく乗るだけで、
-		// Inverse(parent)*childの計算過程で相殺されるため、ここでは
-		// オーナーのTransformを合成せず、モデル空間のm_worldTransformを
-		// そのまま扱っても最終的なローカル回転の結果は変わらない。
+		// モデル空間のFKの回転と位置を取得する。オーナーの回転は
+		// ローカル回転の計算で相殺されるので合成しない。
 		Math::Vector3 dummyScale, dummyPos;
 		Math::Quaternion rootParentWorldRot, rootWorldRot, midWorldRot;
 		rootParent->m_worldTransform.Decompose(dummyScale, rootParentWorldRot, dummyPos);
@@ -148,17 +106,11 @@ public:
 			* Math::Matrix::CreateFromQuaternion(midNewLocalRot)
 			* Math::Matrix::CreateTranslation(midLocalPos);
 
-		// ここではCalcNodeMatrices()を呼ばない。SolveIK()はローカル回転の
-		// 書き込みだけを行う関数であり、再計算はSkeletonComponent::
-		// PostUpdate()側の一括Finalize()呼び出しで行われる想定
-		// (詳細はファイル冒頭の「実行順序・複数チェーンについて」参照)。
+		// CalcNodeMatrices()はSkeletonComponent側でまとめて呼ぶ。
 	}
 
 private:
-	// ボーンの解決を初回のみ行い、以降は文字列検索せずポインタを直接使う
-	// (RootMotionExtractorと同じ考え方。見つからなくても毎フレーム
-	// 再探索はしない — モデル未ロード等で一時的に見つからない場合は
-	// そのまま無効なチェーンとして扱われる)。
+	// ボーンの解決は初回のみ。見つからなければ再探索しない。
 	void ResolveBonesIfNeeded() {
 		if (bonesResolved_) return;
 

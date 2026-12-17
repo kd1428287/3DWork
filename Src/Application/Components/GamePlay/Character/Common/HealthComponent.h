@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include <algorithm>
 #include "Application/Core/EventBus/Events/CombatEvents.h"
 
@@ -30,7 +30,7 @@ public:
 	{
 		if (amount <= 0.0f || died_) return;
 
-		// 下限が設定されていれば、それ以下には減らさない(0なら従来どおり)
+		// 下限が設定されていれば、それ以下には減らさない(0なら無効)
 		const float floor = std::min(current_, minHealth_);
 		current_ = std::max(floor, current_ - amount);
 		PublishChanged();

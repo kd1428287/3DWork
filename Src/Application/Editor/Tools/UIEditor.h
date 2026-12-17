@@ -1,6 +1,6 @@
+﻿
 #pragma once
 
-// ※ ImGui / DirectXTK(SimpleMath) は既存のPCH等で読み込まれている前提です。
 #include <functional>
 #include <memory>
 #include <unordered_map>

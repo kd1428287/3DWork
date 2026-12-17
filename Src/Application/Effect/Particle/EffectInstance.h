@@ -7,12 +7,7 @@
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // エフェクト1個分の実行時状態と、更新/発生/描画ロジックを一元管理するクラス
 // ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
-// 【対象範囲】
-//   座標だけで足りる単純エフェクト(GPUParticleParams、HitSpark/FootDust/BloodSplatter等)が対象。
-//   鍔迫り合いの火花(WeaponClashEffectParams / DirectionalSparkLayer)は今回のリファクタ範囲外。
-//   ただし形状定義(DirectionalEmitShape)はEffectParams.h側で両者が共用している。
-//
-// 【使い方(想定)】
+// 【使い方】
 //   EffectInstance instance;
 //   instance.Init(params, textureProvider);
 //     :

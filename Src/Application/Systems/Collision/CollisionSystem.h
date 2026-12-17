@@ -1,4 +1,5 @@
-﻿#pragma once
+﻿
+#pragma once
 
 #include "CollisionMath.h"
 #include "ColliderRegistry.h"
@@ -6,88 +7,27 @@
 #include "CollisionResolver.h"
 
 // ============================================================
-// 当たり判定システム。
-// 押し返し(位置補正)の「集約」と「適用」はCollisionResolverに切り出して
-// いる。以前はこのクラスが検出ループの中で直接Translate()していたが、
-// それだとペア(A,B)を解決してAを動かした直後に後続のペア(A,C)の判定が
-// 既に動いた後の位置で行われてしまい、コライダーの評価順(=ObjectManager
-// への登録順)によって結果が変わる問題があった。今は検出フェーズ
-// (Phase 1)では位置を一切書き換えず、CollisionResolver::AddContact()で
-// 「このコライダーをこの向きにどれだけ押し出すべきか」を溜めるだけにし、
-// 全ペアの検出が終わった後(Phase 1.5)でResolver::Resolve()を1回呼んで
-// まとめて適用する(詳細はCollisionResolver.h参照)。
+// 当たり判定システム。検出 → 押し返し → 通知 の順に処理する。
 //
-// Mesh/Polygon同士(どちらも三角形の集合)の当たり判定は非対応
-// (Overlaps()内でIsTriangleShape(shapeA.shape) && IsTriangleShape(shapeB.shape)
-// のペアは無条件でノーヒット扱いにしている。地形同士がぶつかる状況は
-// 想定しないためで、Unity/PhysXなどでも非凸メッシュ同士の衝突は基本的に
-// サポートされないのと同じ理由)。
+// ・検出中に位置を動かすと判定順で結果が変わるため、押し返しは後でまとめて適用する。
+// ・Publish()は同期呼び出しなので、検出中に呼ぶと形状リストが書き換わる恐れがある。
+// ・コールバック内での破棄は RequestRemoveComponent() などの予約系APIを使う。
+// ・新しいイベント型は Event を継承する。
 //
-// 今回のスコープ(意図的に簡略化している点。改良時の見取り図として
-// 明記しておく):
-//   - ブロードフェーズ無し。全ペアを総当たりでチェックする(O(n^2))。
-//     コライダー数が増えたら空間分割(グリッド/BVH等)の導入を検討する。
-//     (Mesh/Polygon形状は各形状エントリ自身が持つ境界球による足切りは
-//      あるが、コライダー一覧全体に対する空間分割ではない)
-//   - 押し返し(位置補正)は実装済み(CollisionResolver参照)だが簡易版。
-//     質量を考慮しない(静的/非静的の二値のみ)。複数接触の同時解決は、
-//     真の連立解法ではなく「既に押し出し済みの分を差し引いて不足分だけ
-//     追加する」逐次的な近似(CollisionResolver::Resolve()参照)。
-//     トルク(回転方向の応答)は無く並進移動のみ、という制約がある。
-//   - 連続衝突検出(トンネリング対策)は無い。1フレームで貫通するほど
-//     速いオブジェクトがあれば当たり判定をすり抜ける。
-//   - 重なりペアの記録にはHandle<ColliderComponent>(Handle.h参照)+
-//     形状名を使っている。生ポインタのままだと、破棄されたコンポーネント
-//     のヒープ領域が同じフレーム内で別の新しいコンポーネントに再利用
-//     された場合、「まだ生きているポインタに見えるが実は別物」という
-//     事故(ABA問題)を招く。世代番号付きのハンドルで、そのすり替わりを
-//     確実に検出する。形状は名前で引き直す(vector再確保で生ポインタが
-//     invalidateされるのを避けるため、インデックスではなく名前で参照する)。
-//
-// 再入(reentrancy)への配慮:
-//   Update()は「検出(Phase 1)」「押し返しの適用(Phase 1.5)」「通知
-//   (Phase 2)」を完全に分離している。EventBus::Publish()は購読者の
-//   コールバックを同期実行するため、もし検出中(a->GetShapes()/
-//   b->GetShapes()をライブに参照している最中)にPublish()を呼ぶと、
-//   コールバック側が「ヒットした瞬間にこの形状を消す/追加する」という
-//   アクションゲームでは典型的な処理をしただけで、今まさに参照中の
-//   vectorが書き換わりイテレータ破壊やダングリング参照を引き起こす。
-//   検出フェーズでは一切Publish()を呼ばず、全ペアの判定が終わった後に
-//   まとめて通知することで、この問題を構造的に防ぐ。押し返しの適用
-//   (Phase 1.5)も同じ理由でPhase 1とは分離している(Resolve()が
-//   Transform/MotionComposerを触るのは、検出のためのライブなループを
-//   全て抜けた後)。
-//   なお、Publish()のコールバック内でGameObject/コンポーネントを
-//   破棄したい場合は、GameObject::RequestRemoveComponent()等の
-//   予約系APIを使うこと(即時破棄はこのフレーム中の他の処理から
-//   見てダングリングポインタを生む可能性があるのは、他のシステムと
-//   同様にこのシステムでも変わらない)。
-//
-// EventBus::Subscribe<T>/Publish<T>はTをEvent派生型として
-// static_cast/暗黙アップキャストするため(EventBus.h参照)、
-// 新しいイベント型を追加する際は必ずEventを継承すること。
+// 未対応: Mesh/Polygon同士の判定、ブロードフェーズ(総当たりO(n^2))、連続衝突検出
 // ============================================================
 class CollisionSystem {
 public:
-	// ColliderRegistryが1フレームに1回キャッシュした一覧を使い、形状単位で
-	// 総当たりの重なりをチェックする。Scene側の「このフレームの移動は
-	// 全て確定した」タイミング(ObjectManager::Update()の後、Flush()の前
-	// あたり)で、ColliderRegistry::Refresh()より後に呼ぶことを想定している。
-	// 検出/押し返し適用/通知の分離については、クラス冒頭のコメント
-	// 「再入への配慮」を参照。
+	// ObjectManager::Update()の後、Flush()の前に呼ぶ。
+	// 先にColliderRegistry::Refresh()を済ませておくこと。
 	void Update(const ColliderRegistry& registry) {
 		const std::vector<ColliderComponent*>& colliders = registry.GetColliders();
 
-		// keyだけでなくOverlapResultも一緒に持たせておく。理由は2つ:
-		// ・Exit判定のためには前フレームとの差分(キーの集合)だけで十分だが、
-		//   Stay通知(このフレームも重なり続けているペア)を出すには
-		//   overlap自体(hitPos/hitNormal等)が要る。Phase1で既に計算済みの
-		//   結果を使い回すことで、Stay用にOverlaps()を二重に呼ばずに済む。
+		// Stay通知で再判定しないよう、OverlapResultも保持する。
 		std::unordered_map<PairKey, CollisionMath::OverlapResult, PairKeyHash> currentOverlaps;
 		std::vector<std::pair<PairKey, CollisionMath::OverlapResult>> newlyEntered;
 
-		// --- Phase 1: 検出のみ。位置は一切書き換えず、ユーザーコードも
-		// 一切呼ばない ----------------------------------------------------
+		// --- Phase 1: 検出のみ。位置の変更もコールバックも行わない ---
 		for (size_t i = 0; i < colliders.size(); ++i) {
 			ColliderComponent* a = colliders[i];
 			if (!IsCollidable(a)) continue;
@@ -99,10 +39,7 @@ public:
 				// 同じGameObjectに付いている場合、自分同士は判定しない
 				if (a->GetOwner() == b->GetOwner()) continue;
 
-				// 個別除外(IgnoreCollisionWith)が設定されている相手同士は
-				// 形状ループに入るまでもなくスキップする(自分が発射した
-				// 弾を自分自身には当てたくない、等)。片方だけの登録でも
-				// 除外されるようにOR判定にする。
+				// IgnoreCollisionWithは片方の指定だけで除外する。
 				if (a->IsIgnoring(b->GetOwner()) || b->IsIgnoring(a->GetOwner())) continue;
 
 				for (const CollisionShapeEntry& shapeA : a->GetShapes()) {
@@ -115,9 +52,7 @@ public:
 						const CollisionMath::OverlapResult overlap = Overlaps(*a, shapeA, *b, shapeB);
 						if (!overlap.hit) continue;
 
-						// 押し返しが必要な接触情報をCollisionResolverへ溜める
-						// だけにする(実際の適用はPhase 1.5でまとめて行う)。
-						// 両方が非トリガーの時だけ対象にする。
+						// 押し返しは両方が非トリガーの場合のみ。
 						if (!shapeA.isTrigger && !shapeB.isTrigger) {
 							AddPushContacts(a, shapeA, b, shapeB, overlap, resolver_);
 						}
@@ -134,9 +69,7 @@ public:
 			}
 		}
 
-		// --- Phase 1.5: 押し返しの適用。検出のためのライブなループを
-		// 全て抜けた後にまとめて行う。コライダーごとに接触を集約する
-		// アルゴリズムの詳細はCollisionResolver::Resolve()参照。
+		// --- Phase 1.5: 押し返しの適用 ---
 		resolver_.Resolve();
 
 		// 前フレームは重なっていたが今回は重なりが消えたペア = Exit
@@ -149,10 +82,7 @@ public:
 		}
 
 		// 前フレームから継続して重なっているペア = Stay
-		// (このフレームで新規にEnterしたペアはここでは除外する。
-		//  Enterイベントと同じフレームでStayも同時に飛ばすかどうかは
-		//  流儀があるが、ここでは「Enterの次のフレームからStay」という
-		//  分かりやすい方を採用している)。
+		// (StayはEnterの次のフレームから)
 		std::vector<std::pair<PairKey, CollisionMath::OverlapResult>> staying;
 		for (const auto& entry : currentOverlaps) {
 			const PairKey& key = entry.first;
@@ -163,14 +93,8 @@ public:
 		previousOverlaps_ = std::move(currentOverlaps);
 
 		// --- Phase 2: 通知。検出が完全に終わった後にだけ発行する ---------
-		// このループ自体はもう検出用のライブなvectorを参照していないので、
-		// ハンドラがコライダーの構造を書き換えてもイテレータは壊れない。
-		// ただし「同じPhase2内の、まだ発行していない後続のペア」がすでに
-		// 無効化されている可能性はあるため、発行の直前で必ずハンドル+
-		// 形状名から解決し直し、解決できなければ静かにスキップする
-		// (Handle::Resolve()は世代番号まで検証するため、破棄後にポインタ値
-		//  だけ再利用された別物を誤って生存扱いしない)。
-		// イベントの組み立てと配信自体はCollisionEventPublisherに委譲する。
+		// ハンドラがコライダーを削除・変更する可能性があるので、
+		// 発行の直前にハンドルと形状名から引き直す。
 		for (auto& entry : newlyEntered) {
 			const PairKey& key = entry.first;
 			const CollisionMath::OverlapResult& overlap = entry.second;
@@ -198,11 +122,7 @@ public:
 			CollisionEventPublisher::PublishExit(a, *shapeA, b, *shapeB);
 		}
 
-		// --- Phase 2.5: Stay通知。継続中のペアのうち、どちらかの形状が
-		// wantsStayEvent=trueの場合だけ発行する。Ground/Bumpのような
-		// 「常に重なっていて当然」の形状はデフォルトfalseなので、大半の
-		// ペアはここでほぼコスト無く弾かれる(overlap自体はPhase1で
-		// 計算済みのものを使い回すため、再判定は発生しない)。
+		// --- Stay通知。どちらかがwantsStayEventの場合だけ発行する ---
 		for (auto& entry : staying) {
 			const PairKey& key = entry.first;
 			const CollisionMath::OverlapResult& overlap = entry.second;
@@ -283,10 +203,7 @@ private:
 		}
 
 		if (aIsTri) {
-			// shapeAがMesh/Polygon側。TestTriangleShapeは
-			// 「otherShapeをtriShapeから押し出す向き」= 「shapeBをshapeAから
-			// 押し出す向き」を返すため、Overlaps()の契約(shapeAをshapeBから
-			// 押し出す向き)に合わせて反転する。
+			// TestTriangleShapeの法線はshapeBを押し出す向きなので反転する。
 			CollisionMath::OverlapResult result = TestTriangleShape(a, shapeA, b, shapeB);
 			if (result.hit) {
 				result.hitNormal = -result.hitNormal;
@@ -344,8 +261,7 @@ private:
 			return result;
 		}
 
-		// 残りは必ずBox-Capsuleの組み合わせになる。CapsuleVsOBBは
-		// 「capsule視点(=引数1つ目)を押し出す向き」を返す。
+		// 残りはBoxとCapsule。CapsuleVsOBBの法線はCapsuleを押し出す向き。
 		if (shapeA.shape == ColliderShape::Capsule) {
 			return CollisionMath::CapsuleVsOBB(a.GetShapeWorldCapsule(shapeA), b.GetShapeWorldOBB(shapeB));
 		}
@@ -359,11 +275,8 @@ private:
 		return result;
 	}
 
-	// triOwner/triShapeがMesh/Polygon側。実際の反復判定は
-	// CollisionShapeEntry::TestTriangleVsSphere/TestTriangleVsOBB/
-	// TestTriangleVsCapsuleに委譲する(KdModelCollision/KdPolygonCollisionが
-	// 自分の全ての面をループして結果を合成していたのと同じ責務分担)。
-	// 戻り値のhitNormalは「otherShapeをtriShapeから押し出す向き」。
+	// Mesh/Polygonとの判定。
+	// hitNormalは「otherShapeをtriShapeから押し出す向き」。
 	static CollisionMath::OverlapResult TestTriangleShape(
 		ColliderComponent& triOwner, const CollisionShapeEntry& triShape,
 		ColliderComponent& other, const CollisionShapeEntry& otherShape) {
@@ -383,18 +296,8 @@ private:
 	}
 
 	// --- 押し返し(位置補正)の接触情報を組み立てる ------------------------
-	// 実際の適用(Translate/ApplyCollisionCorrection)はCollisionResolverが
-	// Phase 1.5でまとめて行う。ここでは「誰を」「どちらへ」「どれだけ」
-	// 押し出すべきかを計算し、resolver.AddContact()に渡すだけ。
-	//
-	// 簡易実装であることに注意:
-	//   - 質量を考慮しない(静的/非静的の二値のみ)。
-	//   - 回転・トルクへの応答はない(並進移動のみ)。
-	//   - 両方が非静的な場合(キャラクター同士など)は、押し出し方向を
-	//     水平面に投影してから使う。最近接点ベースの法線が斜め上/真上を
-	//     向くケース(相手の頭寄りに近づいた場合など)で、押し合いが
-	//     「よじ登り」に見えてしまうのを防ぐため。地形(isStatic=true)
-	//     との押し合いはこれまで通り3D方向のまま。
+	// 接触をresolverに登録する(適用はResolve()でまとめて行う)。
+	// 質量と回転は考慮しない。
 	static void AddPushContacts(
 		ColliderComponent* a, const CollisionShapeEntry& shapeA,
 		ColliderComponent* b, const CollisionShapeEntry& shapeB,
@@ -407,32 +310,20 @@ private:
 		// overlap.hitNormalは「aをbから押し出す向き」
 		Math::Vector3 pushNormal = overlap.hitNormal;
 
-		// 両方が非静的(=地形ではない、キャラクター同士のような動く物体
-		// 同士)の場合に限り、法線を水平面に投影してから押し合う。
-		// SphereVsCapsule/CapsuleVsCapsule等の最近接点ベースの法線は、
-		// 相手の頭寄りの部分に近づいただけで斜め上〜真上向きの法線を
-		// 返すことがあり、これをそのまま押し出しに使うと「横に押し合う」
-		// はずが「相手によじ登る」ように見えてしまう(プレイヤーが敵に
-		// 乗りかかる、等)。地形(isStatic=true)との押し合いは、
-		// 「地面に立つ」動作そのものが垂直方向の押し出しを必要とするため、
-		// ここでは対象外にする(3D方向のまま)。
+		// 動く物同士は水平に押し合う(相手によじ登るのを防ぐ)。
+		// 地形とは縦の押し出しが要るので3Dのまま。
 		if (!shapeA.isStatic && !shapeB.isStatic) {
 			pushNormal.y = 0.0f;
 			const float horizontalLenSq = pushNormal.LengthSquared();
 
 			if (horizontalLenSq < 1e-6f) {
-				// 水平成分がほぼゼロ(ちょうど真上/真下から重なった特殊ケース)。
-				// 押し出す向きが定まらないため、この場合だけは押し返しを
-				// 諦める(無理に横へ押すと不自然なテレポートになるため)。
+				// 真上/真下の重なりは押し出す向きが決まらないので何もしない。
 				return;
 			}
 
 			pushNormal /= std::sqrt(horizontalLenSq);
 
-			// 注意: overlap.overlapDistanceは元の3D法線方向で測った深さで
-			// あり、水平方向に投影した後の正確な押し出し量とは厳密には
-			// 一致しない(近似)。過不足があっても次フレームの再検出で
-			// 徐々に収束するため、実用上は許容範囲としている。
+			// 深さは3D法線で測った値なので近似。ずれは次フレーム以降で収束する。
 		}
 
 		if (shapeA.isStatic) {
@@ -448,13 +339,9 @@ private:
 		}
 	}
 
-	// 前フレーム時点で重なっていた(コンポーネント,形状名)ペアの集合。
-	// Enter/Exit/Stayの判定に使う。OverlapResultも一緒に保持しているのは
-	// Stay通知のためで、Exit判定自体はキーの有無だけで足りる。
+	// 前フレームで重なっていたペア。Enter/Exit/Stayの判定に使う。
 	std::unordered_map<PairKey, CollisionMath::OverlapResult, PairKeyHash> previousOverlaps_;
 
-	// 押し返しの集約と適用を行う。Update()の呼び出しをまたいで状態を
-	// 持たない(Resolve()の最後に自分でクリアする)が、毎フレーム同じ
-	// インスタンスを使い回すことで不要な確保/解放を避ける。
+	// 接触はResolve()の最後にクリアされる。確保を減らすため使い回す。
 	CollisionResolver resolver_;
 };

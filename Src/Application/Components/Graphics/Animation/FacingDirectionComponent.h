@@ -1,4 +1,5 @@
-﻿#pragma once
+﻿
+#pragma once
 
 #include "../../Physics/Movement/MovementComponent.h"
 #include "../../Physics/Movement/VelocityComponent.h"
@@ -30,7 +31,6 @@ public:
 	{
 		transform_ = GetOwner()->GetComponent<TransformComponent>();
 		movement_ = GetOwner()->GetComponent<MovementComponent>();
-		// velocity_はIsImpulseActive()判定を廃止したため不要(前回の変更で削除済み)
 	}
 
 	void PostUpdate(float deltaTime) override
@@ -52,9 +52,7 @@ public:
 		lastMoveDirection_ = dir;
 		const Math::Quaternion targetRotation = LookRotationYawOnly(dir);
 
-		// 目標方向オーバーライド中で、その呼び出しが回頭速度を指定していれば
-		// そちらを使う(攻撃ごとに向き直りの速さを変えたい敵用。未指定=0なら
-		// 従来通りrotationSpeed_)。
+		// オーバーライドに回頭速度の指定があれば使う。
 		const float speed = (hasTargetOverride_ && targetOverrideRotationSpeed_ > 0.0f)
 			? targetOverrideRotationSpeed_ : rotationSpeed_;
 		const float t = std::clamp(speed * deltaTime, 0.0f, 1.0f);
@@ -70,11 +68,8 @@ public:
 	void SetUpdateEnabled(bool enabled) { updateEnabled_ = enabled; }
 	bool IsUpdateEnabled() const { return updateEnabled_; }
 
-	// 移動方向への自動追従より優先される、外部から明示した水平方向へ向く。
-	// PlayerFacingComponent::FaceTowards(攻撃対象/ロック対象への正対)から使う。
-	// rotationSpeedOverrideを指定(>0)すると、このオーバーライドが有効な間だけ
-	// rotationSpeed_の代わりにその速さで向き直る(EnemyAIController::
-	// FaceTargetSmoothly、攻撃ごとの回頭速度用)。省略時は従来通り。
+	// 移動方向より優先して、指定した水平方向を向く。
+	// rotationSpeedOverride > 0 なら、その間だけ回頭速度を差し替える。
 	void SetTargetOverrideDirection(const Math::Vector3& horizontalDir, float rotationSpeedOverride = 0.0f)
 	{
 		if (horizontalDir.LengthSquared() <= kEpsilon) return;
@@ -94,9 +89,7 @@ public:
 private:
 	// Math::Vector3::Forward(TransformComponent::GetForward()が基準にしている
 	// ローカル前方軸)から、水平方向dirへの最短回転を内積・外積だけで求める。
-	// atan2ベースの角度計算を使わないのは、エンジンのForward軸が+Z/-Zの
-	// どちらの規約でも(左手系/右手系のどちらでも)同じコードで正しく
-	// 動くようにするため。
+	// 内積と外積で求める(Forward軸が+Z/-Zのどちらでも動く)。
 	static Math::Quaternion LookRotationYawOnly(const Math::Vector3& dir) {
 		constexpr float kEpsilon = 1e-5f;
 

@@ -14,7 +14,7 @@ private:
 	void DrawLightPanel();
 	void DrawFogPanel();
 
-	// TODO: 選択中オブジェクトのマテリアル編集(今回は未実装、枠のみ)
+	// TODO: 選択中オブジェクトのマテリアル編集(未実装、枠のみ)
 	void DrawMaterialPanel();
 
 	//=====================================================

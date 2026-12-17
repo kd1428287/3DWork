@@ -113,7 +113,7 @@ void Application::KdPostDraw()
 {
 	auto& d3d = KdDirect3D::Instance();
 
-	// エディタ表示中は従来通り論理バッファ(Zバッファ含む)をクリアしておく
+	// エディタ表示中は論理バッファ(Zバッファ含む)をクリアしておく
 	const bool editorMode = EditorHost::Instance().IsEnabled();
 	if (editorMode)
 	{

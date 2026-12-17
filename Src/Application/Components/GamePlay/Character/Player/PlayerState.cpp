@@ -1,4 +1,4 @@
-﻿// PlayerState.cpp (StateAttackのCanStartXxx群のみ抜粋変更・他は元のまま)
+﻿
 #include "PlayerState.h"
 #include "PlayerStateContext.h"
 #include "PlayerAttackSelector.h"
@@ -10,8 +10,8 @@
 #include "PlayerInkGaugeComponent.h"
 #include "../Common/WeaponSetComponent.h"
 #include "../../../Physics/Movement/TweenMoveComponent.h"
-#include "Application/Core/EventBus/Events/SceneEvents.h" // パスは配置に合わせて調整
-#include "Application/Core/EventBus/Events/CombatEvents.h" // パスは配置に合わせて調整
+#include "Application/Core/EventBus/Events/SceneEvents.h"
+#include "Application/Core/EventBus/Events/CombatEvents.h"
 
 // =================================================================
 // 各Stateの具体的なロジック実装
@@ -197,10 +197,7 @@ void StateEvade::Enter(PlayerStateContext* ctx) {
 	phase_ = CombatState::Evade;
 	elapsed_ = 0.0f;
 
-	// 回避中の移動は入力ではなく、決め打ちの軌道(RequestStepMove)、
-	// または(useRootMotionがtrueの場合)アニメーションのルートモーションに
-	// 任せる。MovementComponentはTransitionTo側で既に無効化されているため、
-	// 位置を書き換える権利がここで競合することはない。
+	// 移動はRequestStepMoveかルートモーションで行う。
 	const auto& data = data_;
 
 	// 現在の前方に対する入力方向の相対位置(前後左右)を判定し、
@@ -209,11 +206,8 @@ void StateEvade::Enter(PlayerStateContext* ctx) {
 	//  ここで回転させない限り自然に維持される)。
 	const EvadeDirection evadeDir = ctx->facing->ClassifyEvadeDirection(direction_);
 
-	// 回避全体(Active+Recovery)の秒数を目標としてアニメーション速度を
-	// 自動スケーリングする(詳細はModelAnimatorComponent::Play参照)。
-	// 【未対応】EvadeはAttackと異なり、まだ「1回避=1クリップ」のまま
-	// フェーズ分割していない(前後左右4方向とのかけ合わせ方を先に
-	// 決める必要があるため。詳細は別途相談)。
+	// Active+Recoveryの秒数に合わせて再生速度を調整する。
+	// TODO: フェーズ分割は未対応(1回避=1クリップ)
 	const float targetDuration = data.activeDuration + data.recoveryDuration;
 	ctx->PlayAnimation(data.GetAnimationName(evadeDir), false, targetDuration, data.useRootMotion);
 	ctx->PlaySE(data.se);
@@ -254,17 +248,6 @@ bool StateEvade::IsInvincible(const PlayerStateContext* ctx) const {
 // --- Guard State ---
 void StateGuard::SetUp(PlayerStateContext* ctx)
 {
-	//HitReactionSub_ = ctx->owner->GetLocalEventBus().SubscribeScoped<Events::HitReaction>(
-	//	[this,ctx](const Events::HitReaction& e) {
-	//		switch (e.type)
-	//		{
-	//		case Events::HitReaction::HitReactionType::Hit:
-	//		case Events::HitReaction::HitReactionType::Guard: GuardHit(ctx); break;
-	//		case Events::HitReaction::HitReactionType::Parry: ParrySuccess(ctx); break;
-	//		default:
-	//			break;
-	//		}
-	//	});
 
 }
 
@@ -322,7 +305,7 @@ void StateGuard::Update(PlayerStateContext* ctx, float deltaTime) {
 		parrySuccessElapsed_ += deltaTime;
 		if (parrySuccessElapsed_ >= data_.parry.duration) {
 			// 演出終了。NormalBlockへ復帰する(ガードキーが既に離されていれば
-			// 次フレームのCanReleaseGuard()判定でPlayerActionDispatcher側が解除する)。
+			// 次フレームのCanReleaseGuard()判定でPlayerStatusControllerが解除する)。
 			parrySucceeded_ = false;
 			ResumeLoopAnimation(ctx);
 		}
@@ -346,7 +329,7 @@ bool StateGuard::CanReleaseGuard(const PlayerStateContext* ctx) const {
 }
 
 void StateGuard::RequestRelease(PlayerStateContext* ctx) {
-	if (isReleasing_) return; // 多重要求防止(Dispatcherは毎フレーム呼んでくる)
+	if (isReleasing_) return; // 解除要求は毎フレーム来るので無視する
 
 	isReleasing_ = true;
 	releaseElapsed_ = 0.0f;
@@ -387,7 +370,6 @@ void StateGuard::ParrySuccess(PlayerStateContext* ctx) {
 
 	ctx->PlayAnimation(data_.parry);
 
-	// HitReactionをイベント駆動にする前の簡易実装
 	Events::HitReaction e;
 	e.type = Events::HitReaction::HitReactionType::Parry;
 	ctx->owner->GetLocalEventBus().Publish(e);
@@ -404,7 +386,6 @@ void StateGuard::GuardHit(PlayerStateContext* ctx) {
 
 	ctx->PlayAnimation(data_.hit);
 
-	// HitReactionをイベント駆動にする前の簡易実装
 	Events::HitReaction e;
 	e.type = Events::HitReaction::HitReactionType::Guard;
 	ctx->owner->GetLocalEventBus().Publish(e);
@@ -426,11 +407,6 @@ StateGuard::GuardPhase StateGuard::GetGuardPhase(const PlayerStateContext* ctx) 
 
 // --- Charge State ---
 void StateCharge::Enter(PlayerStateContext* ctx) {
-	//PlayerAttackRequest request;
-	//request.attackId = data_.id;
-	//if (!ctx->requester->RequestAttack(request)) {
-	//	ctx->requester->ChangeStateToNone(); // idが未設定/不明なら溜めを捨てる
-	//}
 }
 
 // --- Stagger State ---

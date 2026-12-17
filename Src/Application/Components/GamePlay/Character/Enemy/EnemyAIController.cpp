@@ -1,4 +1,4 @@
-#include "EnemyAIController.h"
+﻿#include "EnemyAIController.h"
 #include <cassert>
 #include <cfloat>
 #include <cmath>
@@ -171,7 +171,7 @@ ActionTicket EnemyAIController::Request(const AttackRequest& request)
 	stateAttack_.Setup(*data_.FindAttack(request.attackId));
 	stateMachine_.ForceTransitionTo(this, &stateAttack_);
 	stateAttack_.BeginTicket(id);
-	stateAttack_.Update(this, frameDeltaTime_);	// 開始Tickで1フレーム進める(旧実装の挙動を維持)
+	stateAttack_.Update(this, frameDeltaTime_);	// 開始Tickで1フレーム進める
 	return ActionTicket{ id };
 }
 
@@ -192,7 +192,7 @@ ActionTicket EnemyAIController::Request(const ReactionRequest& request)
 	stateMachine_.ForceTransitionTo(this, &stateReaction_);
 	traceLeave_ = true;
 	stateReaction_.BeginTicket(id);
-	stateReaction_.Step(this, frameDeltaTime_);	// 開始Tickで1フレーム進める(旧実装の挙動を維持)
+	stateReaction_.Step(this, frameDeltaTime_);	// 開始Tickで1フレーム進める
 	EnemyTrace::Write(this, "REQ reaction key=%s ticket=%u", request.key.c_str(), id);
 	return ActionTicket{ id };
 }

@@ -1,14 +1,11 @@
-﻿#pragma once
+﻿
+#pragma once
 #include "../Graphics/Animation/SkeletonComponent.h"
 
 // ============================================================
-// BoneSocketComponent: SocketComponentのボーン版。
-// 親がTransformComponentではなく「SkeletonComponent上の特定ボーン」
-// である点だけが異なる。それ以外(誰かを追従させる仕事は持たない、
-// AttachToSocketComponentから読まれるだけ)はSocketComponentと同一。
-//
-// TransformComponentを継承しているため、AttachToSocketComponentは
-// 無改造のままこれをHandle<TransformComponent>として扱える。
+// BoneSocketComponent: SkeletonComponentの特定ボーンに追従するソケット。
+// TransformComponentを継承しているので、AttachToSocketComponentからは
+// Handle<TransformComponent>としてそのまま参照できる。
 // ============================================================
 class BoneSocketComponent : public TransformComponent {
 public:

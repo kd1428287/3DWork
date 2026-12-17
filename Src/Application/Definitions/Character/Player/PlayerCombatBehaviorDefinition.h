@@ -1,4 +1,5 @@
-﻿#pragma once
+﻿
+#pragma once
 #include "PlayerCombatTypes.h"
 
 // ============================================================
@@ -7,7 +8,7 @@
 // PlayerVisualDefinition(見た目)・PlayerCombatStatsDefinition(体幹/HP等の
 // 数値)とは別に、攻撃(コンボ木)・回避・ガードの中身(秒数・アニメーション名・
 // キャンセル受付タイミング等)をここに集約する。PlayerDefinitionが
-// このデータをまとめて保持し、PlayerFactory経由でPlayerAttackSelector/
+// このデータをまとめて保持し、PlayerAttackSelectorと
 // PlayerStatusControllerへ配る。
 // ============================================================
 struct PlayerCombatBehaviorDefinition
@@ -40,4 +41,3 @@ struct PlayerMovementAnimationDefinition
 
 	std::string idle;
 };
-

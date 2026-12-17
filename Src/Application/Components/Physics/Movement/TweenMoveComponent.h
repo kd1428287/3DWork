@@ -1,28 +1,17 @@
-﻿#pragma once
+﻿
+#pragma once
 
 // ============================================================
 // TweenMoveComponent(演出移動)
 //
 // 開始位置→終了位置へ、指定時間で遷移させるコンポーネント。
 //
-// 内力・外力が「速度」を提供するのに対し、こちらは「絶対位置」を
-// 提供する点が根本的に違う。そのため両者は足し合わせることが
-// できず、Tweenが動作中は内力・外力に優越して位置を決める
-// (この優越関係の裁定はMotionComposerComponentが行う)。
+// 開始位置→終了位置へ指定時間で移動する。
+// 動作中は内力・外力より優先される(調停はMotionComposerComponent)。
+// Transformは直接書かず、Advance()で現在位置を更新するだけ。
 //
-// 自分ではTransformを一切書き換えず、Advance()で進行だけを進めて
-// 現在位置を公開する。以前はUpdate()内で直接SetPosition()していたが、
-// それだとMotionComposerのPostUpdateに毎フレーム上書きされて
-// Tweenが無効化されてしまう。
-//
-// 【所有方式】以前はRequestAddComponent/RequestRemoveComponentで
-// 使う瞬間だけアタッチ/デタッチしていたが、Owner側の生成時に一度だけ
-// アタッチし、以降はenabled_フラグで動作可否を切り替える方式に変更。
-// GetComponent<TweenMoveComponent>()が常に非nullを返すようになるため、
-// 「今アクティブなTweenがあるか」の判定は必ずIsActive()で行うこと
-// (存在チェックでは代用できない)。
-// 新しいTweenを開始したい側はPlay()を呼ぶ(from/to/durationを積み直し、
-// enabled_をtrueにする)。中断したい側はCancel()/SetEnabled(false)を呼ぶ。
+// 生成時にアタッチしたままにするので、動作中かは IsActive() で判定すること。
+// 開始はPlay()、中断はCancel()。
 // ============================================================
 class TweenMoveComponent : public ComponentBase {
 public:
@@ -70,8 +59,7 @@ public:
 		onComplete_ = std::move(callback);
 	}
 
-	// 外部からの明示的な中断。onComplete_は呼ばれない
-	// (以前のRequestRemoveComponent<TweenMoveComponent>()相当)。
+	// 中断する。onComplete_は呼ばない。
 	void Cancel() { SetEnabled(false); }
 
 	// 動作中(=内力・外力に優越して位置を決めてよい状態)かどうか。

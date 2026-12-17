@@ -1,4 +1,4 @@
-// EnemyTelegraphEffect.h
+﻿// EnemyTelegraphEffect.h
 #pragma once
 #include <string>
 #include "Application/Definitions/Character/Enemy/EnemyAIData.h"
@@ -13,7 +13,7 @@ Math::Vector3 ComputeEnemyAnchorPosition(const TransformComponent& self, const W
 class EnemyTelegraphEffect
 {
 public:
-	// traceKeyはEnemyTraceのキー(従来どおりEnemyAIControllerのポインタ)。
+	// traceKeyはEnemyTraceのキー(EnemyAIControllerのポインタ)。
 	void Init(GameObject* owner, TransformComponent* transform, WeaponSetComponent* weaponSet, const void* traceKey);
 
 	// convergeDuration秒後に収束しきる追従エフェクトを出す。判定発生までの通知(AttackImminent)も発行する。

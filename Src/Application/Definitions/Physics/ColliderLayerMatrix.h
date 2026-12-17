@@ -30,7 +30,7 @@
 //
 // 未設定のカテゴリはAll(全レイヤーと判定)がフォールバックになる
 // (「設定を書き忘れたら何とも判定しなくなって攻撃が素通りする」より、
-//  「書き忘れたら以前と同じ全判定のまま気づける」方が安全なため)。
+//  「全判定のままなら書き忘れに気づける」方が安全なため)。
 // ============================================================
 class ColliderLayerMatrix
 {
@@ -41,11 +41,8 @@ public:
 	}
 
 	// categoryのデフォルトcollideMaskを設定する。
-	// 双方向にしたい関係(HitBoxとHurtBoxが互いに判定したい、等)は
-	// 呼び出し側で両方向分呼ぶこと(意図的に自動対称化はしていない。
-	// 「AはBを見るがBはAを気にしない」という非対称な関係も表現できる
-	// ようにするため。これはCollisionShapeEntry::CanCollideWithが
-	// 元々持っている双方向チェックの設計とも一貫する)。
+	// 双方向にしたい関係(HitBoxとHurtBoxなど)は、両方向分を呼ぶこと。
+	// 非対称な関係も表現できるように、自動では対称化しない。
 	void SetDefaultMask(ColliderCategory category, ColliderCategory mask) {
 		defaults_[category] = mask;
 	}

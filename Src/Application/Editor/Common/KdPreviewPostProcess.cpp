@@ -1,4 +1,4 @@
-#include "Application/main.h"
+﻿#include "Application/main.h"
 
 #include "KdPreviewPostProcess.h"
 
@@ -17,7 +17,7 @@ void KdPreviewPostProcess::Apply(const std::shared_ptr<KdTexture>& srcColor, con
 
 	// カラーグレードより前に、Bloomをsrc Colorへ直接加算合成しておく
 	// (ApplyColorGradeOnly()はsrcColorを読んでm_resultTexへ書くだけなので、
-	//  先にsrcColor自体へBloomを焼き込んでおけば、以降は従来通りのカラーグレード処理で済む)
+	//  先にsrcColor自体へBloomを焼き込んでおけば、以降は通常のカラーグレード処理で済む)
 	if (srcBright)
 	{
 		ApplyBloom(srcColor, srcBright);
@@ -45,7 +45,7 @@ void KdPreviewPostProcess::Apply(const std::shared_ptr<KdTexture>& srcColor, con
 // 本編のKdPostProcessShader::LightBloomProcess()と同じ考え方(ぼかしを繰り返しかけた
 // 複数段階を加算合成してにじませる)だが、シーン全体からの輝度抽出(BrightPS)は行わず、
 // 呼び出し側が既に「Bright専用」として加算描画済みのsrcBrightをそのまま使う点が異なる。
-// これは、エフェクトプレビューが元々パーティクルしか描いていない(通常描画物の輝度を
+// これは、エフェクトプレビューがパーティクルしか描いていない(通常描画物の輝度を
 // 別途抽出する必要が無い)ことを前提にした簡略化
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 void KdPreviewPostProcess::ApplyBloom(const std::shared_ptr<KdTexture>& srcColor, const std::shared_ptr<KdTexture>& srcBright)

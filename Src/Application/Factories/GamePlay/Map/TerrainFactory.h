@@ -1,3 +1,4 @@
+﻿
 #pragma once
 #include "Application/Definitions/Map/MapData.h" // MapEntityをインクルード
 
@@ -11,7 +12,7 @@ public:
 	TerrainFactory(const TerrainFactory&) = delete;
 	TerrainFactory& operator=(const TerrainFactory&) = delete;
 
-	// 従来の固定マップ生成用（不要であれば削除可）
+	// 固定マップ生成用
 	GameObject* CreateTerrain(ObjectManager& objectManager, int ownerTerrainId = 0);
 	GameObject* CreateSkydome(ObjectManager& objectManager, int ownerTerrainId = 0);
 

@@ -1,4 +1,5 @@
-﻿#pragma once
+﻿
+#pragma once
 #include <memory>
 #include <string>
 #include "ICameraView.h"
@@ -18,30 +19,11 @@
 // カメラを表すコンポーネント。カメラのGameObjectに載るのは、
 // TransformComponentとこれの2つだけ。
 //
-// ロジック本体はGameObjectに依存しない部品(Solver)に分けてある。
+// 追従対象(CameraTargetComponent)を探し、
+// Follow → Collision → Director → Shake の順に姿勢を作る。
+// 対象がない間は直前の姿勢を保つ。
 //
-// 責務:
-//   1. 「これがカメラである」ことの管理(SceneContext::activeCameraへの登録)
-//   2. 追従対象の決定(シーン内のCameraTargetComponentを検索。生成時に対象を渡さない)
-//   3. 入力(視点操作・ズーム)は追従対象のCameraTargetComponentから受け取る。視線(AimState)とズーム倍率の保持
-//   4. プロファイルの読み込みと選択
-//   5. 姿勢パイプラインの実行と、最終姿勢のTransform/KdCameraへの書き込み
-//   6. 外部へのカメラ情報の提供(ICameraView)と、描画前の行列転送(PreDraw)
-//
-// 1フレームの流れ:
-//   PostUpdate: 対象の解決 → 入力の取り出し → プロファイル選択 → 視点入力の積分(ロック中は無効)
-//               → Follow(姿勢生成) → Collision(壁補正) → Director(イベントカメラ上書き、任意)
-//               → Shake(最終姿勢にだけ載せる) → Transformへ書き込み
-//   PreDraw   : アクティブカメラなら、行列をシェーダーへ転送
-//
-// 追従対象が無い間:
-//   直前の姿勢(最初はTransformの初期姿勢)を保ち続ける。対象が見つかった時点で、
-//   アンカーを対象へ即座に合わせて追従を始める。
-//
-// 時間の扱い:
-//   カメラはunscaledの時間で動かす(スローモーション中に追従が重くならない)。
-//   ただしdeltaTimeが0(ポーズ/ヒットストップ等)のときはカメラも止める。
-//   シェイクだけは常にunscaled(ヒットストップ中も揺れる)。
+// 時間はunscaled。deltaTimeが0の間はカメラも止める(シェイクは動く)。
 // ============================================================
 class CameraComponent : public ComponentBase, public ICameraView, public IRenderable {
 public:
@@ -221,14 +203,12 @@ public:
 		return true;
 	}
 
-	// ズーム。倍率はカメラ距離に掛かる(1.0=標準、小さいほど寄る)。
-	// なめらかな遷移はFollowSolver側のArmParams平滑化が担うので、ここでは即座に書き換えるだけでよい。
+	// ズーム倍率(1.0=標準、小さいほど寄る)。補間はFollowSolver側で行う。
 	void SetZoomScale(float scale) { zoomScale_ = std::clamp(scale, config_.zoom.minScale, config_.zoom.maxScale); }
 	void ResetZoom() { zoomScale_ = 1.0f; }
 	float GetZoomScale() const { return zoomScale_; }
 
-	// 入力量(ホイール量など、正で寄る)を倍率へ反映する。指数で効かせるので
-	// どの倍率でも同じ操作量で同じ比率だけ変わる。
+	// 入力量(正で寄る)を指数で倍率に反映する。
 	void AddZoomInput(float delta) {
 		if (delta == 0.0f) return;
 		SetZoomScale(zoomScale_ * std::exp(-delta * config_.zoom.inputSensitivity));
@@ -252,10 +232,8 @@ public:
 	// ロック選定など「見え方の基準」には使わず、GetViewPosition()を使うこと。
 	Math::Vector3 GetPosition() const { return transform_ ? transform_->GetPosition() : Math::Vector3{}; }
 
-	// 【互換用・新規コードでは使わないこと】
-	// TransformComponent::GetForward()の値をそのまま返す。これは「カメラが向いている方向」
-	// ではなく「アンカー→カメラのアーム方向(=視線の逆)」である。
-	// 実際の視線方向はGetViewDirection()を使う。
+	// 互換用(新規では使わない)。アンカー→カメラの向きで、視線の逆。
+	// 視線はGetViewDirection()を使う。
 	Math::Vector3 GetForward() const { return transform_ ? transform_->GetForward() : Math::Vector3{}; }
 
 	// プレイヤーの移動入力(ローカル軸)をワールド空間へ変換するための、
@@ -269,12 +247,8 @@ public:
 private:
 	// ---------------------------------------------------------------
 	// 追従対象の決定
-	//   1. cameraIdが一致するCameraTargetComponentだけが候補
-	//   2. priorityが最も高いものを採用
-	//   3. 同priorityなら、現在の対象を維持する(切り替えのチラつき防止)
-	// 対象が無い間は毎フレーム、ある間はtargetRescanInterval秒ごとに走査する
-	// (後から高priorityの対象が現れた場合に乗り換えるため)。
-	// 生成順に依存しない(対象が後からスポーンされても次の走査で拾う)。
+	//   cameraIdが一致する中でpriorityが最大のもの。同じなら現在の対象を維持。
+	// 対象がある間もtargetRescanInterval秒ごとに再検索する。
 	// ---------------------------------------------------------------
 	void UpdateTarget(const SceneContext* ctx, float unscaledDt)
 	{
@@ -356,8 +330,7 @@ private:
 
 	// ---------------------------------------------------------------
 	// プロファイルの選択
-	//   優先順位: マップ指定(SetMapProfile) > "default"。
-	//   切り替えはdirtyのときだけ。値の遷移はFollowSolverの平滑化に任せるので、視点は飛ばない。
+	//   優先順位: マップ指定(SetMapProfile) > "default"。補間はFollowSolver側。
 	// ---------------------------------------------------------------
 	void UpdateProfile()
 	{

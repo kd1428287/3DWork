@@ -1,4 +1,4 @@
-#include "EffectDispatcher.h"
+﻿#include "EffectDispatcher.h"
 #include "Application/Components/Tags/IRenderable.h"
 #include "Framework/Shader/KdShaderManager.h"
 
@@ -203,7 +203,7 @@ void EffectDispatcher::SubmitLiquid(const EffectInstance& instance)
 // 描画：共有インスタンスと、Submit済みのうちpassと一致するものを描く
 void EffectDispatcher::Draw(ParticleDrawPass pass)
 {
-	// Defaultパスはエフェクト層へ描く(カラーグレードの対象外)。Brightパスは従来どおり光源用RTへ
+	// Defaultパスはエフェクト層へ描く(カラーグレードの対象外)。Brightパスは光源用RTへ
 	KdPostProcessShader& postProcess = KdShaderManager::Instance().m_postProcessShader;
 	const bool useEffectLayer = (pass == ParticleDrawPass::Default);
 	if (useEffectLayer) { postProcess.BeginEffectLayer(); }

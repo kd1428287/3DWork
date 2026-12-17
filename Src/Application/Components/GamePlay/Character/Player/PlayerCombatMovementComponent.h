@@ -1,4 +1,5 @@
-﻿#pragma once
+﻿
+#pragma once
 #include "Application/Definitions/Character/Player/PlayerCombatTypes.h"
 
 class MovementComponent;
@@ -29,11 +30,8 @@ struct PlayerCombatMovementConfig
 // RequestStepMove/RequestStepMoveTowardsTarget/CancelStepMove/
 // walkSpeed_・runSpeed_をここへ集約する。
 //
-// 【データ駆動について】walkSpeed_/runSpeed_はこのクラス自身の既定値を
-// 持たない(= constexprでハードコードしない)。PlayerDefinition::
-// walkSpeed/runSpeedを唯一のデータ源とし、PlayerFactory構築時に
-// SetMovementSpeeds()で注入してもらう(SetWeapon()と同じ、Start()前に
-// 呼ばれる想定のセッター)。
+// 移動速度の既定値はこのクラスに持たせない。PlayerDefinitionの
+// walkSpeed/runSpeedを、Start()前にSetMovementSpeeds()で受け取る。
 // ============================================================
 class PlayerCombatMovementComponent : public ComponentBase
 {

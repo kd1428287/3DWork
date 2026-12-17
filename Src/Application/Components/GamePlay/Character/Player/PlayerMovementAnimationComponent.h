@@ -37,9 +37,7 @@ public:
 
 	void Awake() override;
 
-	// PlayerFactory構築時に、PlayerDefinition::movementAnimationsを
-	// 注入するためのセッター(SetWeapon/SetAttackTableと同じ位置づけ。
-	// AddComponentの戻り値に対してその場で呼ぶ想定)。
+	// PlayerDefinition::movementAnimationsを反映する。
 	void SetMovementAnimations(const PlayerMovementAnimationDefinition& def)
 	{
 		walkAnimSet_ = def.walk;
@@ -102,9 +100,7 @@ private:
 	// 空文字列)のまま。PlayerCombatMovementComponent::walkSpeed_/runSpeed_
 	// と同じ理由で、中途半端な既定値をここに直書きしない
 	// (呼び忘れがあれば「アニメーションが再生されない」という分かりやすい
-	//  形で不具合に気付ける)。以前ここにあった具体的な値
-	// (APose_Strafe_Walk_*/APose_Strafe_Run_*/APose_TurnXxx)は
-	// PlayerCombatDataTable::CreateDebugPlayerMovementAnimations()へ移設した。
+	//  形で不具合に気付ける)。
 	WalkAnimationSet walkAnimSet_;
 	MovementPhaseClips runAnimSet_;
 	TurnAnimationSet turnAnimSet_;

@@ -1,4 +1,4 @@
-#include "Application/main.h"
+﻿#include "Application/main.h"
 
 #include "UIEditor.h"
 #include "Application/Factories/ComponentRegistry.h"
@@ -24,7 +24,7 @@ static const std::string kTextureRoot = "Asset/Textures/UI/";
 // 画面のJSONの置き場と、画面一覧(マニフェスト)
 static const std::string kUIDirectory = "Asset/Data/UI/";
 static const std::string kManifestPath = kUIManifestPath;
-// マニフェストが無い時、従来の単一ファイルを1画面として登録するための旧パス
+// マニフェストが無い時、単一ファイルを1画面として登録するための旧パス
 static const std::string kLegacyUIPath = kUIDirectory + "UIData.json";
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
@@ -1283,7 +1283,7 @@ void UIEditor::LoadManifest()
 		return;
 	}
 
-	// 初回は従来の単一ファイルを1画面として登録する
+	// 初回は単一ファイルを1画面として登録する
 	if (std::filesystem::exists(kLegacyUIPath))
 	{
 		m_manifest.screens.push_back({ "UIData", kLegacyUIPath });

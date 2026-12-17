@@ -159,7 +159,7 @@ void EffectEditor::Update()
 // プレビュー中のGPUパーティクルを描画する
 void EffectEditor::DrawPreviewParticles(ParticleDrawPass pass)
 {
-	// Defaultパスはエフェクト層へ描く(カラーグレードの対象外)。Brightパスは従来どおり光源用RTへ
+	// Defaultパスはエフェクト層へ描く(カラーグレードの対象外)。Brightパスは光源用RTへ
 	KdPostProcessShader& postProcess = KdShaderManager::Instance().m_postProcessShader;
 	const bool useEffectLayer = (pass == ParticleDrawPass::Default);
 	if (useEffectLayer) { postProcess.BeginEffectLayer(); }

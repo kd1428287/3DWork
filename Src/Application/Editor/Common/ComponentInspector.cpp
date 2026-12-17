@@ -5,7 +5,7 @@
 #include "Application/Factories/ComponentRegistry.h"
 #include "Application/Systems/SelectableManager.h"
 #include "Application/Definitions/Physics/ColliderCategoryNames.h"
-#include "Application/Components/GamePlay/Character/Common/FeedbackActionRegistry.h"	// パスは配置に合わせて調整する
+#include "Application/Components/GamePlay/Character/Common/FeedbackActionRegistry.h"
 #include "nlohmann/json.hpp"
 
 #include <algorithm>
@@ -22,7 +22,7 @@ namespace
 	//	defaultsだけnlohmann::ordered_json(挿入順を保持するjson)で受け取っている。
 	//	ComponentRegistry::FindDefaultParams()がordered_jsonを返すのに合わせたもので、
 	//	これによりメンバの宣言順=このUIの描画順になる(paramsの方は保存内容そのものであり、
-	//	キーの並び順は表示に影響しないので従来通りnlohmann::jsonのまま)
+	//	キーの並び順は表示に影響しないのでnlohmann::jsonのまま)
 	// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 	template <typename BasicJsonType>
 	bool IsNumberArray(const BasicJsonType& j, size_t count)
@@ -831,7 +831,7 @@ void ComponentInspector::DrawList(
 				entry.type = typeName;
 				if (const nlohmann::ordered_json* defaults = ComponentRegistry::Instance().FindDefaultParams(typeName))
 				{
-					// entry.paramsは従来通りnlohmann::json(表示順を持つ必要がないため)
+					// entry.paramsはnlohmann::json(表示順を持つ必要がないため)
 					entry.params = nlohmann::json(*defaults);
 				}
 				components.push_back(std::move(entry));

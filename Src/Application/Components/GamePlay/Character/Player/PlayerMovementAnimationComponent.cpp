@@ -1,4 +1,5 @@
-﻿#include "PlayerMovementAnimationComponent.h"
+﻿
+#include "PlayerMovementAnimationComponent.h"
 
 void PlayerMovementAnimationComponent::Awake()
 {
@@ -291,7 +292,7 @@ void PlayerMovementAnimationComponent::Play(const std::string& name, bool loop,
 
 	// ボーン名はSetConfig(ModelAnimatorConfig)で設定済み。ここでは有効/無効の切り替えのみ行う。
 	modelAnimatorComponent_->SetRootMotionEnabled(useRootMotion);
-	modelAnimatorComponent_->SetRootMotionExtractRotation(extractRotation); // 追加
+	modelAnimatorComponent_->SetRootMotionExtractRotation(extractRotation);
 	modelAnimatorComponent_->SetBlendDuration(kBlendDuration);
 	modelAnimatorComponent_->Play(name, loop, targetDurationSeconds);
 }

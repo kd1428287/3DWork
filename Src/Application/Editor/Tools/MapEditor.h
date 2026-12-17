@@ -1,7 +1,6 @@
+﻿
 #pragma once
 
-// ※ ImGui / DirectXTK(SimpleMath) は既存のPCH等で読み込まれている前提です。
-//    ImGuizmo は本ファイルでのみ使うため明示的にインクルードします。
 #include "../ThirdParty/ImGuizmo.h"
 #include "Application/Definitions/Map/MapData.h"
 #include "../Common/EditorPreviewViewport.h"

@@ -1,3 +1,4 @@
+﻿
 #pragma once
 #include "Application/Definitions/Character/Player/PlayerCombatTypes.h"
 
@@ -33,10 +34,7 @@ public:
 
 	bool HasAttack(const std::string& id) const { return attackTable_.Find(id) != nullptr; }
 
-	// PlayerFactory構築時に、PlayerDefinition::combatBehavior.attackTableを
-	// 注入するためのセッター(SetWeapon/SetMovementSpeedsと同じ位置づけ。
-	// AddComponentの戻り値に対してその場で呼ぶ想定。Awake()での整合性
-	// チェックより前に必ず呼ばれる)。
+	// 攻撃テーブルの注入。Awake()の整合性チェックより前に呼ぶこと。
 	void SetAttackTable(PlayerAttackTable table) { attackTable_ = std::move(table); }
 
 	// 現在選択されている技のAttackData。StateAttackが毎フレーム参照する。

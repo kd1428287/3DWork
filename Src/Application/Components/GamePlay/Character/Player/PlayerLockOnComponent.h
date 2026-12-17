@@ -1,3 +1,4 @@
+﻿
 #pragma once
 #include "../Enemy/LockOnTargetComponent.h"
 #include "Application/Definitions/Character/Player/PlayerCombatTypes.h"
@@ -130,7 +131,7 @@ private:
 	// 保持場所とし、このコンポーネントは選定ロジックとその書き込みだけを
 	// 担当する。
 
-	// 【要調整】仮の値。実際の画角・カメラ距離感に合わせて調整する前提。
+	// ロックオンの距離と画角
 	static constexpr float kLockOnRange = 150.0f;
 	static constexpr float kLockOnReleaseRangeScale = 1.2f; // 解除は取得距離の1.2倍まで許容
 	static constexpr float kLockOnHalfFovCos = 0.5f; // 目安: 前方±60度くらいを候補とする

@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "Framework/Shader/GPUParticle/GPUParticleShader.h"
 
@@ -12,19 +12,11 @@ enum class ParticleEmitMode
 };
 
 // パーティクルをどの描画パスから描画するか(ビットフラグ)
-//	3D描画パス側は、従来の「不透明・半透明を描いた後にライティング結果へ合成するDrawLit」に加え、
-//	「ブルーム(発光)ポストシェーダーの入力になるDrawBloom」の2箇所からEffectInstance::Draw()を
-//	呼び出すようになる。EffectInstance/EffectDispatcher/EffectEditorはこの値を見て、
-//	今呼ばれているのが自分の望むパスに含まれるかどうかを判定し、含まれる時だけ実際に描画する
-//	(呼び出し元は毎フレーム両方のパスから1回ずつ呼ぶだけで良く、判定は全てこちら側で行う)。
-//
-//	ビットフラグにしているのは、1つのエフェクトが「通常描画(Lit)もしつつ発光(Bloom)もする」
-//	ように、複数のパスへ同時に描画したいケースがある為。仮に排他的なenumのままだと、
-//	将来パスの種類が増えるたびに組み合わせ用の値(LitAndBloom等)を都度追加する羽目になるが、
-//	ビットフラグならKdHasDrawPassFlag()での判定だけで任意の組み合わせに対応できる
+//	DrawLit(通常)とDrawBloom(発光)の両方からDraw()が呼ばれ、フラグに含まれるパスだけ描画する。
+//	両方に出せるようにビットフラグにしている
 enum class ParticleDrawPass : uint8_t
 {
-	Default = 1 << 0,	// 通常の合成(従来通りの見え方。DrawLitから描画される)
+	Default = 1 << 0,	// 通常の合成(DrawLitから描画される)
 	Bright = 1 << 1,	// ブルームポストシェーダーの入力として描画され、発光して見える(DrawBrightから描画される)
 };
 
@@ -57,13 +49,7 @@ inline bool KdHasDrawPassFlag(ParticleDrawPass flags, ParticleDrawPass test)
 // ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
 // VelocityMin = baseDir * DirScaleMin - OffsetMin
 // VelocityMax = baseDir * DirScaleMax + OffsetMax
-// baseDirが{0,0,0}で呼ばれた場合はOffsetMin〜OffsetMaxの範囲のみになるため、
-// 方向を使わない単純エフェクト(FootDust等)にもそのまま使える。
-// 逆にDirScaleを大きくしOffsetを絞れば、鍔迫り合いの火花のような「特定方向へ勢いよく飛ぶ」
-// 表現もこの1つの形状定義だけで表現できる(WeaponClash専用の形状は不要)。
-//
-// 見た目(サイズ・寿命・色)はここでは扱わない。ParticleAppearance側の担当(Shapeの種類が
-// 増えても見た目のパラメータを複製しなくて済むように分離してある)
+// 見た目(サイズ・寿命・色)はParticleAppearanceで扱う
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 struct DirectionalEmitShape
 {
@@ -95,8 +81,7 @@ struct DirectionalEmitShape
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // パーティクルの見た目の時間変化(発生時→消滅時)。Shapeの種類に依らず共通で使い回す
 // ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
-// Size/ColorともにStart→Endへ寿命に応じて線形補間される想定(補間計算はVS側で行う)。
-// StartとEndを同じ値にしておけば、変化しない従来通りの見た目としても使える。
+// Size/ColorはStart→Endを寿命で線形補間する(VS側)。
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 struct ParticleAppearance
 {
@@ -140,10 +125,8 @@ struct GPUParticleLayer
 
 	// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 	// ストレッチビルボード関連
-	//	BillboardMode==Stretchの場合、このLayerから発生する全パーティクルが
-	//	速度方向へ伸びる板ポリになる(KdGPUParticle_VS.hlsl側で実際に計算される)。
-	//	StretchScaleは「速度→伸び量」の係数で、値が大きいほどよく伸びる。
-	//	長さの上限倍率はStretchMaxMulで指定する(下限と静止判定の閾値はVS側の固定値)
+	//	Stretchなら速度方向に伸びる(計算はKdGPUParticle_VS.hlsl)。
+	//	長さの上限倍率はStretchMaxMul
 	// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 	ParticleBillboardMode	BillboardMode = ParticleBillboardMode::Normal;
 	float					StretchScale = 0.15f;
@@ -159,13 +142,8 @@ struct GPUParticleLayer
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // 1エフェクト分のパーティクル発生パラメータ(1層以上のLayersで構成)
 // ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
-// 方向を伴わない単純エフェクト(HitSpark等)も、鍔迫り合いの火花のような
-// 「発生方向に応じて勢いよく飛ぶ、複数層(Main/Ember等)構成」のエフェクトも、
-// どちらもこの1つの構造体(Layersの組み合わせ)だけで表現する。
-// ・方向を使わない場合：EffectInstance::Emit()/Play()/Update()をbaseDir={0,0,0}で呼べば、
-//   各LayerはOffset範囲のみの等方分布として振る舞う
-// ・方向を使う場合(鍔迫り合いの火花等)：baseDirを都度渡す。呼び出し側(EffectDispatcher等)が
-//   イベントごとに異なる方向を計算して渡す想定
+// baseDirが{0,0,0}ならOffset範囲の等方分布になる。
+// 方向を使う場合は呼び出し側がイベントごとに渡す。
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 struct GPUParticleParams
 {
@@ -187,14 +165,14 @@ struct GPUParticleParams
 	ParticleBlendMode BlendMode = ParticleBlendMode::Add;	// KdGPUParticle::Draw()へそのまま渡され、実際に切り替わる
 
 	// どの描画パス(DrawLit/DrawBloom)から描画されるか(ビットフラグ、複数同時可)。
-	// デフォルトはLitのみ(従来通りの見え方)
+	// デフォルトはLitのみ
 	ParticleDrawPass DrawPassFlags = ParticleDrawPass::Default;
 
 	// falseならZテストを無効にし、手前の物に隠されず常に描画する
 	bool DepthTest = true;
 
-	// Converge層の発生を、収束時間のこの割合(0〜1)へばらけさせる(全粒子の収束時刻は同じ)。0なら最初に一括発生。
-	// EffectFollowSpawnで収束時間を指定して再生した時だけ使われる(呼び出し側で指定した場合はそちらが優先)
+	// Converge層の発生を収束時間のこの割合(0〜1)に散らす。収束時刻は同じ。
+	// EffectFollowSpawnで時間指定した場合のみ(呼び出し側の指定が優先)
 	float SpawnSpread = 0.0f;
 
 	// 継続・リピート再生の最大再生時間(秒)。過ぎたら自動でStopする。0以下なら無期限(Detach漏れの保険)

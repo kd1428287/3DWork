@@ -127,16 +127,8 @@ static ParticleDrawPass DrawPassFlagsFromJson(const nlohmann::json& j, ParticleD
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // 壊れたJSONに対する安全な配列読み取りヘルパー
-// ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
-// nlohmann::jsonは「配列のはずが違う型」「要素数が足りない」場合、
-// 生の j[i] アクセスや誤った value<T>() 呼び出しで例外(type_error / out_of_range)を
-// 投げてくる。これまでのコードはこの例外を一切catchしておらず、
-// 手編集や外部ツールが吐いた壊れたJSONを読んだ瞬間に呼び出し元(エディタ本体)ごと
-// 落ちてしまっていた。
-//
-// ここではキーの存在・配列であること・要素数・各要素が数値であることを
-// 全て確認してから読み取り、条件を満たさない場合は例外を投げずfalseを返して
-// outには触れない(＝呼び出し側のデフォルト値がそのまま生き残る)方針にする。
+// nlohmann::jsonは型や要素数が合わないと例外を投げるので、確認してから読む。
+// 条件を満たさなければfalseを返し、outは変更しない。
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 static bool TryReadVector3(const nlohmann::json& j, const char* key, DirectX::SimpleMath::Vector3& out)
 {
@@ -188,10 +180,8 @@ static void ReportLoadWarning(const std::string& context, const std::exception& 
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // DirectionalEmitShape ⇔ JSON
-//	GPUParticleLayerから共用する(鍔迫り合いの火花もこの形状定義だけで表現される為、
-//	専用のSparkLayer変換関数は不要になった)。
-//	見た目(Size/Life/Color)はParticleAppearance側に分離済み。JSON上は引き続き
-//	Layerと同じフラットなオブジェクトにキーを併存させる(後方互換のため)
+//	見た目(Size/Life/Color)はParticleAppearance側で扱う。
+//	JSON上はLayerと同じ階層にキーを置く(後方互換のため)
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 static nlohmann::json ShapeToJson(const DirectionalEmitShape& s)
 {
@@ -212,9 +202,7 @@ static DirectionalEmitShape ShapeFromJson(const nlohmann::json& j, const Directi
 {
 	DirectionalEmitShape s = defaults;
 
-	// スカラー値：型不一致(文字列が入っている等)ならvalue()が例外を投げるが、
-	// それはこの関数の呼び出し元(LayerFromJson)がtry/catchで受け止め、
-	// この1レイヤーぶんだけデフォルトへフォールバックさせる想定
+	// 型不一致の例外は呼び出し元(LayerFromJson)で受け、このレイヤーだけ既定値にする
 	// 旧形式(distribution未記載)はDirectional扱いになる(後方互換)
 	s.Distribution = DistributionFromString(j.value("distribution", std::string("Directional")));
 
@@ -235,10 +223,8 @@ static DirectionalEmitShape ShapeFromJson(const nlohmann::json& j, const Directi
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // ParticleAppearance ⇔ JSON
-// ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
-// "sizeMin"/"sizeMax"は従来通り発生時サイズ(SizeStart)として読み書きする(キー名は
-// 後方互換のため維持)。"sizeEndMin"/"sizeEndMax"が記載されていない旧JSONは、
-// 消滅時サイズ＝発生時サイズとして扱う(＝これまで通りサイズが変化しない挙動)
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// "sizeEndMin/Max"が無いJSONは、消滅時サイズ=発生時サイズとして扱う
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 static nlohmann::json AppearanceToJson(const ParticleAppearance& a)
 {
@@ -270,7 +256,7 @@ static ParticleAppearance AppearanceFromJson(const nlohmann::json& j, const Part
 	a.SizeStartMin = j.value("sizeMin", a.SizeStartMin);
 	a.SizeStartMax = j.value("sizeMax", a.SizeStartMax);
 
-	// "sizeEndMin/Max"が無い場合はSizeStartと同値にする(旧仕様＝サイズ変化なしを再現)
+	// "sizeEndMin/Max"が無い場合はSizeStartと同値にする(サイズ変化なし)
 	a.SizeEndMin = j.value("sizeEndMin", a.SizeStartMin);
 	a.SizeEndMax = j.value("sizeEndMax", a.SizeStartMax);
 
@@ -298,9 +284,7 @@ static ParticleAppearance AppearanceFromJson(const nlohmann::json& j, const Part
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // GPUParticleLayer ⇔ JSON
-//	Shape/Appearanceそれぞれの変換結果を1つのフラットなJSONオブジェクトへ統合する。
-//	(以前からJSON側は分割されておらず1階層のオブジェクトなので、スキーマ自体は
-//	 変えずに済む。既存の保存済みJSONもそのまま読める)
+//	ShapeとAppearanceは1つのJSONオブジェクトにまとめて保存する
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 static nlohmann::json LayerToJson(const GPUParticleLayer& l)
 {
@@ -499,7 +483,7 @@ static EffectDefinition DefinitionFromJson(const nlohmann::json& j)
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // グループ ⇔ JSON
-// ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // { "グループ名": ["メンバー1", "メンバー2", ...] } というオブジェクト形式。
 // メンバー名がEffectsに実在するかはここではチェックしない(EffectDataFileのコメント参照)。
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
@@ -586,14 +570,10 @@ static LiquidInkSettings LiquidInkFromJson(const nlohmann::json& j)
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // エフェクトデータ一式の読み込み/書き出し
 //	JSON全体は { "effects": [...] } という形の1オブジェクト
-//	(以前あった専用の"weaponClash"キーは廃止。鍔迫り合いの火花もeffects配列内の
-//	 "WeaponClashParry"/"WeaponClashBlock"という名前の通常エントリとして保存される)
+//	鍔迫り合いの火花もeffects配列内の通常エントリとして保存する
 //
-//	【堅牢性について】
-//	・1エフェクト分の記述が壊れていても、そのエフェクトだけスキップして
-//	  残りは正常に読み込む(部分復旧)。
-//	・想定外の例外(壊れたJSON構造、型不一致でのvalue()例外等)は
-//	  Load()の外へ一切伝播させず、失敗時はfalseを返す(outは変更しない)。
+//	壊れた記述はそのエフェクトだけ飛ばす。例外はLoad()の外へ出さず、
+//	失敗時はfalseを返してoutを変更しない。
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 bool EffectDataLoader::Load(const std::string& path, EffectDataFile& out)
 {

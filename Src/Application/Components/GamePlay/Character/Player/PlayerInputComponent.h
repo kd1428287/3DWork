@@ -1,4 +1,5 @@
-﻿// PlayerInputComponent.h
+﻿
+// PlayerInputComponent.h
 #pragma once
 #include "Application/Definitions/Character/Player/PlayerCombatTypes.h"
 #include "Application/Definitions/Character/Player/PlayerInputTypes.h"
@@ -25,7 +26,7 @@ inline float ComputeYawFromOwnForward(const Math::Vector3& horizontalForward)
 }
 
 // 入力の窓口。デバイスの読み取り→基準変換(カメラ/ロック)→コマンド化までを担い、
-// 実行の判断はPlayerActionDispatcherに任せる。
+// 実行の判断は判断層(PlayerJudge)に任せる。
 class PlayerInputComponent : public ComponentBase, public IMovementSource {
 public:
 	explicit PlayerInputComponent(GameObject* owner)
