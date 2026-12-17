@@ -16,8 +16,11 @@
 #include "Application/Components/GamePlay/Character/Judge/IActionHost.h"
 #include "Application/Components/GamePlay/Character/Judge/IJudgeSensors.h"
 #include "Application/Components/GamePlay/Character/Judge/Enemy/EnemyJudge.h"
-#include "EnemyAttackExecutor.h"
-#include "EnemyReactionPlayer.h"
+#include "IEnemyState.h"
+#include "EnemyStateAttack.h"
+#include "EnemyReactionQueue.h"
+#include "EnemyStateReaction.h"
+#include "EnemyTelegraphEffect.h"
 #include "EnemyTrace.h"
 #include "../Common/AttackSourceComponent.h"
 #include "../Common/PostureComponent.h"
@@ -109,9 +112,17 @@ public:
 	bool IsAttackOnCooldown() const;
 
 	// --- 反応(割り込み演出) ---
-	// 保留へ登録する。優先度の解決と再生は判断層からの要求を経てEnemyReactionPlayerが行う。
+	// 保留へ登録する。優先度の解決はEnemyReactionQueue、再生は判断層からの要求を経てEnemyStateReactionが行う。
 	void RequestReaction(const std::string& oneShotAnimationKey, ReactionPriority priority);
 	void ClearPendingReaction();
+
+	// --- 行動ステートからの窓口 ---
+	// 行動が自然終了してNoneへ戻る(チケットはCompleted)。ステートのUpdateから呼ぶ。
+	void ChangeStateToNone();
+	// ステートのExit()が参照する。離れた理由に応じたチケットの結果と、結果ログを出すか。
+	ActionResult LeaveResult() const { return leaveResult_; }
+	bool ShouldTraceLeave() const { return traceLeave_; }
+	EnemyReactionQueue& ReactionQueue() { return reactionQueue_; }
 
 	// --- 移動 ---
 	// velocityには正規化済みの方向のみ渡す。大きさはSetMovementSpeed()で設定する。
@@ -159,12 +170,7 @@ public:
 	}
 
 	// --- 予備動作エフェクト ---
-	// convergeDuration秒後に収束しきる追従エフェクトを出す。
-	void PlayTelegraphEffect(const EnemyAttackTelegraphData& data, float convergeDuration);
-	// 正常終了。エフェクトは寿命まで残し、収束の演出だけ出して追従を終える。
-	void FinishTelegraphEffect();
-	// 中断。エフェクトを即座に消す。
-	void StopTelegraphEffect();
+	EnemyTelegraphEffect& Telegraph() { return telegraph_; }
 
 	// --- 効果音 ---
 	const EnemySoundData& GetSoundData() const;
@@ -198,10 +204,9 @@ private:
 	const ReactionRequest* PendingReaction() const override;
 	float Random01() const override;
 
-	void UpdateTelegraphEffect();
-	Math::Vector3 ComputeTelegraphPosition() const;
-	Math::Vector3 ComputeAnchorPosition(const std::string& slot, const Math::Vector3& offset) const;
 	TransformComponent* FindPlayerTransform() const;
+	// 実行中の行動を中断してNoneへ戻る(チケットはInterrupted)。
+	void CancelToNone();
 	void OnAttackDeflected(const Events::AttackDeflected& e);
 	void OnAttackHit(const Events::AttackHit& e);
 	void OnDied();
@@ -225,8 +230,16 @@ private:
 	EnemySoundData sound_;
 	std::unique_ptr<IEnemyBehavior> behavior_;
 	EnemyJudge judge_;
-	EnemyAttackExecutor attackExecutor_;
-	EnemyReactionPlayer reactionPlayer_;
+	EnemyReactionQueue reactionQueue_;
+	EnemyTelegraphEffect telegraph_;
+
+	// 行動ステート(None/Attack/Reaction)。チケットの結果は、ステートを離れる時(Exit)に確定する。
+	StateMachine<EnemyAIController, IEnemyState> stateMachine_;
+	EnemyStateNone stateNone_;
+	EnemyStateAttack stateAttack_;
+	EnemyStateReaction stateReaction_;
+	ActionResult leaveResult_ = ActionResult::Interrupted;
+	bool traceLeave_ = true;
 
 	TransformComponent* transform_ = nullptr;
 	MovementComponent* movementComponent_ = nullptr;
@@ -269,11 +282,6 @@ private:
 
 	bool isDead_ = false;
 	float despawnTimer_ = 0.0f;
-
-	// 再生中の予備動作エフェクト(キーが空なら未再生)
-	Handle<GameObject> telegraphAnchor_;	// 予備動作エフェクトが追従する目印(敵ごとに1個。死亡時に破棄)
-	bool telegraphActive_ = false;
-	EnemyAttackTelegraphData telegraphData_;
 
 	ScopedSubscriber parrySucceededSubscriber_;
 	ScopedSubscriber attackHitSubscriber_;

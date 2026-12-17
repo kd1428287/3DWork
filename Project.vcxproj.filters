@@ -1365,12 +1365,6 @@
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyTrace.h">
       <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
     </ClInclude>
-    <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyAttackExecutor.h">
-      <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyReactionPlayer.h">
-      <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
-    </ClInclude>
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Judge\Enemy\EnemyJudge.h">
       <Filter>Src\Application\Components\GamePlay\Character\Judge\Enemy</Filter>
     </ClInclude>
@@ -1505,6 +1499,24 @@
     </ClInclude>
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerActionTarget.h">
       <Filter>Src\Application\Components\GamePlay\Character\Player</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyTelegraphEffect.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\IEnemyState.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyReactionQueue.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyReactionState.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyStateAttack.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyStateReaction.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -2015,12 +2027,6 @@
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyTrace.cpp">
       <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
     </ClCompile>
-    <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyAttackExecutor.cpp">
-      <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
-    </ClCompile>
-    <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyReactionPlayer.cpp">
-      <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
-    </ClCompile>
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Judge\Enemy\EnemyJudge.cpp">
       <Filter>Src\Application\Components\GamePlay\Character\Judge\Enemy</Filter>
     </ClCompile>
@@ -2056,6 +2062,18 @@
     </ClCompile>
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Judge\Player\PlayerJudge.cpp">
       <Filter>Src\Application\Components\GamePlay\Character\Judge\Player</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyTelegraphEffect.cpp">
+      <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyReactionState.cpp">
+      <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyStateAttack.cpp">
+      <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyStateReaction.cpp">
+      <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

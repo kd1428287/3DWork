@@ -1,4 +1,4 @@
-﻿#include "EnemyAIController.h"
+#include "EnemyAIController.h"
 #include <cassert>
 #include <cfloat>
 #include <cmath>
@@ -24,10 +24,9 @@ namespace
 // --- 生成・ライフサイクル -------------------------------------------------
 EnemyAIController::EnemyAIController(GameObject* owner, const EnemyAIData& data, std::unique_ptr<IEnemyBehavior> behavior)
 	: ComponentBase(owner), data_(data), behavior_(std::move(behavior)),
-	judge_(data_, [this](EnemyJudge* judge) { return behavior_->BuildTree(judge); }),
-	attackExecutor_(*this), reactionPlayer_(*this)
+	judge_(data_, [this](EnemyJudge* judge) { return behavior_->BuildTree(judge); })
 {
-	attackExecutor_.SetComboPolicy(&judge_);
+	stateAttack_.SetComboPolicy(&judge_);
 
 	const uint32_t index = s_spawnCounter_++;
 	rng_.seed(s_debugSeed_.has_value() ? (*s_debugSeed_ + index) : std::random_device{}());
@@ -35,9 +34,7 @@ EnemyAIController::EnemyAIController(GameObject* owner, const EnemyAIData& data,
 
 void EnemyAIController::OnDestroy()
 {
-	if (GameObject* anchor = telegraphAnchor_.Resolve()) {
-		GetOwner()->GetContext()->objectManager->Destroy(anchor);
-	}
+	telegraph_.Destroy();
 }
 
 void EnemyAIController::SetDebugSeed(uint32_t seed)
@@ -62,6 +59,8 @@ void EnemyAIController::Awake()
 	if (lifeComponent_ != nullptr) lifeComponent_->SetDeferToFatality(true);
 	weaponSet_ = owner->GetComponent<WeaponSetComponent>();
 	facingDirectionComponent_ = owner->GetComponent<FacingDirectionComponent>();	// 任意
+	telegraph_.Init(owner, transform_, weaponSet_, this);
+	stateMachine_.ForceTransitionTo(this, &stateNone_);
 
 	// Awake前にSetWeapon()で溜めた武器をここで登録する
 	if (weaponSet_ != nullptr) {
@@ -145,12 +144,11 @@ void EnemyAIController::Update(float deltaTime)
 	targetTransform_ = FindPlayerTransform();
 
 	// 実行部品を先に進め、完了を同フレームの判断層が観測できるようにする
-	attackExecutor_.Tick(deltaTime);
-	reactionPlayer_.Tick(deltaTime);
+	stateMachine_.Update(this, deltaTime);
 
 	judge_.Tick(*this, *this, deltaTime);
 
-	UpdateTelegraphEffect();
+	telegraph_.Update();
 	ApplyRootMotion();
 }
 
@@ -170,7 +168,10 @@ ActionTicket EnemyAIController::Request(const AttackRequest& request)
 
 	const uint32_t id = nextTicketId_++;
 	EnemyTrace::Write(this, "REQ attack id=%s ticket=%u", request.attackId.c_str(), id);
-	attackExecutor_.Start(*data_.FindAttack(request.attackId), frameDeltaTime_, id);
+	stateAttack_.Setup(*data_.FindAttack(request.attackId));
+	stateMachine_.ForceTransitionTo(this, &stateAttack_);
+	stateAttack_.BeginTicket(id);
+	stateAttack_.Update(this, frameDeltaTime_);	// 開始Tickで1フレーム進める(旧実装の挙動を維持)
 	return ActionTicket{ id };
 }
 
@@ -179,45 +180,55 @@ ActionTicket EnemyAIController::Request(const ReactionRequest& request)
 	if (isDead_ || state_ != CombatState::Normal) return ActionTicket();
 
 	const uint32_t id = nextTicketId_++;
-	if (!reactionPlayer_.Start(request, frameDeltaTime_, id)) {
+	const auto clip = data_.oneShotAnimations.find(request.key);
+	if (clip == data_.oneShotAnimations.end()) {
 		EnemyTrace::Write(this, "REQ reaction key=%s rejected", request.key.c_str());
 		return ActionTicket();
 	}
-	EnemyTrace::Write(this, "REQ reaction key=%s ticket=%u", request.key.c_str(), id);
 
-	// 反応は攻撃を中断する(旧BTのSelectorと同じく、反応の開始後に攻撃を止める)
-	attackExecutor_.Abort();
+	// 反応は攻撃を中断する(攻撃のExit()が後始末をする)。再生中の反応のやり直しは結果ログを出さない。
+	stateReaction_.Setup(request.key, clip->second);
+	traceLeave_ = stateMachine_.Current() != &stateReaction_;
+	stateMachine_.ForceTransitionTo(this, &stateReaction_);
+	traceLeave_ = true;
+	stateReaction_.BeginTicket(id);
+	stateReaction_.Step(this, frameDeltaTime_);	// 開始Tickで1フレーム進める(旧実装の挙動を維持)
+	EnemyTrace::Write(this, "REQ reaction key=%s ticket=%u", request.key.c_str(), id);
 	return ActionTicket{ id };
 }
 
 bool EnemyAIController::CanRequest(const AttackRequest& request) const
 {
 	return !isDead_ && state_ == CombatState::Normal
-		&& !attackExecutor_.IsRunning() && !reactionPlayer_.IsPlaying()
+		&& stateMachine_.Current() == &stateNone_
 		&& data_.FindAttack(request.attackId) != nullptr;
 }
 
 void EnemyAIController::Cancel(ActionTicket ticket)
 {
 	if (!ticket.IsValid()) return;
-	if (ticket.id == attackExecutor_.Slot().id) attackExecutor_.Abort();
-	else if (ticket.id == reactionPlayer_.Slot().id) reactionPlayer_.Abort();
+	if (ticket.id == stateAttack_.Slot().id) {
+		if (stateMachine_.Current() == &stateAttack_) CancelToNone();
+	}
+	else if (ticket.id == stateReaction_.Slot().id) {
+		if (stateMachine_.Current() == &stateReaction_) CancelToNone();
+	}
 }
 
 // 現行のチケットでなければInterrupted(古いチケットの結果は保持しない)。
 ActionResult EnemyAIController::Query(ActionTicket ticket) const
 {
 	if (!ticket.IsValid()) return ActionResult::Rejected;
-	if (ticket.id == attackExecutor_.Slot().id) return attackExecutor_.Slot().result;
-	if (ticket.id == reactionPlayer_.Slot().id) return reactionPlayer_.Slot().result;
+	if (ticket.id == stateAttack_.Slot().id) return stateAttack_.Slot().result;
+	if (ticket.id == stateReaction_.Slot().id) return stateReaction_.Slot().result;
 	return ActionResult::Interrupted;
 }
 
 ActionPhaseInfo EnemyAIController::CurrentPhase() const
 {
-	if (attackExecutor_.IsRunning()) return { ActionKind::Attack, attackExecutor_.PhaseIndex(), attackExecutor_.Elapsed() };
-	if (reactionPlayer_.IsPlaying()) return { ActionKind::Reaction, 0, reactionPlayer_.Elapsed() };
-	return ActionPhaseInfo();
+	const IEnemyState* state = stateMachine_.Current();
+	if (state == nullptr) return ActionPhaseInfo();
+	return { state->Kind(), state->PhaseIndex(), state->Elapsed() };
 }
 
 void EnemyAIController::SetMoveIntent(const MoveIntent& intent)
@@ -253,7 +264,7 @@ bool EnemyAIController::IsActionPermitted(ActionKind kind) const
 
 const ReactionRequest* EnemyAIController::PendingReaction() const
 {
-	return reactionPlayer_.Pending();
+	return reactionQueue_.Pending();
 }
 
 float EnemyAIController::Random01() const
@@ -407,12 +418,32 @@ TransformComponent* EnemyAIController::FindPlayerTransform() const
 // --- 反応 -----------------------------------------------------------------
 void EnemyAIController::RequestReaction(const std::string& oneShotAnimationKey, ReactionPriority priority)
 {
-	reactionPlayer_.Request(oneShotAnimationKey, priority);
+	// 演出が定義されていない敵種は要求自体を捨てる
+	if (data_.oneShotAnimations.count(oneShotAnimationKey) == 0) return;
+
+	// 攻撃のWindup/Active中は通常被弾で怯まない(大スタン・パリィされは通す)
+	if (priority == ReactionPriority::HitReaction && isAttackCommitted_) return;
+
+	reactionQueue_.Push(oneShotAnimationKey, priority);
 }
 
 void EnemyAIController::ClearPendingReaction()
 {
-	reactionPlayer_.ClearPending();
+	reactionQueue_.Clear();
+}
+
+// --- 行動ステートの遷移(チケット結果の区別) ---------------------------------
+void EnemyAIController::ChangeStateToNone()
+{
+	leaveResult_ = ActionResult::Completed;
+	stateMachine_.TransitionTo(this, &stateNone_);
+	leaveResult_ = ActionResult::Interrupted;
+}
+
+void EnemyAIController::CancelToNone()
+{
+	leaveResult_ = ActionResult::Interrupted;
+	stateMachine_.TransitionTo(this, &stateNone_);
 }
 
 // --- 移動 -----------------------------------------------------------------
@@ -561,94 +592,11 @@ void EnemyAIController::SetVulnerable(bool vulnerable)
 	isVulnerable_ = vulnerable;
 }
 
-// --- 予備動作エフェクト ---------------------------------------------------
-void EnemyAIController::PlayTelegraphEffect(const EnemyAttackTelegraphData& data, float convergeDuration)
-{
-	EnemyTrace::Write(this, "TELEGRAPH_PLAY %.3f", convergeDuration);
-
-	// 判定発生までの残り時間を通知する(エフェクトの有無によらず発行する)
-	Events::AttackImminent imminent;
-	imminent.timeUntilActive = convergeDuration;
-	GetOwner()->GetLocalEventBus().Publish(imminent);
-
-	if (data.effectName.empty() || transform_ == nullptr) return;
-
-	StopTelegraphEffect();	// 二重再生防止
-	telegraphData_ = data;
-
-	// エフェクトが追従する目印。更新中の生成になるため遅延追加で作る
-	GameObject* anchor = telegraphAnchor_.Resolve();
-	if (anchor == nullptr) {
-		anchor = GetOwner()->GetContext()->objectManager->InstantiateDeferred("TelegraphAnchor");
-		anchor->AddComponent<TransformComponent>();
-		telegraphAnchor_ = Handle<GameObject>(anchor);
-	}
-
-	const Math::Vector3 position = ComputeTelegraphPosition();
-	anchor->GetComponent<TransformComponent>()->SetPosition(position);
-	telegraphActive_ = true;
-
-	// 粒子の発生を収束時間の何割へばらけさせるか(収束時刻は全粒子で共通)
-	constexpr float kTelegraphSpawnSpread = 0.7f;
-	Events::PlayEffect e;
-	e.name = data.effectName;
-	e.position = position;
-	e.follow = telegraphAnchor_;
-	e.convergeDuration = convergeDuration;
-	e.spawnSpread = kTelegraphSpawnSpread;
-	GetOwner()->GetSceneEventBus().Publish(e);
-}
-
-void EnemyAIController::UpdateTelegraphEffect()
-{
-	if (!telegraphActive_ || transform_ == nullptr) return;
-	if (GameObject* anchor = telegraphAnchor_.Resolve()) {
-		anchor->GetComponent<TransformComponent>()->SetPosition(ComputeTelegraphPosition());
-	}
-}
-
-void EnemyAIController::FinishTelegraphEffect()
-{
-	if (!telegraphActive_) return;
-	EnemyTrace::Write(this, "TELEGRAPH_FINISH");
-	// 追従エフェクトは寿命で自動終了するためStopしない(目印の更新だけ止める)
-	Events::PublishPlayEffect(GetOwner()->GetSceneEventBus(), "Star", ComputeTelegraphPosition());
-	telegraphActive_ = false;
-}
-
-void EnemyAIController::StopTelegraphEffect()
-{
-	if (!telegraphActive_) return;
-	EnemyTrace::Write(this, "TELEGRAPH_STOP");
-	Events::PublishStopEffect(GetOwner()->GetSceneEventBus(), telegraphAnchor_, telegraphData_.effectName, true);
-	telegraphActive_ = false;
-}
-
-Math::Vector3 EnemyAIController::ComputeTelegraphPosition() const
-{
-	return ComputeAnchorPosition(telegraphData_.anchorSlot, telegraphData_.offset);
-}
-
-Math::Vector3 EnemyAIController::ComputeAnchorPosition(const std::string& slot, const Math::Vector3& offset) const
-{
-	// 基準はslotの武器位置。見つからなければルート位置
-	Math::Vector3 basePos = transform_->GetPosition();
-	if (!slot.empty() && weaponSet_ != nullptr) {
-		if (WeaponComponent* weapon = weaponSet_->GetWeapon(slot)) {
-			if (TransformComponent* weaponTf = weapon->GetTransform()) {
-				basePos = weaponTf->GetPosition();
-			}
-		}
-	}
-	// offsetは敵の向きに合わせて回す
-	return basePos + Math::Vector3::Transform(offset, transform_->GetRotation());
-}
-
 void EnemyAIController::SpawnAttackObject(const AttackSpawnData& spawn, const AttackData& attack)
 {
 	Events::SpawnAttack e;
 	e.prefab = spawn.prefab;
-	e.position = ComputeAnchorPosition(spawn.anchorSlot, spawn.offset);
+	e.position = ComputeEnemyAnchorPosition(*transform_, weaponSet_, spawn.anchorSlot, spawn.offset);
 	e.rotation = transform_->GetRotation();
 	e.owner = Handle<GameObject>(GetOwner());
 	e.damageData = attack.damageData;
@@ -738,13 +686,12 @@ void EnemyAIController::EnterBroken(bool byHealth)
 
 void EnemyAIController::AbortCurrentAction()
 {
-	// 攻撃と反応の実行部品を止める(攻撃中の怯み無効フラグもここで戻る)
-	attackExecutor_.Abort();
-	reactionPlayer_.Abort();
+	// 攻撃と反応を止める(攻撃中の怯み無効フラグもここで戻る)
+	CancelToNone();
 
 	StopMovement();
 	StopFacingTarget();
-	StopTelegraphEffect();
+	telegraph_.Stop();
 	SetWeaponWindEmitting(std::vector<std::string>(windSlots_), false);
 	if (weaponSet_ != nullptr) weaponSet_->StopAllAttacks();	// 判定とTrailが残らないように
 	isVulnerable_ = true;	// ハイパーアーマー解除
@@ -809,7 +756,7 @@ void EnemyAIController::OnDied()
 	if (isDead_) return;
 	isDead_ = true;
 
-	StopTelegraphEffect();
+	telegraph_.Stop();
 	SetWeaponWindEmitting(std::vector<std::string>(windSlots_), false);
 	despawnTimer_ = behavior_ ? behavior_->GetDespawnDelay(this) : 1.5f;
 
@@ -826,7 +773,7 @@ void EnemyAIController::OnDied()
 
 void EnemyAIController::RequestDespawn()
 {
-	StopTelegraphEffect();
+	telegraph_.Stop();
 
 	const SceneContext* context = GetOwner()->GetContext();
 	if (context == nullptr || context->objectManager == nullptr) return;
