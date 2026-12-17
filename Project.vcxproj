@@ -324,6 +324,7 @@
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyStateDead.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyStateFatalized.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyStateReaction.h" />
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyStatusController.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyTelegraphEffect.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyTrace.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\IEnemyState.h" />
@@ -690,6 +691,7 @@
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyStateDead.cpp" />
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyStateFatalized.cpp" />
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyStateReaction.cpp" />
+    <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyStatusController.cpp" />
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyTelegraphEffect.cpp" />
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyTrace.cpp" />
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\Mutant\MutantBehavior.cpp" />

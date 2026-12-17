@@ -1554,6 +1554,9 @@
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\AttackTimeline.h">
       <Filter>Src\Application\Components\GamePlay\Character\Common</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyStatusController.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -2115,6 +2118,9 @@
       <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
     </ClCompile>
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\StandardEnemyBehavior.cpp">
+      <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyStatusController.cpp">
       <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
     </ClCompile>
   </ItemGroup>
