@@ -1,4 +1,5 @@
-﻿#pragma once
+
+#pragma once
 
 #include <wrl/client.h>
 
@@ -35,11 +36,11 @@ class FluidSimulator
 public:
 	~FluidSimulator() { Release(); }
 
-	// 床(水面)モードの設定。Initへ渡すと、左端の入口がない、漂う墨になる
+	// 床(水面)モードの設定。Initへ渡すと、連続した墨筋が床全体を漂う
 	struct FloorSettings
 	{
 		float worldWidth = 100.0f;	// 格子が覆うワールドの幅(m)
-		int   sourceCount = 6;		// 墨の湧き点の数
+		int   sourceCount = 6;		// 旧方式との互換用。連続ストリーム方式では未使用
 	};
 
 	// simWidth：格子の幅 / aspect：格子の幅÷高さ(0以下なら画面の縦横比) / floorSettings：nullptrなら画面全体用
@@ -78,6 +79,8 @@ private:
 		EmitDensity,
 		Buoyancy,
 		Ambient,
+		FloorStreamVelocity,
+		FloorStreamDensity,
 	};
 
 	struct Vertex
@@ -166,7 +169,7 @@ private:
 	// ときどき、墨を加えない小さな力(水の乱れ)を、ランダムな位置と向きへ加える
 	void UpdateDisturbance(float dt);
 
-	// 床モード：ノイズでゆっくり漂い、湧いては薄れる湧き点から、濃度だけを加える
+	// 床モード：曲線に沿って連続した墨と流れを供給する
 	void UpdateSources(float dt);
 
 	// 墨の占有率を計測する(GPUで縮小してから、数フレーム遅れでCPUへ読み戻す)
@@ -260,11 +263,8 @@ private:
 	static constexpr float kFloorNoiseCell = 12.0f;			// 水流のノイズ1マスの大きさ(m)
 	static constexpr float kFloorDensityDissipation = 0.08f;	// 濃度の毎秒の減衰率
 	static constexpr float kFloorDissipationGain = 0.6f;		// 濃いほど消えやすくする強さ(飽和を防ぐ)
-	static constexpr float kFloorSourceRadius = 2.5f;			// 湧き点の半径(m)
-	static constexpr float kFloorSourceRate = 1.2f;			// 湧き点が墨を注ぐ勢い(1/秒)
-	static constexpr float kFloorSourceSwing = 6.0f;			// 湧き点の漂う幅(m)
-	static constexpr float kFloorSourceDriftSpeed = 0.05f;		// 湧き点が動く速さ(ノイズの変化/秒)
-	static constexpr float kFloorSourcePulseSpeed = 0.1f;		// 湧き具合が変わる速さ(ノイズの変化/秒)
+	static constexpr float kFloorNetworkDensityRate = 0.18f;	// 床全体の流路へ墨を供給する勢い(1/秒)
+	static constexpr float kFloorNetworkSpeed = 0.72f;		// 床全体の流路に沿う流れの目標速度(m/秒)
 
 	ID3D11VertexShader*	m_VS = nullptr;
 	ID3D11InputLayout*	m_inputLayout = nullptr;

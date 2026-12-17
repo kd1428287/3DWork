@@ -1,3 +1,4 @@
+
 // Stable Fluids の各工程を1枚のPSで描く(g_passで切り替え)。t0=主入力、t1=副入力
 Texture2D		g_tex0 : register(t0);
 Texture2D		g_tex1 : register(t1);
@@ -57,6 +58,8 @@ struct VSOutput
 #define PASS_EMIT_DENSITY		11
 #define PASS_BUOYANCY			12
 #define PASS_AMBIENT			13
+#define PASS_FLOOR_STREAM_VELOCITY	14
+#define PASS_FLOOR_STREAM_DENSITY	15
 
 // 墨の見た目の調整値
 static const float3 PAPER_COLOR = float3(0.93, 0.91, 0.86);	// 紙の色(生成り)
@@ -144,6 +147,70 @@ float AmbientPotential(float2 pA, float2 pB)
 	return ValueNoise(pA) + 0.5 * ValueNoise(pB);
 }
 
+// 床モード全体に広がる流路ネットワークのスカラー場。
+// 大きなノイズを細かなノイズでゆがめ、時間とともにゆっくり形を変える。
+// y方向の緩やかな勾配を加えることで、全体として横方向へ流れやすくする。
+float FloorFlowPotential(float2 p)
+{
+	float t = g_time;
+	float2 slowOffset = float2(t * 0.012, -t * 0.009);
+	float2 warpCoord = p * 0.34 + slowOffset;
+	float2 warp = float2(
+		ValueNoise(warpCoord + float2(11.3, 4.7)),
+		ValueNoise(warpCoord + float2(27.1, 19.6))) - 0.5;
+	float2 q = p + warp * 1.8;
+	float2 drift = float2(t * 0.004, -t * 0.003);
+
+	float broad = ValueNoise(q * 0.48 + drift);
+	float middle = ValueNoise(q * 1.05 + drift * 1.7 + 13.7);
+	float fine = ValueNoise(q * 2.15 - drift * 2.1 + 31.4);
+
+	return 0.56 * broad + 0.30 * middle + 0.14 * fine + 0.12 * p.y;
+}
+
+// 床全体で使うノイズ場の座標。AmbientScaleはワールドの大きさに合わせたスケール。
+float2 FloorFlowPosition(float2 uv)
+{
+	return uv * float2(g_aspect, 1.0) * g_ambientScale;
+}
+
+// 流路ネットワークが床の端で唐突に切れないよう、境界だけを少し薄くする。
+float FloorFlowEdgeFade(float2 uv)
+{
+	return smoothstep(0.005, 0.055, uv.x)
+		* (1.0 - smoothstep(0.945, 0.995, uv.x))
+		* smoothstep(0.005, 0.055, uv.y)
+		* (1.0 - smoothstep(0.945, 0.995, uv.y));
+}
+
+// スカラー場の等値線に沿う方向を求める。等値線は分岐・合流しながら床全体に広がる。
+float2 FloorFlowDirection(float2 p, out float strength)
+{
+	const float e = 0.025;
+	float px0 = FloorFlowPotential(p - float2(e, 0.0));
+	float px1 = FloorFlowPotential(p + float2(e, 0.0));
+	float py0 = FloorFlowPotential(p - float2(0.0, e));
+	float py1 = FloorFlowPotential(p + float2(0.0, e));
+	float2 gradient = float2(px1 - px0, py1 - py0) / (2.0 * e);
+	float gradientLength = length(gradient);
+
+	strength = saturate(gradientLength * 2.8);
+	return (gradientLength > 0.0001)
+		? float2(gradient.y, -gradient.x) / gradientLength
+		: float2(1.0, 0.0);
+}
+
+// スカラー場の等値線を複数段使い、一本ではなく連続した流路の網目を作る。
+float FloorFlowDensityMask(float2 p)
+{
+	float potential = FloorFlowPotential(p);
+	float contour = frac(potential * 5.2 + 0.5);
+	float distanceToContour = abs(contour - 0.5);
+	float core = 1.0 - smoothstep(0.055, 0.14, distanceToContour);
+	float shoulder = 1.0 - smoothstep(0.14, 0.23, distanceToContour);
+	return saturate(core * 0.82 + shoulder * 0.18);
+}
+
 // 既定のブレンドがAlphaなので、出力のwは常に1にする
 float4 main(VSOutput In) : SV_Target0
 {
@@ -174,6 +241,30 @@ float4 main(VSOutput In) : SV_Target0
 		float3 base = g_tex0.Sample(g_smp, uv).xyz;
 
 		return float4(base + g_splatValue * SplatWeight(uv), 1.0);
+	}
+
+	if (g_pass == PASS_FLOOR_STREAM_VELOCITY)
+	{
+		float2 p = FloorFlowPosition(uv);
+		float flowStrength;
+		float2 direction = FloorFlowDirection(p, flowStrength);
+		float edgeFade = FloorFlowEdgeFade(uv);
+		float2 base = g_tex0.Sample(g_smp, uv).xy;
+
+		// ノイズ場の等値線に沿う方向へ床全体を流す。局所的な勾配で速さをゆるく変える。
+		float2 flow = direction * (g_streamSpeed * g_dissipation * g_dt * flowStrength * edgeFade);
+		return float4(base + flow, 0.0, 1.0);
+	}
+
+	if (g_pass == PASS_FLOOR_STREAM_DENSITY)
+	{
+		float2 p = FloorFlowPosition(uv);
+		float densityWeight = FloorFlowDensityMask(p) * FloorFlowEdgeFade(uv);
+		float base = g_tex0.Sample(g_smp, uv).x;
+		float amount = saturate(g_splatValue.x * densityWeight);
+
+		// 等値線に沿って墨を連続供給。ノイズ場がゆっくり変形するため、流路も少しずつ組み替わる。
+		return float4(base + (1.0 - base) * amount, 0.0, 0.0, 1.0);
 	}
 
 	if (g_pass == PASS_DIVERGENCE)

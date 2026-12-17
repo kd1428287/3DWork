@@ -1,4 +1,5 @@
-﻿#include "FluidSimulator.h"
+
+#include "FluidSimulator.h"
 
 #include <DirectXPackedVector.h>
 
@@ -296,7 +297,7 @@ void FluidSimulator::Simulate(float dt)
 {
 	m_cb.Work().DeltaTime = dt;
 
-	// 床は湧き点だけ(入口・重力・乱れ・占有率の制御は使わない)
+	// 床は連続した墨筋を供給する(入口・重力・乱れ・占有率の制御は使わない)
 	if (m_floorMode)
 	{
 		UpdateSources(dt);
@@ -505,31 +506,26 @@ void FluidSimulator::UpdateSplash(float dt)
 }
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
-// 床モードの湧き点：ノイズで漂い、湧いては薄れる。濃度だけを加える
+// 床モード：床全体に広がる流路ネットワークに沿って、墨と流れをまとめて供給する
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 void FluidSimulator::UpdateSources(float dt)
 {
 	m_streamTime += dt;
-	m_cb.Work().Time = m_streamTime;
 
-	const float radius = kFloorSourceRadius / m_worldHeight;
-	const float driftTime = m_streamTime * kFloorSourceDriftSpeed;
+	cbFluid& cb = m_cb.Work();
+	cb.Time = m_streamTime;
+	cb.StreamSpeed = kFloorNetworkSpeed * m_texelsPerMeter;
 
-	for (int i = 0; i < m_floor.sourceCount; ++i)
-	{
-		// 湧き具合のノイズが負の間は止まる
-		float pulse = std::clamp(0.2f + Fbm1D(m_streamTime * kFloorSourcePulseSpeed, 100 + i), 0.0f, 1.0f);
-		if (pulse < 0.01f) { continue; }
+	// 速度場はノイズの等値線に沿う連続した流れを、床全体へゆるやかに加える。
+	// 毎フレームの加速量をdtに比例させ、フレームレートへの依存を抑える。
+	cb.Dissipation = kFloorVelocityDissipation;
+	DrawPass(Pass::FloorStreamVelocity, m_velocity.Read().m_RTTexture.get(), nullptr, m_velocity.Write());
+	m_velocity.Swap();
 
-		// 基準位置は番号から決め、そこを中心にゆっくり漂わせる
-		Math::Vector2 pos = {
-			0.5f + 0.45f * Hash1(i, 11) + kFloorSourceSwing / m_floor.worldWidth * Fbm1D(driftTime, 200 + i * 2),
-			0.5f + 0.45f * Hash1(i, 12) + kFloorSourceSwing / m_worldHeight * Fbm1D(driftTime, 201 + i * 2) };
-		pos.x = std::clamp(pos.x, 0.05f, 0.95f);
-		pos.y = std::clamp(pos.y, 0.05f, 0.95f);
-
-		Splat(m_density, Pass::SplatDensity, pos, radius, { kFloorSourceRate * pulse * dt, 0.0f, 0.0f });
-	}
+	// 同じ流路ネットワークに沿って墨を供給する。広い面積へ供給するため注入量は控えめにする。
+	cb.SplatValue = { kFloorNetworkDensityRate * dt, 0.0f, 0.0f };
+	DrawPass(Pass::FloorStreamDensity, m_density.Read().m_RTTexture.get(), nullptr, m_density.Write());
+	m_density.Swap();
 }
 
 void FluidSimulator::Emit(Pass pass, FluidDoubleRT& field)

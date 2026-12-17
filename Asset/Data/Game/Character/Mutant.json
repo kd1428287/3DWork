@@ -542,7 +542,7 @@
               "localOffset": [
                 0.0,
                 0.0,
-                -1.5
+                -3.0
               ],
               "relativeYaw": 3.14159
             },
@@ -591,7 +591,7 @@
               "duration": 2.0
             },
             "Fatalized": {
-              "animationName": "Executed07_Root",
+              "animationName": "Executed05",
               "duration": 3.0,
               "useRootMotion": true
             },
