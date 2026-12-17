@@ -1,6 +1,7 @@
+
 // EnemyTelegraphEffect.cpp
 #include "EnemyTelegraphEffect.h"
-#include "EnemyAIController.h"
+#include "EnemyStatusController.h"
 #include "EnemyTrace.h"
 #include "../Common/CharacterEvents.h"
 #include "Application/Core/EventBus/Events/EffectEvents.h"
@@ -102,3 +103,5 @@ Math::Vector3 EnemyTelegraphEffect::CurrentPosition() const
 {
 	return ComputeEnemyAnchorPosition(*transform_, weaponSet_, data_.anchorSlot, data_.offset);
 }
+
+

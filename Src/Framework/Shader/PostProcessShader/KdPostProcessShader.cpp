@@ -1,4 +1,4 @@
-#include "KdPostProcessShader.h"
+﻿#include "KdPostProcessShader.h"
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // シェーダー本体の生成、定数バッファの生成
@@ -1072,6 +1072,9 @@ void KdPostProcessShader::ApplyColorGradeOnly(std::shared_ptr<KdTexture> srcColo
 	std::shared_ptr<KdTexture> srcTexList[3] = { srcColor, srcMask, srcEffect };
 
 	DrawTexture(srcTexList, srcEffect ? 3 : 2, dstColor, pVP);
+
+	ID3D11ShaderResourceView* nullSRVs[2] = {};
+	DevCon->PSSetShaderResources(2, 2, nullSRVs);
 
 	shaderMgr.UndoSamplerState();
 }

@@ -1,4 +1,4 @@
-﻿
+
 #pragma once
 #include "../Enemy/LockOnTargetComponent.h"
 #include "Application/Definitions/Character/Player/PlayerCombatTypes.h"
@@ -20,6 +20,10 @@
 // 内部のTransformには触れない)。アクティブカメラは毎回SceneContextから引くので、
 // カメラとの生成順に依存しない。
 //
+// 距離(取得範囲・解除範囲)はプレイヤー(このコンポーネントの持ち主)から測る。
+// カメラ位置から測ると、ズームやボス引きで実質の範囲が変わってしまうため。
+// 画角(画面中心への近さ)だけはカメラの視線で測る。
+//
 // 選定ロジック(FindNearestToScreenCenter)は状態を変更しない問い合わせ
 // 関数として公開しており、"lock"入力によるロック確定(TryLockOn)だけでなく、
 // 未ロック時の攻撃対象決定(PlayerStatusController::FaceAttackTarget)にも
@@ -38,6 +42,10 @@ class PlayerLockOnComponent : public ComponentBase
 {
 public:
 	explicit PlayerLockOnComponent(GameObject* owner) : ComponentBase(owner) {}
+
+	void Awake() override {
+		transform_ = GetOwner()->GetComponent<TransformComponent>();
+	}
 
 	void Update(float /*deltaTime*/) override {
 		auto* context = GetOwner()->GetContext();
@@ -85,6 +93,7 @@ public:
 
 		const Math::Vector3 camPos = view->GetViewPosition();
 		const Math::Vector3 camForward = view->GetViewDirection(); // 実際の視線方向(正規化済み)
+		const Math::Vector3 origin = GetRangeOrigin(camPos);       // 距離の基準(プレイヤー)
 
 		GameObject* best = nullptr;
 		float bestDot = kLockOnHalfFovCos; // これより中心寄りのものだけ候補にする
@@ -94,9 +103,11 @@ public:
 		for (LockOnTargetComponent* target : context->objectManager->FindComponents<LockOnTargetComponent>()) {
 			if (!target->IsLockable()) continue;
 
-			Math::Vector3 toTarget = target->GetReticlePosition() - camPos;
-			const float distSq = toTarget.LengthSquared();
-			if (distSq > kLockOnRange * kLockOnRange || distSq <= kDirectionEpsilon) continue;
+			const Math::Vector3 reticle = target->GetReticlePosition();
+			if ((reticle - origin).LengthSquared() > kLockOnRange * kLockOnRange) continue;
+
+			Math::Vector3 toTarget = reticle - camPos;
+			if (toTarget.LengthSquared() <= kDirectionEpsilon) continue;
 
 			toTarget.Normalize();
 			const float dot = camForward.Dot(toTarget);
@@ -115,14 +126,20 @@ private:
 		return context != nullptr ? context->activeCamera : nullptr;
 	}
 
+	// 距離の基準位置。プレイヤーのTransformが無いときだけ、渡されたフォールバック(カメラ位置)を使う。
+	Math::Vector3 GetRangeOrigin(const Math::Vector3& fallback) const {
+		return transform_ != nullptr ? transform_->GetPosition() : fallback;
+	}
+
 	// 解除判定。選定と同じレティクル座標で測り、取得距離より少し広い範囲を
 	// 許容する(境界付近で「ロック→即解除」を繰り返さないためのヒステリシス)。
 	bool IsWithinReleaseRange(const LockOnTargetComponent& target) const {
 		const ICameraView* view = GetView();
-		if (view == nullptr) return true; // カメラが無い間は、距離を測れないので維持する
+		if (transform_ == nullptr && view == nullptr) return true; // 基準が無い間は、距離を測れないので維持する
 
+		const Math::Vector3 origin = GetRangeOrigin(view != nullptr ? view->GetViewPosition() : Math::Vector3::Zero);
 		const float releaseRange = kLockOnRange * kLockOnReleaseRangeScale;
-		const float distSq = (target.GetReticlePosition() - view->GetViewPosition()).LengthSquared();
+		const float distSq = (target.GetReticlePosition() - origin).LengthSquared();
 		return distSq <= releaseRange * releaseRange;
 	}
 
@@ -130,6 +147,8 @@ private:
 	// (activeCameraと同じ「シーンに1つだけの既知の対象」置き場)を唯一の
 	// 保持場所とし、このコンポーネントは選定ロジックとその書き込みだけを
 	// 担当する。
+
+	TransformComponent* transform_ = nullptr;
 
 	// ロックオンの距離と画角
 	static constexpr float kLockOnRange = 150.0f;

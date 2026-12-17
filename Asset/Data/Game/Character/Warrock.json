@@ -583,19 +583,8 @@
                     "type": "HitStop"
                   },
                   {
-                    "frequency": 2.0,
-                    "intensity": 0.800000011920929,
-                    "perSecond": 1.5,
-                    "posAmplitude": [
-                      0.05,
-                      0.05,
-                      0.0
-                    ],
-                    "rotAmplitude": [
-                      0.1,
-                      0.1,
-                      0.15
-                    ],
+                    "preset": "fatality",
+                    "trauma": 0.800000011920929,
                     "type": "CameraShake"
                   },
                   {
@@ -656,19 +645,8 @@
                     "type": "Effect"
                   },
                   {
-                    "frequency": 2.0,
-                    "intensity": 0.5,
-                    "perSecond": 1.5,
-                    "posAmplitude": [
-                      0.05,
-                      0.05,
-                      0.0
-                    ],
-                    "rotAmplitude": [
-                      0.1,
-                      0.1,
-                      0.15
-                    ],
+                    "preset": "fatality",
+                    "trauma": 0.5,
                     "type": "CameraShake"
                   }
                 ],

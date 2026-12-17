@@ -1,4 +1,5 @@
-﻿
+
+
 #include "PlayerState.h"
 #include "PlayerStateContext.h"
 #include "PlayerAttackSelector.h"
@@ -28,29 +29,24 @@ void StateNone::Enter(PlayerStateContext* ctx) {
 	}
 }
 
+// --- Attack State ---" から StateAttack::CanStartMove の終わりまでを置き換える
+// (StateAttack::Exit は変更なし。下に載せたものと同じ内容)
+// ============================================================
 // --- Attack State ---
 void StateAttack::Enter(PlayerStateContext* ctx) {
-	phase_ = CombatState::AttackWindup;
-	elapsed_ = 0.0f;
-
 	// ロック中ならロック対象へ、未ロックなら画面中心に最も近い敵へ正対する。
 	ctx->facing->FaceAttackTarget();
 	//ctx->combatMovement->SetMovementEnabled(false);
 
 	const AttackData& data = ctx->attackSelector->GetCurrentAttackData();
-	auto damageData = data.damageData;
-	ctx->weaponSet->SetAttackDamageData(data.weaponSlots, damageData);
-	// 演出データ(SE/エフェクト等)も対象スロットの武器へ渡す。
-	for (const std::string& slot : data.weaponSlots) {
-		if (WeaponComponent* weapon = ctx->weaponSet->GetWeapon(slot)) weapon->SetAttackVisualData(data.visualData);
-	}
+	// ダメージと演出データ(SE/エフェクト等)を対象スロットの武器へ渡す。
+	ctx->weaponSet->ApplyAttackData(data);
 
 	// 体幹値回復ストップ
 	ctx->RegenStop();
 
 	// 溜めが有効な技はAttackChargeから始め、Windupは溜め解放後(BeginWindup)に始める
-	if (data.chargeData.isEnabled) {
-		phase_ = CombatState::AttackCharge;
+	if (timeline_.Start(data) == AttackPhase::Charge) {
 		ctx->PlayAnimation(data.chargeData.clip);
 		return;
 	}
@@ -59,18 +55,16 @@ void StateAttack::Enter(PlayerStateContext* ctx) {
 }
 
 void StateAttack::Update(PlayerStateContext* ctx, float deltaTime) {
-	elapsed_ += deltaTime;
 	const AttackData& data = ctx->attackSelector->GetCurrentAttackData();
+	const AttackTick tick = timeline_.Tick(deltaTime);
 
-	if (phase_ == CombatState::AttackCharge) {
+	if (tick.phase == AttackPhase::Charge) {
 		UpdateCharge(ctx, data);
 		return;
 	}
 
-	if (phase_ == CombatState::AttackWindup && elapsed_ >= data.phaseData.windup.duration) {
-		phase_ = CombatState::AttackActive;
-		elapsed_ = 0.0f;
-
+	switch (tick.event) {
+	case AttackTimelineEvent::ActiveBegan:
 		if (data.phaseData.active.useRootMotion) {
 			ctx->RequestRootMotionWarpTowardsTarget(data.moveData.stepDistance, data.moveData.engageDistance,
 				kMinRootMotionWarpScale, kMaxRootMotionWarpScale);
@@ -89,19 +83,23 @@ void StateAttack::Update(PlayerStateContext* ctx, float deltaTime) {
 
 		ctx->PlayAnimation(data.phaseData.active);
 		ctx->PlaySE(data_.swingSE); // 振りの音は判定発生に合わせる
-	}
-	else if (phase_ == CombatState::AttackActive && elapsed_ >= data.phaseData.active.duration) {
-		phase_ = CombatState::AttackRecovery;
-		elapsed_ = 0.0f;
+		break;
+
+	case AttackTimelineEvent::RecoveryBegan:
 		ctx->combatMovement->ClearRootMotionWarp(); // 踏み込み区間の終了(Tween側はCancelStepMoveが別途処理)
 		ctx->weaponSet->SetHitBoxEnabled(data.weaponSlots, false); // 判定の発生窓を閉じる
 		ctx->weaponSet->SetTrailEmitting(data.weaponSlots, false); // 軌跡エフェクトの記録も停止(既に生成済みの頂点はStopEmit後も自然に流れて消える)
 
 		ctx->PlayAnimation(data.phaseData.recovery);
-	}
-	else if (phase_ == CombatState::AttackRecovery && elapsed_ >= data.phaseData.recovery.duration) {
+		break;
+
+	case AttackTimelineEvent::Finished:
 		// 自律的に終了し、ControllerにNoneへの復帰を要請する
 		ctx->requester->ChangeStateToNone();
+		break;
+
+	default:
+		break;
 	}
 }
 
@@ -115,7 +113,7 @@ void StateAttack::UpdateCharge(PlayerStateContext* ctx, const AttackData& data) 
 	}
 
 	// 溜め完了(溜め率1.0かmaxTime到達)までは、入力を保持している間だけ溜める。
-	const bool completed = elapsed_ >= charge.chargeTime;
+	const bool completed = timeline_.IsChargeComplete();
 	if (!completed && ctx->input->GetIntent().ChargeHeld()) return;
 
 	// 溜め中に押された入力が、後続の攻撃から連鎖しないよう捨てる。
@@ -137,8 +135,7 @@ void StateAttack::UpdateCharge(PlayerStateContext* ctx, const AttackData& data) 
 }
 
 void StateAttack::BeginWindup(PlayerStateContext* ctx, const AttackData& data) {
-	phase_ = CombatState::AttackWindup;
-	elapsed_ = 0.0f;
+	timeline_.ReleaseCharge();
 
 	ctx->facing->FaceAttackTarget(); // 溜め中に動いた対象へ向き直す
 	ctx->PlayAnimation(data.phaseData.windup);
@@ -159,34 +156,31 @@ void StateAttack::Exit(PlayerStateContext* ctx) {
 }
 
 bool StateAttack::CanStartEvade(const PlayerStateContext* ctx) const {
-	if (phase_ == CombatState::AttackCharge) return true; // 溜め中は回避でキャンセルできる(StateChargeと同じ)
-	if (phase_ == CombatState::AttackRecovery) {
-		return elapsed_ >= ctx->attackSelector->GetCurrentAttackData().cancelData.recoveryEvadeCancelStart;
+	const AttackPhase phase = timeline_.GetPhase();
+	if (phase == AttackPhase::Charge) return true; // 溜め中は回避でキャンセルできる(StateChargeと同じ)
+	if (phase == AttackPhase::Recovery) {
+		return timeline_.GetElapsed() >= ctx->attackSelector->GetCurrentAttackData().cancelData.recoveryEvadeCancelStart;
 	}
 	return false;
 }
 
 bool StateAttack::CanStartAttack(const PlayerStateContext* ctx) const {
 	// Recovery中の一定タイミングを過ぎたら、次の攻撃(コンボ)へのキャンセルを許可する
-	if (phase_ == CombatState::AttackRecovery) {
-		return elapsed_ >= ctx->attackSelector->GetCurrentAttackData().cancelData.recoveryAttackCancelStart;
+	if (timeline_.GetPhase() == AttackPhase::Recovery) {
+		return timeline_.GetElapsed() >= ctx->attackSelector->GetCurrentAttackData().cancelData.recoveryAttackCancelStart;
 	}
 	return false;
 }
 
 bool StateAttack::CanStartGuard(const PlayerStateContext* ctx) const {
-	if (phase_ == CombatState::AttackRecovery) {
-		//return elapsed_ >= ctx->attackSelector->GetCurrentAttackData().cancelData.recoveryEvadeCancelStart;
-		return true;
-	}
-	return false;
+	return timeline_.GetPhase() == AttackPhase::Recovery;
 }
 
 bool StateAttack::CanStartMove(const PlayerStateContext* ctx) const {
 	// Recovery中の一定タイミングを過ぎたら、移動入力による通常移動への
 	// キャンセルを許可する。CanStartEvade/CanStartAttackと同じ考え方。
-	if (phase_ == CombatState::AttackRecovery) {
-		return elapsed_ >= ctx->attackSelector->GetCurrentAttackData().cancelData.recoveryMoveCancelStart;
+	if (timeline_.GetPhase() == AttackPhase::Recovery) {
+		return timeline_.GetElapsed() >= ctx->attackSelector->GetCurrentAttackData().cancelData.recoveryMoveCancelStart;
 	}
 	return false;
 }
@@ -482,3 +476,5 @@ void StateDead::Update(PlayerStateContext* ctx, float deltaTime) {
 void StateDead::Exit(PlayerStateContext* ctx) {
 	// 復活を実装する際に使う。現状は何もしない。
 }
+
+

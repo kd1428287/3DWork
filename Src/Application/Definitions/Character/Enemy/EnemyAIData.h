@@ -1,4 +1,5 @@
-﻿
+
+
 
 #pragma once
 #include <algorithm>
@@ -117,6 +118,19 @@ struct EnemyMovementAnimationData
 	MotionClipData run;
 };
 
+// 反応の再生に使うoneShotAnimationsのキー。空にするとその反応は出さない。
+// 優先度は反応の種類ごとにコード側で決まる(データでは変えない)。
+struct EnemyReactionTable
+{
+	std::string hitReaction = "HitReaction";			// 通常被弾
+	std::string bigStagger = "BigStagger";				// 体幹崩壊/溜めの中断(崩れ用の代替にも使う)
+	std::string attackDeflected = "AttackDeflected";	// 自分の攻撃をパリィされた
+	std::string getUp = "GetUp";						// 致命後の復活
+	std::string dying = "Dying";						// 死亡
+	std::string broken = "Broken";						// 崩れ中(ループ)
+	std::string fatalized = "Fatalized";				// 被致命
+};
+
 struct EnemyAIData
 {
 	// attacks/gapCloserAttacksを横断してidで技を探す。無ければnullptr。
@@ -167,6 +181,9 @@ struct EnemyAIData
 	// 例: "HitReaction", "BigStagger", "AttackDeflected", "Roar", "Dying", "Broken", "Fatalized"
 	std::unordered_map<std::string, MotionClipData> oneShotAnimations;
 
+	// 反応とoneShotAnimationsのキーの対応。
+	EnemyReactionTable reactionTable;
+
 	// Dying演出の再生後、消滅するまでの秒数。
 	float postDeathLingerSeconds = 1.0f;
 
@@ -185,3 +202,5 @@ struct EnemyAIData
 	// ルートモーション抽出に使うボーン名。
 	std::string rootMotionBoneName = "mixamorig:Hips";
 };
+
+

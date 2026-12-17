@@ -69,6 +69,7 @@ public:
 	// ---------------------------------------------------------------
 	// 毎フレームの姿勢生成。deltaTimeはカメラ用の時間(0なら停止)。
 	// aimは入出力: ロック中だけ対象方向へ書き換える。通常時は読むだけ。
+	// 返す回転は腕と平行。ロック中の注視補正は、Collision後にApplyLookAtで掛ける。
 	// ---------------------------------------------------------------
 	CameraPose Solve(const Input& input, AimState& aim, float deltaTime) {
 		UpdateAnchor(input.targetPoint, deltaTime);
@@ -89,13 +90,28 @@ public:
 
 		UpdateParams(input.lock, input.zoomScale, deltaTime);
 
-		CameraPose pose = EvaluateArm(easedAnchor_, aim, params_);
+		return EvaluateArm(easedAnchor_, aim, params_);
+	}
 
-		// 注視点を向く補正(ロック中のみ。解除時はlookAtBlendが0へ戻り、腕と平行な視線に滑らかに戻る)
-		if (params_.lookAtBlend > kLookAtEpsilon) {
-			ApplyLookAt(pose);
-		}
-		return pose;
+	// 注視点を向く補正(ロック中のみ有効。解除時はlookAtBlendが0へ戻り、腕と平行な視線に滑らかに戻る)。
+	// 位置の補正(Collision)の後に呼ぶこと。補正後の位置から注視点を向けるため。
+	// 位置は変えず、回転だけをlookAtBlendの割合で差し替える。
+	// AimState(視線の保持形式)は変えないので、解除後の視点操作にも影響しない。
+	void ApplyLookAt(CameraPose& pose) const {
+		if (params_.lookAtBlend <= kLookAtEpsilon) return;
+
+		const Math::Vector3 base(easedAnchor_.x, easedAnchor_.y + params_.anchorOffsetY, easedAnchor_.z);
+		const Math::Vector3 focus(
+			CameraMath::Lerp(base.x, focusPoint_.x, focusHorizontal_),
+			CameraMath::Lerp(base.y, focusPoint_.y, focusVertical_),
+			CameraMath::Lerp(base.z, focusPoint_.z, focusHorizontal_));
+
+		const Math::Vector3 toFocus = focus - pose.position;
+		if (toFocus.LengthSquared() <= 1e-6f) return;
+
+		const AimState look = AimFromViewDirection(toFocus);
+		const Math::Quaternion lookRotation = Math::Quaternion::CreateFromYawPitchRoll(look.yaw, look.pitch, 0.0f);
+		pose.rotation = Math::Quaternion::Slerp(pose.rotation, lookRotation, std::clamp(params_.lookAtBlend, 0.0f, 1.0f));
 	}
 
 private:
@@ -193,24 +209,6 @@ private:
 		focusPoint_.x = CameraMath::SmoothDamp(focusPoint_.x, point.x, focusVelocity_[0], t, deltaTime);
 		focusPoint_.y = CameraMath::SmoothDamp(focusPoint_.y, point.y, focusVelocity_[1], t, deltaTime);
 		focusPoint_.z = CameraMath::SmoothDamp(focusPoint_.z, point.z, focusVelocity_[2], t, deltaTime);
-	}
-
-	// カメラの視線を、プレイヤー(アンカー)と注視点の間の点へ向ける。
-	// 位置(腕+肩越し)は変えず、回転だけをlookAtBlendの割合で差し替える。
-	// AimState(視線の保持形式)は変えないので、解除後の視点操作にも影響しない。
-	void ApplyLookAt(CameraPose& pose) const {
-		const Math::Vector3 base(easedAnchor_.x, easedAnchor_.y + params_.anchorOffsetY, easedAnchor_.z);
-		const Math::Vector3 focus(
-			CameraMath::Lerp(base.x, focusPoint_.x, focusHorizontal_),
-			CameraMath::Lerp(base.y, focusPoint_.y, focusVertical_),
-			CameraMath::Lerp(base.z, focusPoint_.z, focusHorizontal_));
-
-		const Math::Vector3 toFocus = focus - pose.position;
-		if (toFocus.LengthSquared() <= 1e-6f) return;
-
-		const AimState look = AimFromViewDirection(toFocus);
-		const Math::Quaternion lookRotation = Math::Quaternion::CreateFromYawPitchRoll(look.yaw, look.pitch, 0.0f);
-		pose.rotation = Math::Quaternion::Slerp(pose.rotation, lookRotation, std::clamp(params_.lookAtBlend, 0.0f, 1.0f));
 	}
 
 	// ボス引き: framingRadiusが基準を超えた分だけgain倍して距離に足す(最大maxPullback)。

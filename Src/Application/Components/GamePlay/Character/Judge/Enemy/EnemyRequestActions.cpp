@@ -1,4 +1,5 @@
-﻿#include "EnemyRequestActions.h"
+
+#include "EnemyRequestActions.h"
 
 // --- EnemyAttackRequestAction ---
 BTNodeStatus EnemyAttackRequestAction::Tick(EnemyJudge* judge, float /*deltaTime*/)
@@ -6,7 +7,7 @@ BTNodeStatus EnemyAttackRequestAction::Tick(EnemyJudge* judge, float /*deltaTime
 	lastJudge_ = judge;
 
 	if (!ticket_.IsValid()) {
-		const EnemyAttackDefinition* picked = choose_(judge);
+		const EnemyAttackSelection* picked = choose_(judge);
 		if (picked == nullptr) return BTNodeStatus::Failure;
 
 		ticket_ = judge->Host().Request(AttackRequest{ picked->id });
@@ -63,3 +64,5 @@ void EnemyReactionRequestAction::Reset()
 	if (ticket_.IsValid() && lastJudge_ != nullptr) lastJudge_->Host().Cancel(ticket_);
 	ticket_ = ActionTicket();
 }
+
+

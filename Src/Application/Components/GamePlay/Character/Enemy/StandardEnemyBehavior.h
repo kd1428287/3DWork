@@ -1,4 +1,5 @@
-﻿
+
+
 
 #pragma once
 #include <memory>
@@ -9,25 +10,27 @@
 struct MotionClipData;
 
 // 敵種共通の実行側の反応(被弾/大スタン/パリィされ/死亡/崩れ/致命/起き上がり)。
-// 反応の保留と再生はEnemyAIControllerのEnemyReactionPlayerが行い、ここは要求を出すだけ。
+// 反応の保留はEnemyReactionQueue、再生はEnemyStateReactionが行い、ここは要求を出すだけ。
 // 派生はBuildTree()(EnemyTrees)と、固有の反応(登場時の咆哮など)だけを実装する。
 class StandardEnemyBehavior : public IEnemyBehavior
 {
 public:
-	void OnStaggered(EnemyAIController* owner, bool isLarge, float duration) override;
-	void OnAttackDeflected(EnemyAIController* owner, const Events::AttackDeflected& event) override;
-	void OnAttackInterrupted(EnemyAIController* owner) override;
-	void OnDied(EnemyAIController* owner) override;
-	void OnBroken(EnemyAIController* owner, bool byHealth) override;
-	void OnFatalized(EnemyAIController* owner) override;
-	void OnResurrected(EnemyAIController* owner) override;
+	void OnStaggered(EnemyStatusController* owner, bool isLarge, float duration) override;
+	void OnAttackDeflected(EnemyStatusController* owner, const Events::AttackDeflected& event) override;
+	void OnAttackInterrupted(EnemyStatusController* owner) override;
+	void OnDied(EnemyStatusController* owner) override;
+	void OnBroken(EnemyStatusController* owner, bool byHealth) override;
+	void OnFatalized(EnemyStatusController* owner) override;
+	void OnResurrected(EnemyStatusController* owner) override;
 
-	float GetDespawnDelay(const EnemyAIController* owner) const override;
+	float GetDespawnDelay(const EnemyStatusController* owner) const override;
 
 protected:
 	// 反応を要求する(保留の優先度解決はEnemyReactionPlayer)。
-	void RequestReaction(EnemyAIController* owner, const std::string& oneShotAnimationKey, ReactionPriority priority);
+	void RequestReaction(EnemyStatusController* owner, const std::string& oneShotAnimationKey, ReactionPriority priority);
 
 	// oneShotAnimationsのkeyのクリップを再生する。キーが無ければ何もせずfalseを返す
-	bool PlayOneShotAnimation(EnemyAIController* owner, const std::string& key, bool loop);
+	bool PlayOneShotAnimation(EnemyStatusController* owner, const std::string& key, bool loop);
 };
+
+

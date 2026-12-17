@@ -1,4 +1,4 @@
-﻿
+
 #pragma once
 #include <memory>
 #include <string>
@@ -13,6 +13,7 @@
 #include "CameraTargetComponent.h"
 #include "Application/Definitions/Loaders/CameraLoader.h"
 #include "Application/Core/EventBus/EventBus.h"
+#include "Application/Core/EventBus/Events/CameraEvents.h"
 #include "../Character/Enemy/LockOnTargetComponent.h"
 
 // ============================================================
@@ -22,6 +23,9 @@
 // 追従対象(CameraTargetComponent)を探し、
 // Follow → Collision → Director → Shake の順に姿勢を作る。
 // 対象がない間は直前の姿勢を保つ。
+//
+// 追従対象は、生成時の全走査と、CameraTargetChangedイベント(シーンバス)で決める。
+// 現在の対象がある間、毎フレームの走査はしない。
 //
 // 時間はunscaled。deltaTimeが0の間はカメラも止める(シェイクは動く)。
 // ============================================================
@@ -51,6 +55,8 @@ public:
 
 		if (!config.profilePath.empty()) LoadProfiles(config.profilePath);
 		if (!config.shakePresetPath.empty()) LoadShakePresets(config.shakePresetPath);
+
+		needScan_ = true; // cameraIdが変わった可能性があるので、次のPostUpdateで走査し直す
 	}
 
 	// camera_profiles.jsonを読み込む。失敗時はfalseを返し、読み込み済みのデータは保たれる。
@@ -83,11 +89,19 @@ public:
 
 		if (auto* ctx = GetOwner()->GetContext()) {
 			ctx->objectManager->SetActiveCamera(this);
+
+			// 追従対象の生成・変更を購読する。生成より前に存在する対象は、次のPostUpdateの全走査で拾う。
+			if (ctx->eventBus != nullptr) { // ★シーンバスの取得経路(要確認)
+				targetSubscriber_ = ctx->eventBus->SubscribeScoped<Events::CameraTargetChanged>(
+					[this](const Events::CameraTargetChanged& e) { OnTargetChanged(e.target); });
+			}
 		}
+		needScan_ = true;
 	}
 
 	void OnDestroy() override
 	{
+		targetSubscriber_.reset();
 		if (auto* ctx = GetOwner()->GetContext()) {
 			if (ctx->activeCamera == this) {
 				ctx->objectManager->SetActiveCamera(nullptr);
@@ -106,7 +120,7 @@ public:
 		const float unscaledDt = ctx ? ctx->unscaledDeltaTime : deltaTime;
 		const float cameraDt = (deltaTime > 0.0f) ? unscaledDt : 0.0f;
 
-		UpdateTarget(ctx, unscaledDt);
+		ResolveTargetIfNeeded(ctx);
 
 		// 1. 通常カメラの姿勢(Follow → Collision)。対象が無ければ直前の姿勢を保つ。
 		CameraPose pose = rigPose_;
@@ -120,7 +134,7 @@ public:
 
 			UpdateProfile();
 			if (!inputBlocked) {
-				//AddZoomInput(cameraInput.zoomDelta); // ズームはロック中も有効
+				AddZoomInput(cameraInput.zoomDelta); // ズームはロック中も有効
 				if (!locked) IntegrateLookInput(cameraInput.lookDelta);
 			}
 
@@ -132,6 +146,7 @@ public:
 
 			const ColliderRegistry* registry = ctx ? ctx->colliderRegistry : nullptr;
 			collision_.Apply(pose, input.targetPoint, target->GetOwner(), registry, cameraDt);
+			follow_.ApplyLookAt(pose); // 補正後の位置から注視点を向ける
 		}
 		rigPose_ = pose;
 		UpdateMovementYaw();
@@ -214,12 +229,12 @@ public:
 		SetZoomScale(zoomScale_ * std::exp(-delta * config_.zoom.inputSensitivity));
 	}
 
-	// 走査を使わず、追従対象を明示指定する(テスト/カットシーン用)。
-	// 空のHandleを渡すと自動走査へ戻る。
+	// 走査・イベントを使わず、追従対象を明示指定する(テスト/カットシーン用)。
+	// 空のHandleを渡すと自動決定へ戻る。
 	void SetExplicitTarget(Handle<CameraTargetComponent> target) {
 		explicit_ = target;
 		hasExplicit_ = (target.Resolve() != nullptr);
-		timeSinceScan_ = config_.targetRescanInterval; // 次のPostUpdateで必ず反映
+		needScan_ = true; // 次のPostUpdateで必ず反映
 	}
 
 	// 現在の追従対象(未決定ならnullptr)
@@ -231,10 +246,6 @@ public:
 	// シェイク込みの現在位置(Transformの値)。
 	// ロック選定など「見え方の基準」には使わず、GetViewPosition()を使うこと。
 	Math::Vector3 GetPosition() const { return transform_ ? transform_->GetPosition() : Math::Vector3{}; }
-
-	// 互換用(新規では使わない)。アンカー→カメラの向きで、視線の逆。
-	// 視線はGetViewDirection()を使う。
-	Math::Vector3 GetForward() const { return transform_ ? transform_->GetForward() : Math::Vector3{}; }
 
 	// プレイヤーの移動入力(ローカル軸)をワールド空間へ変換するための、
 	// カメラ基準のyaw回転を返す。シェイク・イベントカメラの影響を受けない。
@@ -248,27 +259,44 @@ private:
 	// ---------------------------------------------------------------
 	// 追従対象の決定
 	//   cameraIdが一致する中でpriorityが最大のもの。同じなら現在の対象を維持。
-	// 対象がある間もtargetRescanInterval秒ごとに再検索する。
+	//   決定のきっかけは次の3つだけ(現在の対象がある間は毎フレームの走査をしない)。
+	//     1. 全走査: 生成時/Configure時/明示指定の変更/現在の対象を失ったとき
+	//     2. CameraTargetChangedイベント: 新しい候補だけを現在の対象と比べる
+	//     3. 現在の対象自身の変更通知: 降格やcameraId変更があり得るので、全走査を予約する
 	// ---------------------------------------------------------------
-	void UpdateTarget(const SceneContext* ctx, float unscaledDt)
+	void OnTargetChanged(CameraTargetComponent* changed)
+	{
+		if (changed == nullptr || hasExplicit_) return;
+
+		CameraTargetComponent* current = target_.Resolve();
+		if (changed == current) {
+			needScan_ = true; // 登録順に依存しないよう、全走査は次のPostUpdateへ回す
+			return;
+		}
+		if (changed->GetCameraId() != config_.cameraId) return;
+
+		if (current == nullptr || changed->GetPriority() > current->GetPriority()) {
+			SetTarget(changed);
+		}
+	}
+
+	void ResolveTargetIfNeeded(const SceneContext* ctx)
 	{
 		if (ctx == nullptr || ctx->objectManager == nullptr) return;
 
 		CameraTargetComponent* current = target_.Resolve();
-
-		timeSinceScan_ += unscaledDt;
-		const bool needScan = (current == nullptr)
-			|| (config_.targetRescanInterval <= 0.0f)
-			|| (timeSinceScan_ >= config_.targetRescanInterval);
-		if (!needScan) return;
-		timeSinceScan_ = 0.0f;
+		if (!needScan_ && current != nullptr) return; // 対象を失った(破棄された)間は、毎フレーム探す
+		needScan_ = false;
 
 		CameraTargetComponent* best = hasExplicit_
 			? explicit_.Resolve()
 			: FindBestTarget(*ctx->objectManager, current);
-		if (best == current) return;
+		if (best != current) SetTarget(best);
+	}
 
-		const bool wasEmpty = (current == nullptr);
+	void SetTarget(CameraTargetComponent* best)
+	{
+		const bool wasEmpty = (target_.Resolve() == nullptr);
 		target_ = (best != nullptr) ? Handle<CameraTargetComponent>(best) : Handle<CameraTargetComponent>();
 
 		// 初回取得(または破棄後の再取得)だけ、遠くから飛んでこないよう即座に合わせる。
@@ -412,7 +440,8 @@ private:
 	Handle<CameraTargetComponent> target_;
 	Handle<CameraTargetComponent> explicit_;
 	bool hasExplicit_ = false;
-	float timeSinceScan_ = 0.0f;
+	bool needScan_ = true; // 次のPostUpdateで全走査する
+	ScopedSubscriber targetSubscriber_;
 
 	// --- ロック(対象が変わったときだけ更新するキャッシュ) ---
 	GameObject* lockedObject_ = nullptr;

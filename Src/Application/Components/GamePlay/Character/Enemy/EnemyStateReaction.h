@@ -1,9 +1,8 @@
-// EnemyStateReaction.h
 #pragma once
 #include <string>
 #include "IEnemyState.h"
 #include "Application/Components/GamePlay/Character/Judge/ActionTicketSlot.h"
-#include "Application/Definitions/Character/Enemy/EnemyAIData.h"
+#include "Application/Definitions/Character/Common/CharacterDefinitionCommon.h"	// MotionClipData
 
 // 割り込み演出(被弾/大スタン/パリィされ/起き上がり/登場)のワンショット再生。
 // 保留と優先度はEnemyReactionQueue(ホスト側)が持つ。
@@ -15,15 +14,15 @@ public:
 	// 遷移の後に呼ぶ。
 	void BeginTicket(uint32_t ticketId) { slot_.Begin(ticketId); }
 
-	void Enter(EnemyAIController* c) override;
-	void Update(EnemyAIController* c, float deltaTime) override;
-	void Exit(EnemyAIController* c) override;
+	void Enter(EnemyStateContext* c) override;
+	void Update(EnemyStateContext* c, float deltaTime) override;
+	void Exit(EnemyStateContext* c) override;
 
 	// 時間を進める。完了したら保留を消費してNoneへ戻る。
-	void Step(EnemyAIController* c, float deltaTime);
+	void Step(EnemyStateContext* c, float deltaTime);
 
-	ActionKind Kind() const override { return ActionKind::Reaction; }
-	float Elapsed() const override { return elapsed_; }
+	CombatState GetDetailedState() const override { return CombatState::Reaction; }
+	float GetElapsed() const override { return elapsed_; }
 	const ActionTicketSlot& Slot() const { return slot_; }
 
 private:

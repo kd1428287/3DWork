@@ -45,20 +45,8 @@ namespace
 		return dir;
 	}
 
-	Math::Vector3 ReadVec3(const json& j, const char* key, const Math::Vector3& def)
-	{
-		const auto it = j.find(key);
-		if (it == j.end() || !it->is_array() || it->size() != 3) return def;
-		return Math::Vector3((*it)[0].get<float>(), (*it)[1].get<float>(), (*it)[2].get<float>());
-	}
-
 	// 初期値JSONの見た目用。floatの誤差(0.3f→0.30000001...)を丸めて書き出す
 	double Rounded(float v) { return std::round(static_cast<double>(v) * 10000.0) / 10000.0; }
-
-	ordered_json Vec3Json(const Math::Vector3& v)
-	{
-		return ordered_json::array({ Rounded(v.x), Rounded(v.y), Rounded(v.z) });
-	}
 
 	// ---- SE ----
 	class SEAction final : public IFeedbackAction
@@ -79,7 +67,7 @@ namespace
 			p.pitchRandom = j.value("pitchRandom", p.pitchRandom);
 			return p;
 		}
-		static ordered_json Defaults() { return ordered_json{ { "name", "" }, { "pitchRandom", 0.0 } }; }
+		static ordered_json Defaults() { return ordered_json{ { "name", "" },{ "pitchRandom", 0.0 } }; }
 
 		void Play(const FeedbackContext&) const override
 		{
@@ -93,44 +81,36 @@ namespace
 		Params p_;
 	};
 
-	// ---- CameraShake(強さと性格をまとめて持つ。後勝ち)----
+	// ---- CameraShake(揺れ方はcamera_shake_presets.jsonのプリセット名で指定。後勝ち)----
 	class CameraShakeAction final : public IFeedbackAction
 	{
 	public:
 		struct Params
 		{
-			float			intensity = 0.3f;
-			float			perSecond = 1.5f;
-			float			frequency = 12.0f;
-			Math::Vector3	posAmplitude = { 0.05f, 0.05f, 0.0f };
-			Math::Vector3	rotAmplitude = { 0.1f, 0.1f, 0.15f };
+			std::string	preset;										// プリセット名(空なら既定)
+			float		trauma = 0.3f;								// 加える強さ
+			uint32_t	presetId = kDefaultShakePresetId;	// presetから引いたID
 		};
 
-		explicit CameraShakeAction(Params p) : p_(p) {}
+		explicit CameraShakeAction(Params p) : p_(std::move(p)) {}
 
 		static Params Parse(const json& j)
 		{
 			Params p;
-			p.intensity = j.value("intensity", p.intensity);
-			p.perSecond = j.value("perSecond", p.perSecond);
-			p.frequency = j.value("frequency", p.frequency);
-			p.posAmplitude = ReadVec3(j, "posAmplitude", p.posAmplitude);
-			p.rotAmplitude = ReadVec3(j, "rotAmplitude", p.rotAmplitude);
+			p.preset = j.value("preset", p.preset);
+			p.trauma = j.value("trauma", p.trauma);
+			if (!p.preset.empty()) p.presetId = CameraShakeId(p.preset.c_str());
 			return p;
 		}
 		static ordered_json Defaults()
 		{
 			const Params d;
-			return ordered_json{
-				{ "intensity", Rounded(d.intensity) }, { "perSecond", Rounded(d.perSecond) }, { "frequency", Rounded(d.frequency) },
-				{ "posAmplitude", Vec3Json(d.posAmplitude) }, { "rotAmplitude", Vec3Json(d.rotAmplitude) } };
+			return ordered_json{ { "preset", d.preset },{ "trauma", Rounded(d.trauma) } };
 		}
 
 		void Play(const FeedbackContext& ctx) const override
 		{
-			// 設定はカメラ側に残るため、シェイクの度に送り直す
-			//Events::PublishCameraShakeSettings(ctx.contextBus, p_.perSecond, p_.frequency, p_.posAmplitude, p_.rotAmplitude);
-			Events::PublishCameraShake(ctx.contextBus, p_.intensity);
+			Events::PublishCameraShake(ctx.contextBus, p_.trauma, p_.presetId);
 		}
 		FeedbackPolicy Policy() const override { return FeedbackPolicy::Replace; }
 		int Order() const override { return kOrderCameraShake; }
@@ -229,8 +209,8 @@ namespace
 		{
 			const Params d;
 			return ordered_json{
-				{ "scale", Rounded(d.scale) }, { "duration", Rounded(d.duration) }, { "recover", Rounded(d.recover) },
-				{ "easing", kEasingNames[static_cast<size_t>(d.easing)] }, { "layers", ordered_json::array() } };
+				{ "scale", Rounded(d.scale) },{ "duration", Rounded(d.duration) },{ "recover", Rounded(d.recover) },
+				{ "easing", kEasingNames[static_cast<size_t>(d.easing)] },{ "layers", ordered_json::array() } };
 		}
 
 		void Play(const FeedbackContext& ctx) const override
@@ -271,7 +251,7 @@ namespace
 		static ordered_json Defaults()
 		{
 			const Params d;
-			return ordered_json{ { "name", "" }, { "reflect", d.reflect }, { "normalBlend", Rounded(d.normalBlend) } };
+			return ordered_json{ { "name", "" },{ "reflect", d.reflect },{ "normalBlend", Rounded(d.normalBlend) } };
 		}
 
 		void Play(const FeedbackContext& ctx) const override
@@ -318,7 +298,7 @@ namespace
 		static ordered_json Defaults()
 		{
 			const Params d;
-			return ordered_json{ { "radius", Rounded(d.radius) }, { "duration", Rounded(d.duration) }, { "strength", Rounded(d.strength) } };
+			return ordered_json{ { "radius", Rounded(d.radius) },{ "duration", Rounded(d.duration) },{ "strength", Rounded(d.strength) } };
 		}
 
 		void Play(const FeedbackContext& ctx) const override

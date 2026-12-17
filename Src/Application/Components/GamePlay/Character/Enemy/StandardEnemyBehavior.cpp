@@ -1,77 +1,84 @@
 #include "StandardEnemyBehavior.h"
-#include "EnemyAIController.h"
+#include "EnemyStatusController.h"
+
+// 反応のキーはEnemyCombatBehaviorDefinition::reactionTableが持つ。優先度は反応の種類ごとにここで決める。
 
 // --- IEnemyBehavior -------------------------------------------------------
-void StandardEnemyBehavior::OnStaggered(EnemyAIController* owner, bool isLarge, float /*duration*/)
+void StandardEnemyBehavior::OnStaggered(EnemyStatusController* owner, bool isLarge, float /*duration*/)
 {
 	// 体幹ダメージと崩壊判定はHitReactionComponent側で済んでいる(isLargeがその結果)
-	RequestReaction(owner, isLarge ? "BigStagger" : "HitReaction",
+	const EnemyReactionTable& table = owner->GetCombat().reactionTable;
+	RequestReaction(owner, isLarge ? table.bigStagger : table.hitReaction,
 		isLarge ? ReactionPriority::BigStagger : ReactionPriority::HitReaction);
 }
 
-void StandardEnemyBehavior::OnAttackDeflected(EnemyAIController* owner, const Events::AttackDeflected& /*event*/)
+void StandardEnemyBehavior::OnAttackDeflected(EnemyStatusController* owner, const Events::AttackDeflected& /*event*/)
 {
 	// 体幹の加算はNotifyAttacker、崩しの判定はHitReactionComponentが行うため、ここでは演出の要求だけ
-	RequestReaction(owner, "AttackDeflected", ReactionPriority::Deflected);
+	RequestReaction(owner, owner->GetCombat().reactionTable.attackDeflected, ReactionPriority::Deflected);
 }
 
-void StandardEnemyBehavior::OnAttackInterrupted(EnemyAIController* owner)
+void StandardEnemyBehavior::OnAttackInterrupted(EnemyStatusController* owner)
 {
 	// 溜めを中断された。大スタンの演出で怯ませる(攻撃本体は反応の要求で中断される)
-	RequestReaction(owner, "BigStagger", ReactionPriority::BigStagger);
+	RequestReaction(owner, owner->GetCombat().reactionTable.bigStagger, ReactionPriority::BigStagger);
 }
 
-void StandardEnemyBehavior::OnDied(EnemyAIController* owner)
+void StandardEnemyBehavior::OnDied(EnemyStatusController* owner)
 {
 	owner->StopMovement();
 
 	// 致命で倒した場合は、被致命クリップの最終ポーズを保持する
-	if (owner->IsFatalizing()) {
+	if (owner->DiedByFatality()) {
 		const FatalityData* fatality = owner->GetFatalityData();
 		if (fatality != nullptr && fatality->holdPoseOnDeath) return;
 	}
-
-	PlayOneShotAnimation(owner, "Dying", false);
+	PlayOneShotAnimation(owner, owner->GetCombat().reactionTable.dying, false);
 }
 
-void StandardEnemyBehavior::OnBroken(EnemyAIController* owner, bool /*byHealth*/)
+void StandardEnemyBehavior::OnBroken(EnemyStatusController* owner, bool /*byHealth*/)
 {
 	owner->ClearPendingReaction();	// 崩れ中は通常の割り込み演出を残さない
 	owner->StopMovement();
+
 	// 体幹崩壊は大スタン扱い。専用のBrokenが無ければBigStaggerのモーションを再生する
-	if (PlayOneShotAnimation(owner, "Broken", true)) return;	// 致命されるまでループ
-	PlayOneShotAnimation(owner, "BigStagger", false);
+	const EnemyReactionTable& table = owner->GetCombat().reactionTable;
+	if (PlayOneShotAnimation(owner, table.broken, true)) return;	// 致命されるまでループ
+	PlayOneShotAnimation(owner, table.bigStagger, false);
 }
 
-void StandardEnemyBehavior::OnFatalized(EnemyAIController* owner)
+void StandardEnemyBehavior::OnFatalized(EnemyStatusController* owner)
 {
 	owner->StopMovement();
-	PlayOneShotAnimation(owner, "Fatalized", false);
+	PlayOneShotAnimation(owner, owner->GetCombat().reactionTable.fatalized, false);
 }
 
-void StandardEnemyBehavior::OnResurrected(EnemyAIController* owner)
+void StandardEnemyBehavior::OnResurrected(EnemyStatusController* owner)
 {
-	// 致命後の起き上がり。"GetUp"が未定義の敵では要求が捨てられる
-	RequestReaction(owner, "GetUp", ReactionPriority::GetUp);
+	// 致命後の起き上がり。getUpのクリップが未定義の敵では要求が捨てられる
+	RequestReaction(owner, owner->GetCombat().reactionTable.getUp, ReactionPriority::GetUp);
 }
 
-float StandardEnemyBehavior::GetDespawnDelay(const EnemyAIController* owner) const
+float StandardEnemyBehavior::GetDespawnDelay(const EnemyStatusController* owner) const
 {
-	const auto& data = owner->GetData();
-	const auto it = data.oneShotAnimations.find("Dying");
-	const float dyingDuration = (it != data.oneShotAnimations.end()) ? it->second.duration : 0.0f;
-	return dyingDuration + data.postDeathLingerSeconds;
+	const EnemyCombatBehaviorDefinition& combat = owner->GetCombat();
+	const auto it = combat.oneShotAnimations.find(combat.reactionTable.dying);
+	const float dyingDuration = (it != combat.oneShotAnimations.end()) ? it->second.duration : 0.0f;
+	return dyingDuration + combat.postDeathLingerSeconds;
 }
 
 // --- 反応 -----------------------------------------------------------------
-void StandardEnemyBehavior::RequestReaction(EnemyAIController* owner, const std::string& oneShotAnimationKey, ReactionPriority priority)
+void StandardEnemyBehavior::RequestReaction(EnemyStatusController* owner, const std::string& oneShotAnimationKey, ReactionPriority priority)
 {
-	if (owner != nullptr) owner->RequestReaction(oneShotAnimationKey, priority);
+	// キーが空の反応は出さない
+	if (owner != nullptr && !oneShotAnimationKey.empty()) owner->RequestReaction(oneShotAnimationKey, priority);
 }
 
-bool StandardEnemyBehavior::PlayOneShotAnimation(EnemyAIController* owner, const std::string& key, bool loop)
+bool StandardEnemyBehavior::PlayOneShotAnimation(EnemyStatusController* owner, const std::string& key, bool loop)
 {
-	const auto& table = owner->GetData().oneShotAnimations;
+	if (key.empty()) return false;
+
+	const auto& table = owner->GetCombat().oneShotAnimations;
 	const auto it = table.find(key);
 	if (it == table.end()) return false;
 

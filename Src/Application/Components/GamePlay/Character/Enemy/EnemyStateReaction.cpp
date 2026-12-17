@@ -1,9 +1,8 @@
-// EnemyStateReaction.cpp
 #include "EnemyStateReaction.h"
-#include "EnemyAIController.h"
+#include "EnemyReactionQueue.h"
 #include "EnemyTrace.h"
 
-void EnemyStateReaction::Enter(EnemyAIController* c)
+void EnemyStateReaction::Enter(EnemyStateContext* c)
 {
 	elapsed_ = 0.0f;
 	duration_ = clip_->duration;
@@ -12,31 +11,31 @@ void EnemyStateReaction::Enter(EnemyAIController* c)
 	c->PlayAnimation(*clip_);
 }
 
-void EnemyStateReaction::Update(EnemyAIController* c, float deltaTime)
+void EnemyStateReaction::Update(EnemyStateContext* c, float deltaTime)
 {
 	// 別の反応へ差し替わった。判断層が要求し直すまで進めない
-	if (c->ReactionQueue().IsSupersededFor(key_)) return;
+	if (c->reactionQueue->IsSupersededFor(key_)) return;
 	Step(c, deltaTime);
 }
 
-void EnemyStateReaction::Step(EnemyAIController* c, float deltaTime)
+void EnemyStateReaction::Step(EnemyStateContext* c, float deltaTime)
 {
 	elapsed_ += deltaTime;
 	if (elapsed_ < duration_) return;
 
-	c->ReactionQueue().Consume(key_);
-	c->ChangeStateToNone();	// 後始末はExit()で行う
+	c->reactionQueue->Consume(key_);
+	c->requester->ChangeStateToNone();	// 後始末はExit()で行う
 }
 
-void EnemyStateReaction::Exit(EnemyAIController* c)
+void EnemyStateReaction::Exit(EnemyStateContext* c)
 {
 	elapsed_ = 0.0f;
 
 	// チケットの結果(自然終了=Completed、それ以外=Interrupted)
-	const ActionResult result = c->LeaveResult();
+	const ActionResult result = c->requester->LeaveResult();
 	slot_.Finish(result);
-	if (c->ShouldTraceLeave()) {
-		EnemyTrace::Write(c, "RESULT reaction ticket=%u %s", slot_.id,
+	if (c->requester->ShouldTraceLeave()) {
+		EnemyTrace::Write(c->traceKey, "RESULT reaction ticket=%u %s", slot_.id,
 			result == ActionResult::Completed ? "Completed" : "Interrupted");
 	}
 }

@@ -1,4 +1,5 @@
-﻿
+
+
 // PlayerStatusController.cpp
 #include "PlayerStatusController.h"
 
@@ -13,31 +14,11 @@
 #include "PlayerInkGaugeComponent.h"
 #include "PlayerFatalityComponent.h"
 #include "../Enemy/EnemyTrace.h"
+#include "../Common/CombatStateUtil.h"
 #include "../Common/ISyncroAnimation.h"
 #include "Application/Definitions/Character/Common/FatalityData.h"
 #include "../../../Core/TransformComponent.h"
 #include <cassert>
-
-namespace
-{
-	ActionKind ToActionKind(CombatState state)
-	{
-		switch (state) {
-		case CombatState::None: return ActionKind::None;
-		case CombatState::AttackWindup:
-		case CombatState::AttackActive:
-		case CombatState::AttackRecovery: return ActionKind::Attack;
-		case CombatState::AttackCharge: return ActionKind::Charge;
-		case CombatState::Evade:
-		case CombatState::EvadeRecovery: return ActionKind::Evade;
-		case CombatState::Guard: return ActionKind::Guard;
-		case CombatState::StaggerSmall:
-		case CombatState::StaggerLarge: return ActionKind::Reaction;
-		case CombatState::Fatality: return ActionKind::Fatality;
-		default: return ActionKind::Other;
-		}
-	}
-}
 
 void PlayerStatusController::Awake()
 {
@@ -492,3 +473,5 @@ void PlayerStatusController::TraceFrame()
 		EnemyTrace::Write(this, "POS %.3f %.3f %.3f", p.x, p.y, p.z);
 	}
 }
+
+

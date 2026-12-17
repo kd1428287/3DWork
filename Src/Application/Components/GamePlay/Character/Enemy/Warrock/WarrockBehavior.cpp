@@ -1,6 +1,7 @@
-﻿
+
+
 #include "WarrockBehavior.h"
-#include "../EnemyAIController.h"
+#include "../EnemyStatusController.h"
 #include "Application/Components/GamePlay/Character/Judge/Enemy/EnemyTrees.h"
 
 std::unique_ptr<IBTNode<EnemyJudge>> WarrockBehavior::BuildTree(EnemyJudge* /*owner*/)
@@ -9,8 +10,10 @@ std::unique_ptr<IBTNode<EnemyJudge>> WarrockBehavior::BuildTree(EnemyJudge* /*ow
 }
 
 // --- IEnemyBehavior -------------------------------------------------------
-void WarrockBehavior::OnSpawned(EnemyAIController* owner)
+void WarrockBehavior::OnSpawned(EnemyStatusController* owner)
 {
 	RequestReaction(owner, "Roar", ReactionPriority::Spawn);
 	owner->PlaySE(owner->GetSoundData().roar);
 }
+
+

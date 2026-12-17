@@ -1,120 +1,121 @@
-// EnemyStateAttack.cpp
 #include "EnemyStateAttack.h"
 #include <algorithm>
-#include "EnemyAIController.h"
+#include "EnemyTelegraphEffect.h"
 #include "EnemyTrace.h"
 
 namespace
 {
-	const char* PhaseName(int phase)
+	const char* PhaseName(AttackPhase phase)
 	{
 		static const char* kNames[] = { "NotStarted", "Charge", "Windup", "Active", "Recovery" };
-		return kNames[phase];
+		return kNames[static_cast<int>(phase)];
 	}
 }
 
-void EnemyStateAttack::Enter(EnemyAIController* c)
+void EnemyStateAttack::TracePhase(EnemyStateContext& c, AttackPhase phase) const
+{
+	EnemyTrace::Write(c.traceKey, "PHASE attack %s", PhaseName(phase));
+}
+
+void EnemyStateAttack::Enter(EnemyStateContext* c)
 {
 	StartAttack(*c, next_);
 }
 
-void EnemyStateAttack::Exit(EnemyAIController* c)
+void EnemyStateAttack::Exit(EnemyStateContext* c)
 {
-	EnemyAIController& owner = *c;
+	EnemyStateContext& owner = *c;
 
 	// Windup中断時にエフェクトを残さない
-	if (telegraphFired_) owner.Telegraph().Stop();
+	if (telegraphFired_) owner.telegraph->Stop();
 	telegraphFired_ = false;
 
+	const AttackPhase phase = timeline_.GetPhase();
 	if (current_ != nullptr) {
 		const auto& slots = current_->attackData.weaponSlots;
 
 		// Active中の中断では、HitBoxを有効なまま残さない
-		if (phase_ == Phase::Active) {
+		if (phase == AttackPhase::Active) {
 			owner.SetWeaponHitBoxEnabled(slots, false);
 			owner.SetWeaponTrailEmitting(slots, false);
 		}
 		// 風はWindupから出すため、Windup/Active中の中断で止める
-		if (phase_ == Phase::Windup || phase_ == Phase::Active) {
+		if (phase == AttackPhase::Windup || phase == AttackPhase::Active) {
 			owner.SetWeaponWindEmitting(slots, false, "");
 		}
 	}
 
-	if (phase_ == Phase::Recovery) owner.SetVulnerable(false);
-	if (phase_ != Phase::NotStarted) owner.StopFacingTarget();
+	if (phase == AttackPhase::Recovery) owner.SetVulnerable(false);
+	if (phase != AttackPhase::None) owner.StopFacingTarget();
 
 	owner.SetAttackCommitted(false);
 	owner.SetInterruptible(false);
 
-	phase_ = Phase::NotStarted;
-	elapsed_ = 0.0f;
+	timeline_.Reset();
 	current_ = nullptr;
 
 	// チケットの結果(自然終了=Completed、それ以外=Interrupted)
-	const ActionResult result = owner.LeaveResult();
+	const ActionResult result = owner.requester->LeaveResult();
 	slot_.Finish(result);
-	if (owner.ShouldTraceLeave()) {
-		EnemyTrace::Write(&owner, "RESULT attack ticket=%u %s", slot_.id,
+	if (owner.requester->ShouldTraceLeave()) {
+		EnemyTrace::Write(owner.traceKey, "RESULT attack ticket=%u %s", slot_.id,
 			result == ActionResult::Completed ? "Completed" : "Interrupted");
 	}
 }
 
-void EnemyStateAttack::SetPhase(EnemyAIController& c, Phase phase)
+void EnemyStateAttack::Update(EnemyStateContext* cp, float deltaTime)
 {
-	phase_ = phase;
-	EnemyTrace::Write(&c, "PHASE attack %s", PhaseName(static_cast<int>(phase)));
-}
+	EnemyStateContext& c = *cp;
+	const AttackTick tick = timeline_.Tick(deltaTime);
+	const AttackData& data = current_->attackData;
 
-void EnemyStateAttack::Update(EnemyAIController* cp, float deltaTime)
-{
-	EnemyAIController& c = *cp;
-	elapsed_ += deltaTime;
-
-	const AttackPhaseData& phaseData = current_->attackData.phaseData;
-	switch (phase_) {
-	case Phase::Charge:
-		if (elapsed_ >= current_->attackData.chargeData.chargeTime) BeginWindup(c);
+	switch (tick.phase) {
+	case AttackPhase::Charge:
+		if (timeline_.IsChargeComplete()) {
+			timeline_.ReleaseCharge();
+			BeginWindup(c);
+		}
 		break;
 
-	case Phase::Windup:
+	case AttackPhase::Windup: {
 		// 判定発生のleadTime前に、予備動作エフェクトを1回だけ出す
+		const float windupDuration = data.phaseData.windup.duration;
 		if (!telegraphFired_ && current_->telegraph.type != TelegraphType::None &&
-			elapsed_ >= windupDuration_ - current_->telegraph.leadTime) {
+			tick.current >= windupDuration - current_->telegraph.leadTime) {
 			telegraphFired_ = true;
 			// Windup終了ちょうどに収束しきるよう、残り時間を渡す
-			c.Telegraph().Play(current_->telegraph, std::max(windupDuration_ - elapsed_, 0.016f));
+			c.telegraph->Play(current_->telegraph, std::max(windupDuration - tick.current, 0.016f));
 		}
-		if (elapsed_ >= windupDuration_) {
-			SetPhase(c, Phase::Active);
-			elapsed_ = 0.0f;
-			c.Telegraph().Finish();
-			c.ApplyAttackData(current_->attackData);
-			c.SetWeaponHitBoxEnabled(current_->attackData.weaponSlots, true);
-			c.SetWeaponTrailEmitting(current_->attackData.weaponSlots, true);
-			c.PlayAnimation(current_->attackData.phaseData.active);
+		if (tick.event == AttackTimelineEvent::ActiveBegan) {
+			TracePhase(c, AttackPhase::Active);
+			c.telegraph->Finish();
+			c.ApplyAttackData(data);
+			c.SetWeaponHitBoxEnabled(data.weaponSlots, true);
+			c.SetWeaponTrailEmitting(data.weaponSlots, true);
+			c.PlayAnimation(data.phaseData.active);
 			c.PlayAttackSwingSE();
 			FireSpawns(c, -1.0f, 0.0f);
 		}
 		break;
+	}
 
-	case Phase::Active:
-		FireSpawns(c, elapsed_ - deltaTime, elapsed_);
-		if (elapsed_ >= phaseData.active.duration) {
-			SetPhase(c, Phase::Recovery);
-			elapsed_ = 0.0f;
-			c.SetWeaponHitBoxEnabled(current_->attackData.weaponSlots, false);
-			c.SetWeaponTrailEmitting(current_->attackData.weaponSlots, false);
-			c.SetWeaponWindEmitting(current_->attackData.weaponSlots, false, "");
-			c.PlayAnimation(current_->attackData.phaseData.recovery);
+	case AttackPhase::Active:
+		FireSpawns(c, tick.previous, tick.current);
+		if (tick.event == AttackTimelineEvent::RecoveryBegan) {
+			TracePhase(c, AttackPhase::Recovery);
+			c.SetWeaponHitBoxEnabled(data.weaponSlots, false);
+			c.SetWeaponTrailEmitting(data.weaponSlots, false);
+			c.SetWeaponWindEmitting(data.weaponSlots, false, "");
+			c.PlayAnimation(data.phaseData.recovery);
 			c.SetAttackCommitted(false);	// 隙は怯み有効
 			c.SetVulnerable(true);
 		}
 		break;
 
-	case Phase::Recovery:
-		if (TryChainCombo(c)) break;	// 次の段のWindupへ
-		if (elapsed_ >= phaseData.recovery.duration) {
-			c.ChangeStateToNone();	// 後始末はExit()で行う
+	case AttackPhase::Recovery:
+		if (TryChainCombo(c, tick.current)) break;	// 次の段のWindupへ
+		if (tick.event == AttackTimelineEvent::Finished) {
+			c.requester->ChangeStateToNone();	// 後始末はExit()で行う
 			return;
 		}
 		break;
@@ -127,7 +128,7 @@ void EnemyStateAttack::Update(EnemyAIController* cp, float deltaTime)
 }
 
 // (previous, current]に発生時刻がある生成を出す。Activeより後の指定は終了時に出す。
-void EnemyStateAttack::FireSpawns(EnemyAIController& c, float previous, float current)
+void EnemyStateAttack::FireSpawns(EnemyStateContext& c, float previous, float current)
 {
 	const AttackData& data = current_->attackData;
 	for (const AttackSpawnData& spawn : data.spawns) {
@@ -137,11 +138,12 @@ void EnemyStateAttack::FireSpawns(EnemyAIController& c, float previous, float cu
 }
 
 // Charge/Windup/Activeのturn速度が正なら追従し、それ以外(0以下、Recovery)は解除する。
-void EnemyStateAttack::UpdateFacing(EnemyAIController& c) const
+void EnemyStateAttack::UpdateFacing(EnemyStateContext& c) const
 {
+	const AttackPhase phase = timeline_.GetPhase();
 	float turnSpeed = 0.0f;
-	if (phase_ == Phase::Charge || phase_ == Phase::Windup) turnSpeed = current_->facing.windupTurnSpeed;
-	else if (phase_ == Phase::Active) turnSpeed = current_->facing.activeTurnSpeed;
+	if (phase == AttackPhase::Charge || phase == AttackPhase::Windup) turnSpeed = current_->facing.windupTurnSpeed;
+	else if (phase == AttackPhase::Active) turnSpeed = current_->facing.activeTurnSpeed;
 
 	if (turnSpeed > 0.0f) {
 		c.FaceTargetSmoothly(c.GetTargetPositionOrSelf(), turnSpeed);
@@ -152,11 +154,11 @@ void EnemyStateAttack::UpdateFacing(EnemyAIController& c) const
 }
 
 // 技の開始(最初の技・コンボの次の段で共用)。溜めが有効ならChargeから、無ければWindupから始める。
-void EnemyStateAttack::StartAttack(EnemyAIController& c, const EnemyAttackDefinition* def)
+void EnemyStateAttack::StartAttack(EnemyStateContext& c, const EnemyAttackExecution* def)
 {
 	current_ = def;
 	comboChecked_ = false;
-	windupDuration_ = def->attackData.phaseData.windup.duration;
+	telegraphFired_ = false;
 
 	c.StopMovement();
 	// 追従しない技だけ、ここで一度瞬時に正対する
@@ -165,22 +167,18 @@ void EnemyStateAttack::StartAttack(EnemyAIController& c, const EnemyAttackDefini
 	}
 	c.SetAttackCommitted(true);
 
-	const AttackChargeData& charge = def->attackData.chargeData;
-	if (charge.isEnabled) {
-		SetPhase(c, Phase::Charge);
-		elapsed_ = 0.0f;
-		telegraphFired_ = false;
-		c.PlayAnimation(charge.clip);
+	if (timeline_.Start(def->attackData) == AttackPhase::Charge) {
+		TracePhase(c, AttackPhase::Charge);
+		c.PlayAnimation(def->attackData.chargeData.clip);
 		c.SetInterruptible(def->isInterruptible);
 		return;
 	}
 	BeginWindup(c);
 }
 
-void EnemyStateAttack::BeginWindup(EnemyAIController& c)
+void EnemyStateAttack::BeginWindup(EnemyStateContext& c)
 {
-	SetPhase(c, Phase::Windup);
-	elapsed_ = 0.0f;
+	TracePhase(c, AttackPhase::Windup);
 	telegraphFired_ = false;
 	c.SetInterruptible(false);
 	c.PlayAnimation(current_->attackData.phaseData.windup);
@@ -188,14 +186,14 @@ void EnemyStateAttack::BeginWindup(EnemyAIController& c)
 }
 
 // キャンセル開始に達したら1回だけリンクを判定し、繋がれば次の段を始める。
-bool EnemyStateAttack::TryChainCombo(EnemyAIController& c)
+bool EnemyStateAttack::TryChainCombo(EnemyStateContext& c, float elapsed)
 {
 	const AttackData& data = current_->attackData;
-	if (comboChecked_ || current_->comboLinks.empty() || comboPolicy_ == nullptr) return false;
-	if (elapsed_ < std::min(data.cancelData.recoveryAttackCancelStart, data.phaseData.recovery.duration)) return false;
+	if (comboChecked_ || !current_->hasComboLinks || comboPolicy_ == nullptr) return false;
+	if (elapsed < std::min(data.cancelData.recoveryAttackCancelStart, data.phaseData.recovery.duration)) return false;
 
 	comboChecked_ = true;
-	const EnemyAttackDefinition* next = c.GetData().FindAttack(comboPolicy_->ResolveComboNext(current_->id));
+	const EnemyAttackExecution* next = c.combat->FindAttack(comboPolicy_->ResolveComboNext(current_->id));
 	if (next == nullptr) return false;
 
 	c.SetVulnerable(false);	// 中間段の隙は閉じる

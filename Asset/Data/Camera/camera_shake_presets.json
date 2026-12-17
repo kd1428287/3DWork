@@ -17,6 +17,18 @@
       "noiseFrequency": 8,
       "posAmplitude": [0.12, 0.12, 0.0],
       "rotAmplitude": [0.2, 0.2, 0.25]
+    },
+    "parry": {
+      "traumaDecayPerSecond": 6.0,
+      "noiseFrequency": 25,
+      "posAmplitude": [0.04, 0.04, 0.0],
+      "rotAmplitude": [0.06, 0.06, 0.08]
+    },
+    "fatality": {
+      "traumaDecayPerSecond": 1.5,
+      "noiseFrequency": 2,
+      "posAmplitude": [0.05, 0.05, 0.0],
+      "rotAmplitude": [0.1, 0.1, 0.15]
     }
   }
 }

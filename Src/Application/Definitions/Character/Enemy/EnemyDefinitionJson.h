@@ -1,7 +1,9 @@
 
+
 #pragma once
 
 #include "EnemyAIData.h"
+#include "EnemyStatusControllerConfig.h"
 #include "Application/Definitions/Loaders/DefinitionJson.h" // Math::Vector3 / MotionClipData / AttackData のJSON変換
 #include "Application/Definitions/Json/KdJson.h"
 
@@ -72,11 +74,15 @@ namespace nlohmann
 	};
 }
 
+COMPONENT_PARAMS_DEFINE_TYPE(EnemyReactionTable,
+	hitReaction, bigStagger, attackDeflected, getUp, dying, broken, fatalized)
+
 COMPONENT_PARAMS_DEFINE_TYPE(EnemyAIData,
 	patrolPoints, patrolSpeed, chaseSpeed, idleDuration, detectionRange, loseTargetRange,
 	maintainDistance, attackIntervalDuration, hyperArmor, attacks, gapCloserAttacks,
-	movementAnimations, oneShotAnimations, postDeathLingerSeconds,
+	movementAnimations, oneShotAnimations, reactionTable, postDeathLingerSeconds,
 	brokenDurationSeconds, brokenTimeoutHealRatio, fatalityTimeoutSeconds,
 	rootMotionBoneName, fatality)
 
-
+// EnemyStatusControllerの初期設定。キーの並びは旧EnemyAIControllerParamsと同じ。
+COMPONENT_PARAMS_DEFINE_TYPE(EnemyStatusControllerConfig, behavior, attackTablePath, data)

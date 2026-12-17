@@ -1,8 +1,11 @@
-﻿
+
+
 #pragma once
 #include "Application/Definitions/Character/Player/PlayerCombatTypes.h"
 #include "Application/Definitions/Character/Player/PlayerInputTypes.h"
 #include "Application/Definitions/Character/Common/StateMachine/StateMachine.h"
+#include "Application/Definitions/Character/Common/StateMachine/StateWithData.h"
+#include "Application/Components/GamePlay/Character/Common/AttackTimeline.h"
 
 // 前方宣言
 struct PlayerStateContext;
@@ -51,17 +54,10 @@ public:
 	virtual bool IsInParryWindow(const PlayerStateContext* ctx) const { return false; }
 };
 
-// 自分用のデータ構造体をメンバに持つStateの共通基底。
+// 自分用のデータ構造体をメンバに持つStateの共通基底(実体は敵と共通のStateWithData)。
 // データはSetData()で注入し、Stateはdata_を直接参照する。
 template<class TData>
-class DataState : public IPlayerState {
-public:
-	void SetData(const TData& data) { data_ = data; }
-	const TData& GetData() const { return data_; }
-
-protected:
-	TData data_;
-};
+using DataState = StateWithData<IPlayerState, TData>;
 
 class StateNone : public IPlayerState {
 public:
@@ -85,8 +81,8 @@ public:
 	void Update(PlayerStateContext* ctx, float deltaTime) override;
 	void Exit(PlayerStateContext* ctx) override;
 
-	CombatState GetDetailedState() const override { return phase_; }
-	float GetElapsed() const override { return elapsed_; }
+	CombatState GetDetailedState() const override { return ToCombatState(timeline_.GetPhase()); }
+	float GetElapsed() const override { return timeline_.GetElapsed(); }
 
 	// Recovery中の一定タイミングを過ぎたら、回避だけでなく次の攻撃
 	// (コンボ)によるキャンセルも許可する。
@@ -100,8 +96,8 @@ private:
 	void UpdateCharge(PlayerStateContext* ctx, const AttackData& data);
 	void BeginWindup(PlayerStateContext* ctx, const AttackData& data);
 
-	CombatState phase_ = CombatState::AttackWindup;
-	float elapsed_ = 0.0f;
+	// 進行(局面と経過秒)は敵と共通のAttackTimelineが持つ。
+	AttackTimeline timeline_;
 
 	// ルートモーション踏み込みの距離スケールをクランプする範囲。
 	// 敵が遠すぎる/近すぎる場合に不自然な速度で動くのを防ぐ安全弁で、
@@ -258,3 +254,5 @@ private:
 	float elapsed_ = 0.0f;
 	bool reloadRequested_ = false;
 };
+
+

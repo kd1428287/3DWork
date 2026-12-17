@@ -1,4 +1,5 @@
-﻿#pragma once
+
+#pragma once
 #include <functional>
 #include "EnemyJudge.h"
 
@@ -6,7 +7,7 @@
 class EnemyAttackRequestAction : public IBTNode<EnemyJudge>
 {
 public:
-	using ChooseFn = std::function<const EnemyAttackDefinition*(EnemyJudge*)>;
+	using ChooseFn = std::function<const EnemyAttackSelection*(EnemyJudge*)>;
 
 	explicit EnemyAttackRequestAction(ChooseFn choose) : choose_(std::move(choose)) {}
 
@@ -32,3 +33,5 @@ private:
 	std::string requestedKey_;
 	EnemyJudge* lastJudge_ = nullptr;
 };
+
+

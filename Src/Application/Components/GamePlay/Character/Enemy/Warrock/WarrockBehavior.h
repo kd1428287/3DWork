@@ -1,4 +1,5 @@
-﻿
+
+
 #pragma once
 #include "../StandardEnemyBehavior.h"
 
@@ -8,5 +9,7 @@ class WarrockBehavior : public StandardEnemyBehavior
 {
 public:
 	std::unique_ptr<IBTNode<EnemyJudge>> BuildTree(EnemyJudge* owner) override;
-	void OnSpawned(EnemyAIController* owner) override;
+	void OnSpawned(EnemyStatusController* owner) override;
 };
+
+

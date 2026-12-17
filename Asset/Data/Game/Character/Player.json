@@ -722,7 +722,7 @@
             "type": "SE"
           },
           {
-            "intensity": 0.8,
+            "trauma": 0.8,
             "trigger": "Block",
             "type": "CameraShake"
           },
@@ -746,19 +746,8 @@
             "type": "SE"
           },
           {
-            "frequency": 25.0,
-            "intensity": 0.6,
-            "perSecond": 6.0,
-            "posAmplitude": [
-              0.04,
-              0.04,
-              0.0
-            ],
-            "rotAmplitude": [
-              0.06,
-              0.06,
-              0.08
-            ],
+            "preset": "parry",
+            "trauma": 0.6,
             "trigger": "Parry",
             "type": "CameraShake"
           },

@@ -1,4 +1,5 @@
-﻿#include "EnemyJudge.h"
+
+#include "EnemyJudge.h"
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
@@ -7,7 +8,7 @@ namespace
 {
 	// poolからpredを満たす技を重み付き抽選する。該当なしならnullptr。
 	template <typename Predicate, typename Rand>
-	const EnemyAttackDefinition* WeightedPick(const std::vector<EnemyAttackDefinition>& pool, Predicate pred, Rand rand01)
+	const EnemyAttackSelection* WeightedPick(const std::vector<EnemyAttackSelection>& pool, Predicate pred, Rand rand01)
 	{
 		float totalWeight = 0.0f;
 		for (const auto& atk : pool) {
@@ -31,20 +32,20 @@ namespace
 
 	// 直前の技(exclude)を除いて抽選する。除くと候補が無くなる場合は除外しない。
 	template <typename Rand>
-	const EnemyAttackDefinition* ChooseFrom(const std::vector<EnemyAttackDefinition>& pool, float dist,
-		const EnemyAttackDefinition* exclude, Rand rand01)
+	const EnemyAttackSelection* ChooseFrom(const std::vector<EnemyAttackSelection>& pool, float dist,
+		const EnemyAttackSelection* exclude, Rand rand01)
 	{
-		auto inRange = [dist](const EnemyAttackDefinition& atk) {
+		auto inRange = [dist](const EnemyAttackSelection& atk) {
 			return atk.isEntry && dist >= atk.minRange && dist <= atk.maxRange;
 			};
 
-		const EnemyAttackDefinition* picked = WeightedPick(pool,
-			[&](const EnemyAttackDefinition& atk) { return inRange(atk) && &atk != exclude; }, rand01);
+		const EnemyAttackSelection* picked = WeightedPick(pool,
+			[&](const EnemyAttackSelection& atk) { return inRange(atk) && &atk != exclude; }, rand01);
 		return picked != nullptr ? picked : WeightedPick(pool, inRange, rand01);
 	}
 
 	// 間合い内に入っている技が1つでもあるか
-	bool IsInAnyRange(const std::vector<EnemyAttackDefinition>& pool, float dist)
+	bool IsInAnyRange(const std::vector<EnemyAttackSelection>& pool, float dist)
 	{
 		for (const auto& atk : pool) {
 			if (dist >= atk.minRange && dist <= atk.maxRange) return true;
@@ -53,7 +54,7 @@ namespace
 	}
 }
 
-EnemyJudge::EnemyJudge(const EnemyAIData& data, TreeFactory factory)
+EnemyJudge::EnemyJudge(const EnemyJudgeData& data, TreeFactory factory)
 	: data_(data), factory_(std::move(factory))
 {}
 
@@ -146,14 +147,14 @@ Math::Vector3 EnemyJudge::GetTargetPositionOrSelf() const
 }
 
 // --- 技選択 ---------------------------------------------------------------
-const EnemyAttackDefinition* EnemyJudge::ChooseAttack() const
+const EnemyAttackSelection* EnemyJudge::ChooseAttack() const
 {
 	if (!HasTarget()) return nullptr;
 	lastAttack_ = ChooseFrom(data_.attacks, DistanceToTarget(), lastAttack_, [this] { return Random01(); });
 	return lastAttack_;
 }
 
-const EnemyAttackDefinition* EnemyJudge::ChooseGapCloserAttack() const
+const EnemyAttackSelection* EnemyJudge::ChooseGapCloserAttack() const
 {
 	if (!HasTarget()) return nullptr;
 	lastAttack_ = ChooseFrom(data_.gapCloserAttacks, DistanceToTarget(), lastAttack_, [this] { return Random01(); });
@@ -163,7 +164,7 @@ const EnemyAttackDefinition* EnemyJudge::ChooseGapCloserAttack() const
 // 実行側がコンボ判定のタイミングで呼ぶ。距離は呼び出し時点の位置から求める。
 std::string EnemyJudge::ResolveComboNext(const std::string& currentAttackId)
 {
-	const EnemyAttackDefinition* current = data_.FindAttack(currentAttackId);
+	const EnemyAttackSelection* current = data_.FindAttack(currentAttackId);
 	Math::Vector3 targetPos;
 	if (current == nullptr || !HasTarget() || sensors_ == nullptr || !sensors_->TryGetTargetPosition(targetPos)) {
 		return std::string();
@@ -189,10 +190,10 @@ std::string EnemyJudge::ResolveComboNext(const std::string& currentAttackId)
 }
 
 // --- 攻撃クールダウン -----------------------------------------------------
-// コンボ連鎖の最終段のintervalAfterを使う。負ならEnemyAIData::attackIntervalDuration。
+// コンボ連鎖の最終段のintervalAfterを使う。負ならEnemyJudgeData::attackIntervalDuration。
 void EnemyJudge::NotifyAttackCompleted()
 {
-	const EnemyAttackDefinition* last = data_.FindAttack(chainTailId_);
+	const EnemyAttackSelection* last = data_.FindAttack(chainTailId_);
 	const float interval = (last != nullptr) ? last->intervalAfter : -1.0f;
 	attackCooldownTimer_ = (interval >= 0.0f) ? interval : data_.attackIntervalDuration;
 }
@@ -209,3 +210,5 @@ void EnemyJudge::AdvanceToNextPatrolPoint()
 	if (data_.patrolPoints.empty()) return;
 	patrolIndex_ = (patrolIndex_ + 1) % data_.patrolPoints.size();
 }
+
+

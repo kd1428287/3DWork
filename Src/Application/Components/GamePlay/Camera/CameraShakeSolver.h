@@ -40,13 +40,6 @@ public:
 		instances_.push_back(instance);
 	}
 
-	// 登録中のうち最大のtrauma(揺れていなければ0)
-	float GetTrauma() const {
-		float maxTrauma = 0.0f;
-		for (const Instance& instance : instances_) maxTrauma = std::max(maxTrauma, instance.trauma);
-		return maxTrauma;
-	}
-
 	// 揺れを計算してposeに載せる。
 	// weight: 0..1。イベントカメラ中などで揺れを弱める/止めるときに使う。
 	// weightが0でもtraumaの減衰は進める。

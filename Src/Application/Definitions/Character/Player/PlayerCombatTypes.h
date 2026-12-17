@@ -2,6 +2,7 @@
 #pragma once
 
 #include "../Common/CombatData.h"
+#include "../Common/CombatState.h"
 #include "../Common/CharacterDefinitionCommon.h"
 #include "Application/Components/GamePlay/Character/Common/CharacterInputBufferComponent.h"
 
@@ -16,24 +17,6 @@ enum class MovementState
 	Walk,
 	Run,
 };
-
-enum class CombatState
-{
-	None = 0,
-	AttackCharge,
-	AttackWindup,
-	AttackActive,
-	AttackRecovery,
-	Evade,
-	EvadeRecovery,
-	Guard,
-	StaggerSmall,
-	StaggerLarge,
-	Dead,
-	Fatality,
-};
-
-
 
 // 先行入力として覚えておくコマンド。
 enum class ActionCommand

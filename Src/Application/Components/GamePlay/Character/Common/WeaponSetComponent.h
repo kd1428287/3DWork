@@ -1,4 +1,5 @@
-﻿#pragma once
+
+#pragma once
 #include "WeaponComponent.h"
 
 // キャラクターが持つ攻撃判定をスロット名で管理する汎用コンポーネント
@@ -41,6 +42,17 @@ public:
 		}
 	}
 
+	// ダメージと演出のデータを、その技のweaponSlotsの武器へ渡す。
+	void ApplyAttackData(const AttackData& attack)
+	{
+		SetAttackDamageData(attack.weaponSlots, attack.damageData);
+		for (const auto& slot : attack.weaponSlots) {
+			if (WeaponComponent* weapon = Resolve(slot)) {
+				weapon->SetAttackVisualData(attack.visualData);
+			}
+		}
+	}
+
 	// 全スロットのHitBoxとTrailを止める(攻撃の強制中断用)
 	void StopAllAttacks()
 	{
@@ -63,3 +75,4 @@ private:
 
 	std::unordered_map<std::string, Handle<WeaponComponent>> weapons_;
 };
+
