@@ -1,4 +1,5 @@
-﻿#pragma once
+
+#pragma once
 #include "ActionContract.h"
 
 // 判断層から見える実行側の窓口。未対応の要求は既定でRejected(無効チケット)を返す。
@@ -10,6 +11,7 @@ public:
 	virtual ActionTicket Request(const AttackRequest&) { return {}; }
 	virtual ActionTicket Request(const EvadeRequest&) { return {}; }
 	virtual ActionTicket Request(const GuardRequest&) { return {}; }
+	virtual ActionTicket Request(const FatalityRequest&) { return {}; }
 	virtual ActionTicket Request(const ReactionRequest&) { return {}; }
 
 	// 先行入力などの事前判定用。副作用なし。
@@ -25,3 +27,5 @@ public:
 	virtual ActionPhaseInfo CurrentPhase() const = 0;
 	virtual void SetMoveIntent(const MoveIntent&) = 0;
 };
+
+

@@ -1,4 +1,5 @@
-﻿#pragma once
+
+#pragma once
 #include <cstdint>
 #include "Application/Components/GamePlay/Character/Judge/ActionContract.h"
 
@@ -12,3 +13,5 @@ struct ActionTicketSlot
 	bool IsRunning() const { return id != 0 && result == ActionResult::Running; }
 	void Finish(ActionResult r) { if (IsRunning()) result = r; }
 };
+
+

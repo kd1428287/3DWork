@@ -312,7 +312,6 @@
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\ShapeSurfaceQuery.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\WeaponComponent.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\WeaponSetComponent.h" />
-    <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\ActionTicketSlot.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyAIController.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyAttackExecutor.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyReactionPlayer.h" />
@@ -322,6 +321,7 @@
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\StandardEnemyBehavior.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\Warrock\WarrockBehavior.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Judge\ActionContract.h" />
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Judge\ActionTicketSlot.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Judge\Enemy\EnemyActions.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Judge\Enemy\EnemyJudge.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Judge\Enemy\EnemyRequestActions.h" />
@@ -330,8 +330,9 @@
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Judge\IComboPolicy.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Judge\IJudge.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Judge\IJudgeSensors.h" />
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Judge\Player\PlayerJudge.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\KdPlayerInputDevice.h" />
-    <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerActionDispatcher.h" />
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerActionTarget.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerAttackSelector.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerCombatMovementComponent.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerCommandResolver.h" />
@@ -678,7 +679,7 @@
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Judge\Enemy\EnemyJudge.cpp" />
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Judge\Enemy\EnemyRequestActions.cpp" />
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Judge\Enemy\EnemyTrees.cpp" />
-    <ClCompile Include="Src\Application\Components\GamePlay\Character\Player\PlayerActionDispatcher.cpp" />
+    <ClCompile Include="Src\Application\Components\GamePlay\Character\Judge\Player\PlayerJudge.cpp" />
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Player\PlayerAttackSelector.cpp" />
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Player\PlayerCombatMovementComponent.cpp" />
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Player\PlayerCommandResolver.cpp" />

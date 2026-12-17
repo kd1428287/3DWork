@@ -1,3 +1,4 @@
+
 // PlayerMovementDriver.cpp
 #include "PlayerMovementDriver.h"
 
@@ -13,7 +14,7 @@ void PlayerMovementDriver::Tick(PlayerStateContext& ctx, const PlayerIntent& int
 	if (target.GetCombatState() != CombatState::None) {
 		// 後隙などで移動キャンセルが許可され、実際に移動入力がある場合のみNoneへ戻る。
 		if (!target.Allows(PlayerAction::Move) || nextState == MovementState::Stand) return;
-		target.ChangeStateToNone();
+		target.CancelToNone();
 	}
 
 	if (ctx.movementState != nextState) {
@@ -31,3 +32,5 @@ void PlayerMovementDriver::Tick(PlayerStateContext& ctx, const PlayerIntent& int
 		ctx.movementAnimation->Tick(deltaTime, ctx.movementState, intent.moveDirection, lockedOn);
 	}
 }
+
+

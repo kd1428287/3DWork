@@ -1,4 +1,5 @@
-﻿#pragma once
+
+#pragma once
 #include <cstdint>
 #include <string>
 // Math::Vector3の取得元。専用のMathヘッダがあればそちらへ差し替える。
@@ -6,7 +7,7 @@
 
 // 判断層が実行側へ出す要求の語彙。判断層はこの型だけを知り、ステート型は知らない。
 
-enum class ActionKind { None, Attack, Evade, Guard, Charge, Reaction, Other };
+enum class ActionKind { None, Attack, Evade, Guard, Charge, Reaction, Fatality, Other };
 
 enum class ActionResult { Running, Completed, Interrupted, Rejected };
 
@@ -21,10 +22,13 @@ struct ActionTicket
 enum class ReactionPriority : int { GetUp = 0, BigStagger = 1, Deflected = 2, HitReaction = 3, Spawn = 4 };
 
 // 技データはホスト側でid解決する。
-struct AttackRequest   { std::string attackId; };
+// attackIdが空ならホストが次の技を選ぶ(コンボ継続)。variantでチャージ攻撃を指定する。
+enum class AttackVariant { Normal, Charge };
+struct AttackRequest   { std::string attackId; AttackVariant variant = AttackVariant::Normal; };
 struct EvadeRequest    { Math::Vector3 direction; };
 struct GuardRequest    {};
 struct ReactionRequest { std::string key; int priority = 0; };
+struct FatalityRequest {};
 
 enum class Gait { Idle, Walk, Run };
 
@@ -43,3 +47,5 @@ struct ActionPhaseInfo
 	int phase = 0;
 	float elapsed = 0.0f;
 };
+
+

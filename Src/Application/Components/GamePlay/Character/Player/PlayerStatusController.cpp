@@ -1,4 +1,4 @@
-
+﻿
 // PlayerStatusController.cpp
 #include "PlayerStatusController.h"
 
@@ -18,6 +18,27 @@
 #include "../../../Core/TransformComponent.h"
 #include <cassert>
 
+namespace
+{
+	ActionKind ToActionKind(CombatState state)
+	{
+		switch (state) {
+		case CombatState::None: return ActionKind::None;
+		case CombatState::AttackWindup:
+		case CombatState::AttackActive:
+		case CombatState::AttackRecovery: return ActionKind::Attack;
+		case CombatState::AttackCharge: return ActionKind::Charge;
+		case CombatState::Evade:
+		case CombatState::EvadeRecovery: return ActionKind::Evade;
+		case CombatState::Guard: return ActionKind::Guard;
+		case CombatState::StaggerSmall:
+		case CombatState::StaggerLarge: return ActionKind::Reaction;
+		case CombatState::Fatality: return ActionKind::Fatality;
+		default: return ActionKind::Other;
+		}
+	}
+}
+
 void PlayerStatusController::Awake()
 {
 	ctx_.owner = GetOwner();
@@ -34,6 +55,7 @@ void PlayerStatusController::Awake()
 	fatality_ = GetOwner()->GetComponent<PlayerFatalityComponent>();
 	ctx_.requester = this;
 	health_ = GetOwner()->GetComponent<HealthComponent>();
+	if (!judge_) judge_ = std::make_unique<PlayerJudge>(ctx_.input);
 
 	// Stateが前提とするコンポーネント。欠けていれば構成ミス。
 	assert(ctx_.animator && ctx_.combatMovement && ctx_.facing && ctx_.lockOn && ctx_.weaponSet && ctx_.attackSelector);
@@ -69,7 +91,8 @@ void PlayerStatusController::Update(float deltaTime)
 	if (ctx_.input != nullptr) {
 		const PlayerIntent& intent = ctx_.input->GetIntent();
 		movementDriver_.Tick(ctx_, intent, *this, deltaTime);
-		actionDispatcher_.Dispatch(ctx_.input->GetBuffer(), intent, *this);
+		HandleLockToggle();
+		judge_->Tick(*this, *this, deltaTime);
 	}
 
 	// ロック中の向き固定・移動状態の更新は、いずれもCombatState::Noneの間だけ行う
@@ -91,21 +114,6 @@ bool PlayerStatusController::Allows(PlayerAction action) const
 {
 	if (!IsActionPermitted(action)) return false;
 	return stateMachine_.Current()->Allows(action, &ctx_);
-}
-
-bool PlayerStatusController::TryStart(PlayerAction action, const Math::Vector3& direction)
-{
-	if (!IsActionPermitted(action)) return false;
-
-	switch (action) {
-	case PlayerAction::Attack: return TryStartAttack();
-	case PlayerAction::Evade:  return TryStartEvade(direction);
-	case PlayerAction::Guard:  return TryStartGuard();
-	case PlayerAction::Charge: return TryStartCharge();
-	case PlayerAction::Fatality: return TryStartFatality();
-	case PlayerAction::Move:   break;
-	}
-	return false;
 }
 
 bool PlayerStatusController::TryStartAttack()
@@ -283,6 +291,11 @@ void PlayerStatusController::ForceTransitionTo(IPlayerState* nextState)
 
 void PlayerStatusController::OnStateChanged(IPlayerState* prevState, IPlayerState* nextState)
 {
+	// 発行済みチケットのStateを離れたら結果を確定する。
+	if (ticket_.IsRunning() && nextState != ticketState_) {
+		ticket_.Finish(leaveResult_);
+	}
+
 	if (ctx_.combatMovement != nullptr) {
 		ctx_.combatMovement->SetMovementEnabled(nextState == &stateNone_);
 	}
@@ -317,6 +330,143 @@ void PlayerStatusController::OnStateChanged(IPlayerState* prevState, IPlayerStat
 	// Evade/Guard/Staggerへの割り込みなど、それ以外の遷移では
 	// コンボ継続を認めず即座に打ち切る。
 	ctx_.attackSelector->ResetCombo();
+}
+
+
+// --- 状態遷移(チケット結果の区別) ------------------------------------------
+void PlayerStatusController::ChangeStateToNone()
+{
+	leaveResult_ = ActionResult::Completed;
+	TransitionTo(&stateNone_);
+	leaveResult_ = ActionResult::Interrupted;
+}
+
+void PlayerStatusController::CancelToNone()
+{
+	leaveResult_ = ActionResult::Interrupted;
+	TransitionTo(&stateNone_);
+}
+
+void PlayerStatusController::HandleLockToggle()
+{
+	// ロック切替は戦闘状態に依らず常に処理する。
+	if (ctx_.input == nullptr) return;
+	if (!ctx_.input->GetBuffer().Consume(PlayerInputCommand::LockToggle)) return;
+
+	if (IsLockedOn()) ClearLockOn();
+	else TryLockOn();
+}
+
+ActionTicket PlayerStatusController::BeginTicket(IPlayerState* state)
+{
+	ticket_.Begin(nextTicketId_);
+	ticketState_ = state;
+	return ActionTicket{ nextTicketId_++ };
+}
+
+// --- IActionHost ----------------------------------------------------------
+ActionTicket PlayerStatusController::Request(const AttackRequest& request)
+{
+	const bool charge = request.variant == AttackVariant::Charge;
+	if (!IsActionPermitted(charge ? PlayerAction::Charge : PlayerAction::Attack)) return ActionTicket();
+
+	bool started = false;
+	if (!request.attackId.empty()) {
+		started = CanStartAttack() && RequestAttack(PlayerAttackRequest{ request.attackId });
+	} else {
+		started = charge ? TryStartCharge() : TryStartAttack();
+	}
+	return started ? BeginTicket(&stateAttack_) : ActionTicket();
+}
+
+ActionTicket PlayerStatusController::Request(const EvadeRequest& request)
+{
+	if (!IsActionPermitted(PlayerAction::Evade) || !TryStartEvade(request.direction)) return ActionTicket();
+	return BeginTicket(&stateEvade_);
+}
+
+ActionTicket PlayerStatusController::Request(const GuardRequest&)
+{
+	if (!IsActionPermitted(PlayerAction::Guard) || !TryStartGuard()) return ActionTicket();
+	return BeginTicket(&stateGuard_);
+}
+
+ActionTicket PlayerStatusController::Request(const FatalityRequest&)
+{
+	if (!IsActionPermitted(PlayerAction::Fatality) || !TryStartFatality()) return ActionTicket();
+	return BeginTicket(&stateFatality_);
+}
+
+bool PlayerStatusController::CanRequest(const AttackRequest& request) const
+{
+	const bool charge = request.variant == AttackVariant::Charge;
+	if (!IsActionPermitted(charge ? PlayerAction::Charge : PlayerAction::Attack)) return false;
+	return CanStartAttack() && (!charge || CanStartGuard());
+}
+
+void PlayerStatusController::Cancel(ActionTicket ticket)
+{
+	if (!ticket.IsValid() || ticket.id != ticket_.id || !ticket_.IsRunning()) return;
+	if (stateMachine_.Current() == ticketState_) CancelToNone();
+}
+
+void PlayerStatusController::Release(ActionKind kind)
+{
+	if (kind != ActionKind::Guard) return;
+	if (GetCombatState() == CombatState::Guard && CanReleaseGuard()) RequestGuardRelease();
+}
+
+// 現行のチケットでなければInterrupted(古いチケットの結果は保持しない)。
+ActionResult PlayerStatusController::Query(ActionTicket ticket) const
+{
+	if (!ticket.IsValid()) return ActionResult::Rejected;
+	if (ticket.id == ticket_.id) return ticket_.result;
+	return ActionResult::Interrupted;
+}
+
+ActionPhaseInfo PlayerStatusController::CurrentPhase() const
+{
+	const CombatState state = GetCombatState();
+	return { ToActionKind(state), static_cast<int>(state), GetCombatElapsed() };
+}
+
+void PlayerStatusController::SetMoveIntent(const MoveIntent&)
+{
+	// プレイヤーの移動はPlayerMovementDriverがPlayerIntentから処理する(意図的に空)。
+}
+
+// --- IJudgeSensors --------------------------------------------------------
+Math::Vector3 PlayerStatusController::SelfPosition() const
+{
+	TransformComponent* tf = GetOwner()->GetComponent<TransformComponent>();
+	return tf != nullptr ? tf->GetPosition() : Math::Vector3::Zero;
+}
+
+bool PlayerStatusController::TryGetTargetPosition(Math::Vector3& out) const
+{
+	const SceneContext* scene = GetOwner()->GetContext();
+	if (scene == nullptr) return false;
+
+	GameObject* locked = scene->lockedTarget.Resolve();
+	if (locked == nullptr) return false;
+
+	TransformComponent* tf = locked->GetComponent<TransformComponent>();
+	if (tf == nullptr) return false;
+
+	out = tf->GetPosition();
+	return true;
+}
+
+bool PlayerStatusController::IsActionPermitted(ActionKind kind) const
+{
+	switch (kind) {
+	case ActionKind::Attack:   return IsActionPermitted(PlayerAction::Attack);
+	case ActionKind::Charge:   return IsActionPermitted(PlayerAction::Charge);
+	case ActionKind::Evade:    return IsActionPermitted(PlayerAction::Evade);
+	case ActionKind::Guard:    return IsActionPermitted(PlayerAction::Guard);
+	case ActionKind::Fatality: return IsActionPermitted(PlayerAction::Fatality);
+	default: return true;
+	}
 }
 
 // --- 前後比較用ログ ---------------------------------------------------------

@@ -1,6 +1,6 @@
 ﻿#pragma once
 #include <cstdint>
-#include "ActionTicketSlot.h"
+#include "Application/Components/GamePlay/Character/Judge/ActionTicketSlot.h"
 #include "Application/Components/GamePlay/Character/Judge/IComboPolicy.h"
 #include "Application/Definitions/Character/Enemy/EnemyAIData.h"
 

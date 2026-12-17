@@ -322,6 +322,9 @@
     <Filter Include="Src\Application\Definitions\Scene">
       <UniqueIdentifier>{dfcec088-b0d3-494c-820f-7b92683aa6fc}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\Components\GamePlay\Character\Judge\Player">
+      <UniqueIdentifier>{98c9075b-7f90-4915-9986-3c70f29041bf}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -1086,9 +1089,6 @@
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\KdPlayerInputDevice.h">
       <Filter>Src\Application\Components\GamePlay\Character\Player</Filter>
     </ClInclude>
-    <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerActionDispatcher.h">
-      <Filter>Src\Application\Components\GamePlay\Character\Player</Filter>
-    </ClInclude>
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerCommandResolver.h">
       <Filter>Src\Application\Components\GamePlay\Character\Player</Filter>
     </ClInclude>
@@ -1365,9 +1365,6 @@
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyTrace.h">
       <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
     </ClInclude>
-    <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\ActionTicketSlot.h">
-      <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
-    </ClInclude>
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyAttackExecutor.h">
       <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
     </ClInclude>
@@ -1498,6 +1495,15 @@
       <Filter>Src\Application\Definitions\Loaders</Filter>
     </ClInclude>
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\ScriptedPlayerInputDevice.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Player</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Judge\ActionTicketSlot.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Judge</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Judge\Player\PlayerJudge.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Judge\Player</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerActionTarget.h">
       <Filter>Src\Application\Components\GamePlay\Character\Player</Filter>
     </ClInclude>
   </ItemGroup>
@@ -1862,9 +1868,6 @@
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Player\PlayerStatusController.cpp">
       <Filter>Src\Application\Components\GamePlay\Character\Player</Filter>
     </ClCompile>
-    <ClCompile Include="Src\Application\Components\GamePlay\Character\Player\PlayerActionDispatcher.cpp">
-      <Filter>Src\Application\Components\GamePlay\Character\Player</Filter>
-    </ClCompile>
     <ClCompile Include="Src\Application\Components\GamePlay\Character\Player\PlayerCommandResolver.cpp">
       <Filter>Src\Application\Components\GamePlay\Character\Player</Filter>
     </ClCompile>
@@ -2050,6 +2053,9 @@
     </ClCompile>
     <ClCompile Include="Src\Application\Definitions\Loaders\CameraLoader.cpp">
       <Filter>Src\Application\Definitions\Loaders</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Components\GamePlay\Character\Judge\Player\PlayerJudge.cpp">
+      <Filter>Src\Application\Components\GamePlay\Character\Judge\Player</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

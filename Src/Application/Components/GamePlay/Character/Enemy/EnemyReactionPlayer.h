@@ -1,6 +1,6 @@
 ﻿#pragma once
 #include <string>
-#include "ActionTicketSlot.h"
+#include "Application/Components/GamePlay/Character/Judge/ActionTicketSlot.h"
 
 class EnemyAIController;
 

@@ -11,9 +11,16 @@
 #include "PlayerState.h"
 #include "PlayerStateFatality.h"
 #include "PlayerStateContext.h"
-#include "PlayerActionDispatcher.h"
+#include "PlayerActionTarget.h"
 #include "PlayerMovementDriver.h"
 #include "../Common/CharacterInputBufferComponent.h"
+
+#include "../Judge/IActionHost.h"
+#include "../Judge/IJudge.h"
+#include "../Judge/IJudgeSensors.h"
+#include "../Judge/ActionTicketSlot.h"
+#include "../Judge/Player/PlayerJudge.h"
+#include <memory>
 
 #include "../Common/WeaponSetComponent.h"
 #include "../../../Graphics/Animation/ModelAnimatorComponent.h"
@@ -44,7 +51,8 @@ struct PlayerStatusControllerConfig
 //     開始できるなら対応するCollaboratorへ実行を委譲すること
 //  3. Stateが依存するコンポーネントをPlayerStateContextにまとめて渡すこと
 
-class PlayerStatusController : public ComponentBase, public IHitReactionQuery, private IPlayerStateRequester, private IPlayerActionTarget
+class PlayerStatusController : public ComponentBase, public IHitReactionQuery, private IPlayerStateRequester, private IPlayerActionTarget,
+	private IActionHost, private IJudgeSensors
 {
 public:
 	using Config = PlayerStatusControllerConfig;
@@ -86,14 +94,15 @@ public:
 	bool CanStartAttack() const { return stateMachine_.Current()->CanStartAttack(&ctx_); }
 	bool CanStartEvade() const { return stateMachine_.Current()->CanStartEvade(&ctx_); }
 	bool CanStartGuard() const { return stateMachine_.Current()->CanStartGuard(&ctx_); }
-	bool CanReleaseGuard() const override { return stateMachine_.Current()->CanReleaseGuard(&ctx_); }
+	bool CanReleaseGuard() const { return stateMachine_.Current()->CanReleaseGuard(&ctx_); }
 
 	// Recovery中などに移動入力でキャンセルし、通常移動(None)へ復帰して
 	// よいか。PlayerMovementDriverから使う(CanStartAttack等と同じ位置づけ)。
 	bool CanStartMove() const { return stateMachine_.Current()->CanStartMove(&ctx_); }
 
 	// --- 状態遷移(Stateからの要求の受け口) ---
-	void ChangeStateToNone() override { TransitionTo(&stateNone_); }
+	// Stateが自然終了した時にNoneへ戻る(チケットはCompleted)。
+	void ChangeStateToNone() override;
 	bool TryStartAttack();
 
 	// 攻撃idを指定して攻撃Stateへ遷移する(遷移元の可否判定は呼び出し側のStateが行う)。
@@ -114,18 +123,21 @@ public:
 	void NotifyParrySuccess() override;
 	void NotifyGuardHit() override;
 
-	// ガードキーが離された際にPlayerActionDispatcherから呼ばれる。即座にNoneへは
+	// ガードキーが離された際にPlayerJudge(Release)から呼ばれる。即座にNoneへは
 	// 戻らず、StateGuardに終了アニメーションの再生を開始させるだけ
 	// (完了後はStateGuard::Update()が自律的にChangeStateToNone()する)。
-	void RequestGuardRelease() override;
+	void RequestGuardRelease();
 
 	// --- ロックオン(PlayerLockOnComponentへの薄い委譲) ---
-	void TryLockOn() override;
-	void ClearLockOn() override;
-	bool IsLockedOn() const override;
+	void TryLockOn();
+	void ClearLockOn();
+	bool IsLockedOn() const;
 
 	// --- 武器の装備登録(PlayerFactory等、Stateの外から呼ぶ用) ---
 	void SetWeapon(Handle<WeaponComponent> weapon);
+
+	// --- 判断層(既定はPlayerJudge。Awakeより前に差し替えると既定は作られない) ---
+	void SetJudge(std::unique_ptr<IJudge> judge) { judge_ = std::move(judge); }
 
 	// 既存呼び出し互換用。各Stateへデータを渡すだけ。
 	void SetEvadeAndGuardData(const EvadeData& evade, const GuardData& guard)
@@ -155,14 +167,42 @@ private:
 		return true;
 	}
 
-	// --- IPlayerActionTarget(入力ディスパッチャからの操作口) ---
+	// --- IPlayerActionTarget(PlayerMovementDriverからの操作口。GetCombatStateは公開側) ---
 	bool Allows(PlayerAction action) const override;
-	bool TryStart(PlayerAction action, const Math::Vector3& direction) override;
+	void CancelToNone() override;
+
+	// --- IActionHost(判断層からの要求の受け口。既存のTryStartXxxへ委譲する) ---
+	ActionTicket Request(const AttackRequest& request) override;
+	ActionTicket Request(const EvadeRequest& request) override;
+	ActionTicket Request(const GuardRequest& request) override;
+	ActionTicket Request(const FatalityRequest& request) override;
+	bool CanRequest(const AttackRequest& request) const override;
+	void Cancel(ActionTicket ticket) override;
+	void Release(ActionKind kind) override;
+	ActionResult Query(ActionTicket ticket) const override;
+	ActionPhaseInfo CurrentPhase() const override;
+	void SetMoveIntent(const MoveIntent& intent) override; // 移動はPlayerMovementDriverが担当(IPlayerInputDevice差し替え)
+
+	// --- IJudgeSensors ---
+	Math::Vector3 SelfPosition() const override;
+	bool TryGetTargetPosition(Math::Vector3& out) const override;
+	bool IsActionPermitted(ActionKind kind) const override;
+	const ReactionRequest* PendingReaction() const override { return nullptr; }
+	float Random01() const override { return 0.0f; } // プレイヤーは乱数を使わない
+
+	void HandleLockToggle();
+	ActionTicket BeginTicket(IPlayerState* state);
 
 	// Stateが参照するコンポーネント束と共有状態(movementState含む)。
 	PlayerStateContext ctx_;
 	PlayerMovementDriver movementDriver_;
-	PlayerActionDispatcher actionDispatcher_;
+	std::unique_ptr<IJudge> judge_;
+
+	// 直近に発行したチケット。ticketState_を離れた時点で結果が確定する。
+	ActionTicketSlot ticket_;
+	uint32_t nextTicketId_ = 1;
+	IPlayerState* ticketState_ = nullptr;
+	ActionResult leaveResult_ = ActionResult::Interrupted;
 	HealthComponent* health_ = nullptr;
 	int traceCombat_ = -1;
 	int traceLock_ = -1;
@@ -181,6 +221,4 @@ private:
 	StateMachine<PlayerStateContext, IPlayerState> stateMachine_;
 
 	static constexpr const char* kMainWeaponSlot = "Main";
-};
-
-
+};
