@@ -35,7 +35,7 @@ class FluidSimulator
 public:
 	~FluidSimulator() { Release(); }
 
-	// 床(水面)モードの設定。Initへ渡すと、上端の入口や重力のない、漂う墨になる
+	// 床(水面)モードの設定。Initへ渡すと、左端の入口がない、漂う墨になる
 	struct FloorSettings
 	{
 		float worldWidth = 100.0f;	// 格子が覆うワールドの幅(m)
@@ -43,7 +43,8 @@ public:
 	};
 
 	// simWidth：格子の幅 / aspect：格子の幅÷高さ(0以下なら画面の縦横比) / floorSettings：nullptrなら画面全体用
-	bool Init(int simWidth = 384, float aspect = 0.0f, const FloorSettings* floorSettings = nullptr);
+	// prewarmSeconds：最初のStep()で先に進めておく時間(秒。0で無効、床モードでは使わない)
+	bool Init(int simWidth = 384, float aspect = 0.0f, const FloorSettings* floorSettings = nullptr, float prewarmSeconds = 25.0f);
 	void Release();
 
 	// 描画フェーズから毎フレーム1回呼ぶ(GPUへ描画するのでUpdateスレッド側からは呼ばない)
@@ -74,7 +75,6 @@ private:
 		Diffuse,
 		Display,
 		Coverage,
-		EmitVelocity,
 		EmitDensity,
 		Buoyancy,
 		Ambient,
@@ -105,12 +105,13 @@ private:
 		float DissipationGain = 0.0f;				// 濃いほど消えやすくする強さ(濃度の移流だけ)
 
 		Math::Vector2 DstSize = { 1.0f, 1.0f };		// 占有率の計測グリッドの解像度
-		float _blank4[2] = { 0.0f, 0.0f };
+		int   FloorMode = 0;						// 床モードなら1(境界の扱いを切り替える)
+		float InletCrop = 0.0f;						// 表示から隠す左端の幅(0〜1)
 
-		float StreamCenterX = 0.5f;			// 入口の中心(0〜1)
+		float StreamCenterY = 0.4f;			// 入口の中心の高さ(0〜1)
 		float StreamHalfWidth = 0.06f;		// 入口の帯の半幅(画面の高さに対する比率)
-		float StreamSpeed = 0.0f;			// 入口の流速(texel/秒)
-		float StreamAngle = 0.0f;			// 入口の流れる向き(ラジアン。0で真下)
+		float StreamSpeed = 0.0f;			// お手本の流れの速さ(texel/秒)
+		int   ClearOutside = 0;				// 移流で領域外から来る値を0にするか(画面全体の濃度)
 
 		float StreamDensity = 0.0f;			// 入口の濃度
 		float Gravity = 0.0f;				// 墨が下へ引かれる力(texel/秒²)
@@ -126,6 +127,9 @@ private:
 		float Density = 0.0f;
 	};
 
+	// シミュレーションをdt秒進める(パイプラインとサンプラーは設定済みで呼ぶ)
+	void Simulate(float dt);
+
 	// fieldをvelocityで移流する(velocity==fieldなら自己移流)。dissipationGainは濃度の移流だけで使う
 	void Advect(FluidDoubleRT& velocity, FluidDoubleRT& field, float dissipation, float dissipationGain = 0.0f);
 
@@ -138,17 +142,26 @@ private:
 	// fieldを隣のマスとなじませる(墨の滲み)
 	void Diffuse(FluidDoubleRT& field);
 
-	// 上端の入口の帯の中を、ストリームの速度・濃度へ近づける(passで速度か濃度を選ぶ)
+	// 左端の入口の帯の中を、ストリームの濃度へ近づける
 	void Emit(Pass pass, FluidDoubleRT& field);
 
-	// 墨は水より重いので、濃度に比例した力で下へ引く
+	// 濃度に比例した力で下へ引く(kGravityが0なら影響なし)
 	void AddBuoyancy();
 
-	// 画面全体へ、ゆっくり変化する弱い渦状の流れを加える
+	// 弱い渦状の流れを加え、画面全体用はお手本の流れへ引き寄せる
 	void AddAmbientFlow();
 
 	// 入口をノイズで不規則に動かし、濃度と太さにゆらぎを与える(太さの基準は占有率で変える)
 	void UpdateStream(float dt);
+
+	// お手本の流れの中心線(x：画面の高さを1とした横位置。KdFluid_PS.hlslのGuideYと合わせる)
+	float GuideY(float x) const;
+
+	// 流れの途中にも墨を足して、左右の濃さを均す
+	void UpdateMidInk(float dt);
+
+	// 本流の上側へ、小さな飛沫を散らす
+	void UpdateSplash(float dt);
 
 	// ときどき、墨を加えない小さな力(水の乱れ)を、ランダムな位置と向きへ加える
 	void UpdateDisturbance(float dt);
@@ -178,37 +191,39 @@ private:
 
 	static constexpr float kMinDeltaTime = 1.0f / 240.0f;
 	static constexpr float kMaxDeltaTime = 1.0f / 30.0f;
-	static constexpr float kVelocityDissipation = 0.8f;	// 毎秒の減衰率
-	static constexpr float kDensityDissipation = 0.05f;
+	static constexpr float kVelocityDissipation = 0.1f;	// 毎秒の減衰率
+	static constexpr float kDensityDissipation = 0.035f;
 	static constexpr float kDensityDiffusion = 6.0f;	// texel²/秒
-	static constexpr float kVorticity = 3.0f;			// 1/秒
-	static constexpr float kMaxSplatSpeed = 600.0f;		// texel/秒
+	static constexpr float kVorticity = 1.5f;			// 1/秒
+	static constexpr float kMaxSplatSpeed = 200.0f;		// texel/秒
 	static constexpr int   kMaxSplatSubdivision = 16;
 	static constexpr int   kJacobiIterations = 20;
+	static constexpr int   kPrewarmFlushInterval = 30;	// 先行計算中にGPUへ命令を送り出す間隔(ステップ)
+	static constexpr int   kDensityScale = 3;			// 濃度の格子は速度の何倍の解像度か(画面全体用のみ)
 
 	// 墨の占有率の制御
-	static constexpr float kTargetCoverage = 0.12f;	// 画面に占める墨の割合の目標(0〜1)
+	static constexpr float kTargetCoverage = 0.25f;	// 画面に占める墨の割合の目標(0〜1)
 	static constexpr int   kMeasureInterval = 4;	// 占有率を計測するフレーム間隔
 	static constexpr int   kCoverageGridWidth = 32;	// 計測用の縮小グリッドの幅
 	static constexpr int   kStagingCount = 3;		// 読み戻し用バッファの数
 
-	// 画面の上端から注がれる、一本の墨のストリーム(下端から画面の外へ流れ出る)
-	static constexpr float kStreamSpeed = 25.0f;			// 注ぐ勢い(texel/秒)。小さいほど静か
-	static constexpr float kStreamCenterSwing = 0.2f;		// 入口の中心の左右の振れ幅(画面の幅に対する比率)
+	// 画面の左端から注がれる墨のストリーム(右端から画面の外へ流れ出る)
+	static constexpr float kStreamSpeed = 20.0f;			// お手本の流れの速さ(texel/秒)
+	static constexpr float kStreamCenterSwing = 0.08f;		// 入口の中心の上下の振れ幅(画面の高さに対する比率)
 	static constexpr float kStreamCenterSpeed = 0.12f;		// 入口の中心が動く速さ(ノイズの変化/秒)
-	static constexpr float kStreamDensityMin = 0.55f;		// 入口の濃度の範囲(濃淡のゆらぎ)
-	static constexpr float kStreamDensityMax = 1.0f;
+	static constexpr float kStreamDensityMin = 1.0f;		// 入口の濃度の範囲(濃淡のゆらぎ)
+	static constexpr float kStreamDensityMax = 1.3f;
 	static constexpr float kStreamDensitySpeed = 0.2f;		// 濃度が変わる速さ(ノイズの変化/秒)
 	static constexpr float kStreamWidthVar = 0.35f;			// 帯の太さのゆらぎ(基準に対する比率)
 	static constexpr float kStreamWidthVarSpeed = 0.35f;	// 太さが変わる速さ(ノイズの変化/秒)
-	static constexpr float kStreamWidthMin = 0.01f;			// 帯の半幅の基準の下限(画面の高さに対する比率)
-	static constexpr float kStreamWidthMax = 0.15f;			// 上限
+	static constexpr float kStreamWidthMin = 0.15f;			// 帯の半幅の基準の下限(画面の高さに対する比率)
+	static constexpr float kStreamWidthMax = 0.35f;			// 上限
 	static constexpr float kStreamWidthGain = 0.05f;		// 占有率の不足1あたりの、半幅の基準の変化(比率/秒)
 	static constexpr float kStreamWidthMaxRate = 0.02f;		// 半幅の基準の変化速度の上限(比率/秒)
 	static constexpr float kCoverageFilterTime = 1.5f;		// 占有率の計測値をなめらかにする時間(秒)
 	static constexpr float kCoverageDeadband = 0.01f;		// 目標との差がこの範囲なら、太さの基準を変えない
 	// ランダムな力
-	static constexpr float kAmbientForce = 25.0f;			// ゆるやかな水流の強さ(texel/秒²)
+	static constexpr float kAmbientForce = 8.0f;			// ゆるやかな水流の強さ(texel/秒²)
 	static constexpr float kDisturbIntervalMin = 1.5f;		// 小さな乱れが起きる間隔(秒)
 	static constexpr float kDisturbIntervalMax = 4.0f;
 	static constexpr float kDisturbSpeedMin = 25.0f;		// 乱れの初速(texel/秒)
@@ -216,10 +231,31 @@ private:
 	static constexpr float kDisturbRadiusMin = 0.06f;		// 乱れの大きさ(画面の高さに対する比率)
 	static constexpr float kDisturbRadiusMax = 0.12f;
 
-	static constexpr float kGravity = 60.0f;				// 濃度1の墨が下へ引かれる力(texel/秒²)
+	static constexpr float kGravity = 0.0f;				// 濃度1の墨が下へ引かれる力(texel/秒²)
 	static constexpr float kAmbientScale = 1.5f;			// 水流のノイズの格子数(画面の高さあたり。小さいほどゆったり)
 
+	static constexpr float kInletCrop = 0.25f;				// 入口を画面外に置くため、表示しない左端の幅
+	static constexpr float kInputDensityScale = 0.4f;		// AddSplatの濃度に掛ける倍率(画面全体用)
+
+	static constexpr float kMaxInputJump = 0.2f;			// 1回の移動量がこれを超える入力は、カーソルの飛びとみなす
+
+	// 途中から発生する墨
+	static constexpr int   kMidInkCount = 5;				// 同時に出る数
+	static constexpr float kMidInkPeriod = 7.0f;			// 現れて消えるまでの時間(秒)
+	static constexpr float kMidInkRate = 1.0f;				// 墨を注ぐ勢い(1/秒)
+	static constexpr float kMidInkRadiusMin = 0.035f;		// 大きさ(画面の高さに対する比率)
+	static constexpr float kMidInkRadiusMax = 0.07f;
+	static constexpr float kMidInkDriftRatio = 0.4f;		// 流れより遅く動かして、尾を引かせる
+
+	// 飛沫
+	static constexpr float kSplashInterval = 0.12f;			// 飛沫が出る間隔(秒)
+	static constexpr float kSplashRadiusMin = 0.002f;		// 大きさ(画面の高さに対する比率)
+	static constexpr float kSplashRadiusMax = 0.006f;
+	static constexpr float kSplashDensity = 0.8f;
+
 	// 床(水面)モード。長さはワールドのm
+	static constexpr float kFloorVelocityDissipation = 0.8f;	// 速度の毎秒の減衰率
+	static constexpr float kFloorVorticity = 3.0f;				// 渦度強調の強さ(1/秒)
 	static constexpr float kFloorAmbientSpeed = 1.3f;			// ゆるやかな水流の速さ(m/秒)
 	static constexpr float kFloorNoiseCell = 12.0f;			// 水流のノイズ1マスの大きさ(m)
 	static constexpr float kFloorDensityDissipation = 0.08f;	// 濃度の毎秒の減衰率
@@ -257,13 +293,17 @@ private:
 
 	std::vector<SplatRequest> m_splats;
 
+	float			m_prewarmSeconds = 0.0f;	// 未実行の先行計算の時間(秒)
+	bool			m_prewarming = false;
+
 	float			m_streamTime = 0.0f;
 	float			m_streamHalfWidth = 0.08f;	// 占有率に応じて変わる、入口の帯の半幅の基準
-	float			m_prevCenterX = -1.0f;		// 前フレームの入口の中心(未設定は負)
 	float			m_coverageFiltered = 0.0f;	// なめらかにした占有率
 	bool			m_coverageFilterInit = false;
 	float			m_disturbTimer = 1.0f;		// 次の乱れまでの残り時間
 	int				m_disturbCount = 0;			// 起きた乱れの回数(乱数の種)
+	float			m_splashTimer = 0.0f;		// 次の飛沫までの残り時間
+	int				m_splashCount = 0;			// 出した飛沫の数(乱数の種)
 
 	int		m_simWidth = 0;
 	int		m_simHeight = 0;

@@ -35,6 +35,10 @@
 #include "Application/Core/EventBus/Events/InputLockEvents.h"
 #include "Application/Core/EventBus/Events/UIScreenEvents.h"
 
+
+	// debug
+#include "Application/Components/GamePlay/Character/Enemy/EnemyTrace.h"
+
 namespace
 {
 	constexpr const char* kDefaultPlayerPrefab = "Asset/Data/Game/Player.json";
@@ -172,12 +176,17 @@ void GameScene::OnDrawSprite()
 
 void GameScene::OnEnter()
 {
+	
+
 	LoadSceneData("Game");
 	SetupResult();
 	BuildWorld();
 	BuildSystems();
 	ApplyEnvironment();
 	Application::Instance().ShowCursolEnable(false);
+
+	// debug
+	EnemyTrace::Enable("Another_B.txt");
 
 	// 明転(In)に合わせてBGMをフェードイン再生
 	bgm_ = Events::PublishSoundPlayEvent(*GLOBALEVENT, kGameBgm, true, 1.0f, 0.0f, kBgmFadeIn);

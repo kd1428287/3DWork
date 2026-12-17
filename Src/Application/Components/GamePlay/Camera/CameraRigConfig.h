@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include <string>
 #include "CameraCollisionSolver.h"
 
@@ -42,7 +42,7 @@ struct CameraRigConfig
 	float targetRescanInterval = 0.5f;
 
 	// 対象を初めて取得したとき、視線を対象の背後へ合わせるか
-	bool alignAimOnAcquire = true;
+	bool alignAimOnAcquire = false;
 
 	CameraOrbitParams orbit;
 	CameraZoomParams zoom;

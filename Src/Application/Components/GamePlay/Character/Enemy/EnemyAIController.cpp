@@ -259,7 +259,9 @@ const ReactionRequest* EnemyAIController::PendingReaction() const
 float EnemyAIController::Random01() const
 {
 	// 上位24bitで0以上1未満にする
-	return static_cast<float>(rng_() >> 8) * (1.0f / 16777216.0f);
+	const float value = static_cast<float>(rng_() >> 8) * (1.0f / 16777216.0f);
+	EnemyTrace::Write(this, "RAND %.6f", value);
+	return value;
 }
 
 // --- IHitReactionQuery ----------------------------------------------------
@@ -281,10 +283,12 @@ bool EnemyAIController::IsInParryWindow() const
 }
 
 void EnemyAIController::NotifyParrySuccess()
-{}
+{
+}
 
 void EnemyAIController::NotifyGuardHit()
-{}
+{
+}
 
 void EnemyAIController::EnterStagger(bool isLarge)
 {

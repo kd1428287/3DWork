@@ -348,6 +348,7 @@
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerStateContext.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerStateFatality.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerStatusController.h" />
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\ScriptedPlayerInputDevice.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Trigger\PlayerReachedTrigger.h" />
     <ClInclude Include="Src\Application\Components\Graphics\Animation\ArmIKComponents.h" />
     <ClInclude Include="Src\Application\Components\Graphics\Animation\BoneOffsetComponent.h" />

@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include <memory>
 #include <string>
 #include "ICameraView.h"
@@ -138,7 +138,7 @@ public:
 
 			UpdateProfile();
 			if (!inputBlocked) {
-				AddZoomInput(cameraInput.zoomDelta); // ズームはロック中も有効
+				//AddZoomInput(cameraInput.zoomDelta); // ズームはロック中も有効
 				if (!locked) IntegrateLookInput(cameraInput.lookDelta);
 			}
 
@@ -210,7 +210,7 @@ public:
 
 	// シェイク。目安: 0.3(小さい被弾) 〜1.0(大技のヒット/大爆発)
 	// presetIdはCameraShakeId("名前")。同じ揺れ方はtraumaへ加算され、違う揺れ方は並行して揺れる。
-	void AddTrauma(float amount, uint32_t presetId = kDefaultShakePresetId) { shake_.AddTrauma(presetId, amount); }
+	void AddTrauma(float amount, uint32_t presetId = 0) { shake_.AddTrauma(presetId, amount); }
 
 	// camera_shake_presets.jsonを読み込む。失敗時はfalseを返し、読み込み済みの設定は保たれる。
 	bool LoadShakePresets(const std::string& path)

@@ -418,6 +418,7 @@
             "collideMask": [
               "HitBox"
             ],
+            "enabled": true,
             "isTrigger": true,
             "name": "HurtBox",
             "offset": [

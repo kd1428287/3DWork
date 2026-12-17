@@ -1,4 +1,5 @@
-﻿// PlayerStatusController.cpp
+
+// PlayerStatusController.cpp
 #include "PlayerStatusController.h"
 
 #include "PlayerAttackSelector.h"
@@ -11,6 +12,7 @@
 #include "../../../Physics/Collision/ColliderComponent.h"
 #include "PlayerInkGaugeComponent.h"
 #include "PlayerFatalityComponent.h"
+#include "../Enemy/EnemyTrace.h"
 #include "../Common/ISyncroAnimation.h"
 #include "Application/Definitions/Character/Common/FatalityData.h"
 #include "../../../Core/TransformComponent.h"
@@ -52,12 +54,15 @@ void PlayerStatusController::Awake()
 
 void PlayerStatusController::Update(float deltaTime)
 {
+	EnemyTrace::Tick(this);
+
 	// 死亡検知。Stateは一度入ったら抜けない。
 	if (!IsDead() && health_ != nullptr && health_->IsDead()) {
 		Die();
 	}
 	if (IsDead()) {
 		stateMachine_.Update(&ctx_, deltaTime);
+		TraceFrame();
 		return; // 入力・移動処理は一切行わない
 	}
 
@@ -79,6 +84,7 @@ void PlayerStatusController::Update(float deltaTime)
 
 	// 戦闘状態の更新は共通StateMachineに丸投げ
 	stateMachine_.Update(&ctx_, deltaTime);
+	TraceFrame();
 }
 
 bool PlayerStatusController::Allows(PlayerAction action) const
@@ -311,4 +317,28 @@ void PlayerStatusController::OnStateChanged(IPlayerState* prevState, IPlayerStat
 	// Evade/Guard/Staggerへの割り込みなど、それ以外の遷移では
 	// コンボ継続を認めず即座に打ち切る。
 	ctx_.attackSelector->ResetCombo();
+}
+
+// --- 前後比較用ログ ---------------------------------------------------------
+void PlayerStatusController::TraceFrame()
+{
+	if (!EnemyTrace::IsEnabled()) return;
+
+	// 戦闘状態とロック状態は変化した時だけ、位置は毎フレーム書く。
+	const int combat = static_cast<int>(GetCombatState());
+	if (combat != traceCombat_) {
+		traceCombat_ = combat;
+		EnemyTrace::Write(this, "COMBAT %d", combat);
+	}
+
+	const int lock = IsLockedOn() ? 1 : 0;
+	if (lock != traceLock_) {
+		traceLock_ = lock;
+		EnemyTrace::Write(this, "LOCK %d", lock);
+	}
+
+	if (TransformComponent* tf = GetOwner()->GetComponent<TransformComponent>()) {
+		const Math::Vector3 p = tf->GetPosition();
+		EnemyTrace::Write(this, "POS %.3f %.3f %.3f", p.x, p.y, p.z);
+	}
 }

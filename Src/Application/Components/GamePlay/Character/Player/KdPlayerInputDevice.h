@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "PlayerInputDevice.h"
 
 namespace PlayerInputNames
@@ -10,7 +10,6 @@ namespace PlayerInputNames
 	constexpr const char* Evade = "Evade";
 	constexpr const char* Lock = "Lock";
 	constexpr const char* Look = "Look";
-	constexpr const char* Zoom = "Zoom"; // y成分(ホイール等)を使う
 }
 
 class KdPlayerInputDevice : public IPlayerInputDevice
@@ -22,7 +21,6 @@ public:
 		PlayerRawInput raw;
 		raw.moveAxis = in.GetAxisState(PlayerInputNames::Move);
 		raw.lookDelta = in.GetAxisState(PlayerInputNames::Look);
-		raw.zoomDelta = in.GetAxisState(PlayerInputNames::Zoom).y;
 		raw.dashHeld = in.IsHold(PlayerInputNames::Dash);
 		raw.guardHeld = in.IsHold(PlayerInputNames::Guard);
 		raw.attackHeld = in.IsHold(PlayerInputNames::Attack);

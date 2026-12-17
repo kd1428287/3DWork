@@ -22,12 +22,13 @@ cbuffer cbFluid : register(b0)
 	float	g_dissipationGain;	// 濃いほど消えやすくする強さ(濃度の移流だけ)
 
 	float2	g_dstSize;		// 占有率の計測グリッドの解像度
-	float2	_blank4;
+	int		g_floorMode;	// 床モードなら1
+	float	g_inletCrop;	// 表示から隠す左端の幅(0〜1)
 
-	float	g_streamCenterX;	// 入口の中心(0〜1)
+	float	g_streamCenterY;	// 入口の中心の高さ(0〜1)
 	float	g_streamHalfWidth;	// 入口の帯の半幅(画面の高さに対する比率)
-	float	g_streamSpeed;		// 入口の流速(texel/秒)
-	float	g_streamAngle;		// 入口の流れる向き(ラジアン。0で真下)
+	float	g_streamSpeed;		// お手本の流れの速さ(texel/秒)
+	int		g_clearOutside;		// 移流で領域外から来る値を0にするか
 
 	float	g_streamDensity;	// 入口の濃度
 	float	g_gravity;			// 墨が下へ引かれる力(texel/秒²)
@@ -53,17 +54,14 @@ struct VSOutput
 #define PASS_DIFFUSE			8
 #define PASS_DISPLAY			9
 #define PASS_COVERAGE			10
-#define PASS_EMIT_VELOCITY		11
-#define PASS_EMIT_DENSITY		12
-#define PASS_BUOYANCY			13
-#define PASS_AMBIENT			14
+#define PASS_EMIT_DENSITY		11
+#define PASS_BUOYANCY			12
+#define PASS_AMBIENT			13
 
 // 墨の見た目の調整値
 static const float3 PAPER_COLOR = float3(0.93, 0.91, 0.86);	// 紙の色(生成り)
 static const float  PAPER_GRAIN = 0.06;						// 紙のざらつきの強さ
-static const float  INK_ABSORB  = 3.5;						// 墨の濃さ(大きいほど濃度1で黒に近づく)
-static const float  INK_MOTTLE  = 0.25;						// 紙の繊維による墨のムラ
-static const float  INK_EDGE    = 0.35;						// 墨だまりの縁の締まり
+static const float3 INK_COLOR   = float3(0.05, 0.055, 0.065);	// 最も濃い墨の色
 
 float Hash(float2 p)
 {
@@ -99,16 +97,45 @@ float SplatWeight(float2 uv)
 	return exp(-dot(p, p) / (g_splatRadius * g_splatRadius));
 }
 
-static const float INLET_TEXELS = 6.0;	// 入口の厚み(上端から何texelか)
+static const float INLET_TEXELS = 6.0;	// 入口の厚み(左端から何texelか)
 
-// 上端の入口の重み：帯の中(横)で1、上端から離れる(縦)ほど薄れる
+// 左端の入口の重み：帯の中(縦)で1、左端から離れる(横)ほど薄れる
 float StreamWeight(float2 uv)
 {
-	float dist = abs(uv.x - g_streamCenterX) * g_aspect;	// 画面の高さに対する比率
-	float band = 1.0 - smoothstep(g_streamHalfWidth * 0.6, g_streamHalfWidth, dist);
-	float zone = saturate(1.0 - uv.y / (g_texelSize.y * INLET_TEXELS));
+	float dist = abs(uv.y - g_streamCenterY);
+	float band = 1.0 - smoothstep(g_streamHalfWidth * 0.2, g_streamHalfWidth, dist);
+	float zone = saturate(1.0 - uv.x / (g_texelSize.x * INLET_TEXELS));
 
 	return band * zone;
+}
+
+// 画面全体は四辺とも開き(外は圧力0)、流れが自由に出入りする。床は下端だけが出口
+float PressureAt(float2 uv)
+{
+	bool outside = any(uv < 0.0) || any(uv > 1.0);
+	bool open = !g_floorMode || uv.y > 1.0;
+
+	return (outside && open) ? 0.0 : g_tex0.Sample(g_smp, uv).x;
+}
+
+// お手本の流れの中心線。FluidSimulator::GuideYと値を合わせる
+float GuideY(float x)
+{
+	return 0.38 + 0.22 * x
+		+ 0.05 * sin(3.2 * x - 0.35 * g_time)
+		+ 0.02 * sin(7.1 * x - 0.6 * g_time + 2.0);
+}
+
+// 中心線に沿う速度。中心ほど速くして墨を尾のように引き伸ばす(発散は0)
+float2 GuideVelocity(float2 uv)
+{
+	float x = uv.x * g_aspect;
+	float slope = 0.22
+		+ 0.05 * 3.2 * cos(3.2 * x - 0.35 * g_time)
+		+ 0.02 * 7.1 * cos(7.1 * x - 0.6 * g_time + 2.0);
+	float n = (uv.y - GuideY(x)) / 0.25;
+
+	return float2(1.0, slope) * g_streamSpeed * (0.45 + 0.55 * exp(-n * n));
 }
 
 // ゆるやかな水流のもとになる、ゆっくり動くノイズ(大きさの違う2枚を重ねる)
@@ -137,6 +164,8 @@ float4 main(VSOutput In) : SV_Target0
 		// 濃度だけ、濃いほど消えやすくする(速度の移流ではg_dissipationGainが0)
 		float rate = g_dissipation + g_dissipationGain * value.x * value.x;
 
+		if (g_clearOutside && (any(prevUV < 0.0) || any(prevUV > 1.0))) { value = 0.0; }
+
 		return float4(value * exp(-rate * g_dt), 1.0);
 	}
 
@@ -161,10 +190,10 @@ float4 main(VSOutput In) : SV_Target0
 	if (g_pass == PASS_JACOBI)
 	{
 		// t0 = 圧力、t1 = 発散。隣の平均から発散を引いて反復する
-		float pL = g_tex0.Sample(g_smp, uv - dx).x;
-		float pR = g_tex0.Sample(g_smp, uv + dx).x;
-		float pU = g_tex0.Sample(g_smp, uv - dy).x;
-		float pD = (uv.y + g_texelSize.y > 1.0) ? 0.0 : g_tex0.Sample(g_smp, uv + dy).x;	// 下端の外は圧力0(出口)
+		float pL = PressureAt(uv - dx);
+		float pR = PressureAt(uv + dx);
+		float pU = PressureAt(uv - dy);
+		float pD = PressureAt(uv + dy);
 		float div = g_tex1.Sample(g_smp, uv).x;
 
 		return float4((pL + pR + pU + pD - div) * 0.25, 0.0, 0.0, 1.0);
@@ -173,16 +202,19 @@ float4 main(VSOutput In) : SV_Target0
 	if (g_pass == PASS_GRADIENT)
 	{
 		// t0 = 圧力、t1 = 速度。圧力の勾配を引いて発散を取り除く
-		float pL = g_tex0.Sample(g_smp, uv - dx).x;
-		float pR = g_tex0.Sample(g_smp, uv + dx).x;
-		float pU = g_tex0.Sample(g_smp, uv - dy).x;
-		float pD = (uv.y + g_texelSize.y > 1.0) ? 0.0 : g_tex0.Sample(g_smp, uv + dy).x;	// 下端の外は圧力0(出口)
+		float pL = PressureAt(uv - dx);
+		float pR = PressureAt(uv + dx);
+		float pU = PressureAt(uv - dy);
+		float pD = PressureAt(uv + dy);
 
 		float2 vel = g_tex1.Sample(g_smp, uv).xy - 0.5 * float2(pR - pL, pD - pU);
 
-		// 左・右・上の端を壁にする(壁を貫く向きの速度を0にする)。下端は流れ出る出口として開ける
-		if (uv.x < g_texelSize.x || uv.x > 1.0 - g_texelSize.x) { vel.x = 0.0; }
-		if (uv.y < g_texelSize.y) { vel.y = 0.0; }
+		// 床は左・右・上の端を壁にする(壁を貫く向きの速度を0にする)
+		if (g_floorMode)
+		{
+			if (uv.x < g_texelSize.x || uv.x > 1.0 - g_texelSize.x) { vel.x = 0.0; }
+			if (uv.y < g_texelSize.y) { vel.y = 0.0; }
+		}
 
 		return float4(vel, 0.0, 1.0);
 	}
@@ -228,32 +260,34 @@ float4 main(VSOutput In) : SV_Target0
 
 	if (g_pass == PASS_DISPLAY)
 	{
-		// t0 = 濃度(格子を線形補間で画面サイズへ拡大して読む)
-		float d = g_tex0.Sample(g_smp, uv).x;
+		// t0 = 濃度。左端の入口を隠して読み、縁はゆるく歪めてにじませる
+		float2 p = uv * float2(g_aspect, 1.0);
+		float2 warp = float2(ValueNoise(p * 35.0), ValueNoise(p * 35.0 + 37.0)) - 0.5;
+		float2 simUV = float2(lerp(g_inletCrop, 1.0, uv.x), uv.y);
+		float d = g_tex0.Sample(g_smp, simUV + warp * 0.004).x;
 
 		float grain = PaperNoise(uv);
 
+		// 淡墨・中墨・濃墨の3層を、重なりを持たせてなめらかにつなぐ
+		float tone = 0.30 * smoothstep(0.01, 0.20, d)
+				   + 0.30 * smoothstep(0.15, 0.55, d)
+				   + 0.32 * smoothstep(0.40, 0.95, d);
+
+		// 紙の目は薄い墨にだけ出す
+		tone = saturate(tone * (1.0 + (ValueNoise(p * 60.0) - 0.5) * 0.3 * (1.0 - tone)));
+
 		float3 paper = PAPER_COLOR * (1.0 + (grain - 0.5) * PAPER_GRAIN);
 
-		// 墨は紙の繊維になじむので、濃度に細かいムラを与える
-		d *= 1.0 + (grain - 0.5) * INK_MOTTLE;
-
-		// 濃いほど光を吸収する。青を少し残して、青みのある墨色にする
-		float3 ink = exp(-d * INK_ABSORB * float3(1.0, 1.0, 0.9));
-
-		// 濃度の変化が急な所(墨だまりの縁)を少し暗くする
-		float2 grad = float2(g_tex0.Sample(g_smp, uv + dx).x - g_tex0.Sample(g_smp, uv - dx).x,
-							 g_tex0.Sample(g_smp, uv + dy).x - g_tex0.Sample(g_smp, uv - dy).x);
-		ink *= 1.0 - INK_EDGE * saturate(length(grad) * 8.0);
-
-		return float4(paper * ink, 1.0);
+		return float4(lerp(paper, INK_COLOR, tone), 1.0);
 	}
 
 	if (g_pass == PASS_COVERAGE)
 	{
 		// t0 = 濃度。出力1マスが担当するブロックについて、墨が見える割合を平均する
 		int2 p = int2(In.Pos.xy);
-		int2 srcSize = int2(1.0 / g_texelSize + 0.5);
+		uint width, height;
+		g_tex0.GetDimensions(width, height);
+		int2 srcSize = int2(width, height);
 		int2 b0 = (p * srcSize) / int2(g_dstSize);
 		int2 b1 = ((p + 1) * srcSize) / int2(g_dstSize);
 
@@ -270,26 +304,22 @@ float4 main(VSOutput In) : SV_Target0
 		return float4(sum / max((b1.x - b0.x) * (b1.y - b0.y), 1), 0.0, 0.0, 1.0);
 	}
 
-	if (g_pass == PASS_EMIT_VELOCITY)
-	{
-		// t0 = 速度。入口の帯の中を、ストリームの速度へ近づける
-		float2 inletVel = float2(sin(g_streamAngle), cos(g_streamAngle)) * g_streamSpeed;
-		float2 vel = lerp(g_tex0.Sample(g_smp, uv).xy, inletVel, StreamWeight(uv));
-
-		return float4(vel, 0.0, 1.0);
-	}
-
 	if (g_pass == PASS_EMIT_DENSITY)
 	{
 		// t0 = 濃度。入口の帯の中を、ストリームの濃度へ近づける
-		float d = lerp(g_tex0.Sample(g_smp, uv).x, g_streamDensity, StreamWeight(uv));
+		// 帯を濃淡の筋に分けて注ぐ
+		float y = uv.y + 0.03 * (ValueNoise(float2(uv.y * 8.0, g_time * 0.5)) - 0.5);
+		float n = 0.65 * ValueNoise(float2(y * 20.0, g_time * 0.4))
+				+ 0.35 * ValueNoise(float2(y * 55.0, g_time * 0.9));
+		float ink = g_streamDensity * smoothstep(0.15, 0.7, n);
+		float d = lerp(g_tex0.Sample(g_smp, uv).x, ink, StreamWeight(uv));
 
 		return float4(d, 0.0, 0.0, 1.0);
 	}
 
 	if (g_pass == PASS_BUOYANCY)
 	{
-		// t0 = 速度、t1 = 濃度。墨は水より重いので、濃度に比例した力で下へ引かれる(Yは下が正)
+		// t0 = 速度、t1 = 濃度。濃度に比例した力で下へ引かれる(Yは下が正)
 		float2 vel = g_tex0.Sample(g_smp, uv).xy;
 		vel.y += g_gravity * g_tex1.Sample(g_smp, uv).x * g_dt;
 
@@ -313,6 +343,9 @@ float4 main(VSOutput In) : SV_Target0
 		float2 force = float2(dpy, -dpx) / (2.0 * e) * g_ambient;
 
 		float2 vel = g_tex0.Sample(g_smp, uv).xy + force * g_dt;
+
+		// 画面全体は、お手本の流れへ弱く引き寄せる(上書きしないので渦や乱れは残る)
+		if (!g_floorMode) { vel = lerp(vel, GuideVelocity(uv), saturate(0.8 * g_dt)); }
 
 		return float4(vel, 0.0, 1.0);
 	}

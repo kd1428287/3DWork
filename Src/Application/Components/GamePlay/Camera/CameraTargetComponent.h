@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "Application/Definitions/Character/Common/CharacterCollisionDefaults.h"
 
 // 初期設定(Prefab/JSONから渡す値)。既定値は目線の高さ(体格の共通定数)。
@@ -17,7 +17,6 @@ struct CameraTargetConfig
 struct CameraTargetInput
 {
 	Math::Vector2 lookDelta = Math::Vector2::Zero; // 視点移動量(感度はカメラ側で掛ける)
-	float zoomDelta = 0.0f;                        // ズーム量(正で寄る)
 };
 
 // カメラの追従対象になれるようにするコンポーネント。
@@ -49,7 +48,7 @@ public:
 	void SetOffset(const Math::Vector3& offset) { offset_ = offset; }
 
 	// 持ち主が毎フレーム書き込む(上書き。溜めない)。
-	void SetCameraInput(const Math::Vector2& lookDelta, float zoomDelta) { input_ = CameraTargetInput{ lookDelta, zoomDelta }; }
+	void SetCameraInput(const Math::Vector2& lookDelta) { input_ = CameraTargetInput{ lookDelta }; }
 
 	// カメラが取り出す。取り出すと空に戻る(持ち主が書かなくなっても入力が残り続けない)。
 	CameraTargetInput ConsumeCameraInput() {

@@ -56,7 +56,7 @@ namespace
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // シェーダーとRTの生成
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
-bool FluidSimulator::Init(int simWidth, float aspect, const FloorSettings* floorSettings)
+bool FluidSimulator::Init(int simWidth, float aspect, const FloorSettings* floorSettings, float prewarmSeconds)
 {
 	// 全画面描画用のVSとInputLayout(KdPostProcessShaderと同じVSを使う)
 	{
@@ -115,7 +115,9 @@ bool FluidSimulator::Init(int simWidth, float aspect, const FloorSettings* floor
 	}
 
 	m_velocity.Create(m_simWidth, m_simHeight, DXGI_FORMAT_R16G16_FLOAT);
-	m_density.Create(m_simWidth, m_simHeight, DXGI_FORMAT_R16_FLOAT);
+	// 濃度だけ高解像度にして、墨の筋がぼけないようにする
+	const int densityScale = m_floorMode ? 1 : kDensityScale;
+	m_density.Create(m_simWidth * densityScale, m_simHeight * densityScale, DXGI_FORMAT_R16_FLOAT);
 	m_pressure.Create(m_simWidth, m_simHeight, DXGI_FORMAT_R16_FLOAT);
 	m_divergence.CreateRenderTarget(m_simWidth, m_simHeight, false, DXGI_FORMAT_R16_FLOAT);
 	m_curl.CreateRenderTarget(m_simWidth, m_simHeight, false, DXGI_FORMAT_R16_FLOAT);
@@ -153,7 +155,9 @@ bool FluidSimulator::Init(int simWidth, float aspect, const FloorSettings* floor
 	cb.TexelSize = { 1.0f / m_simWidth, 1.0f / m_simHeight };
 	cb.Aspect = aspect;
 	cb.Diffusion = kDensityDiffusion;
-	cb.Vorticity = kVorticity;
+	cb.Vorticity = m_floorMode ? kFloorVorticity : kVorticity;
+	cb.FloorMode = m_floorMode ? 1 : 0;
+	cb.InletCrop = m_floorMode ? 0.0f : kInletCrop;
 	cb.Gravity = kGravity;
 	cb.AmbientForce = kAmbientForce;
 	cb.AmbientScale = kAmbientScale;
@@ -162,7 +166,7 @@ bool FluidSimulator::Init(int simWidth, float aspect, const FloorSettings* floor
 	{
 		// 長さはワールドのmで決め、格子の単位(texel)へ換算する。水流の速さは、速度の減衰とつり合う力から求める
 		cb.Gravity = 0.0f;
-		cb.AmbientForce = kFloorAmbientSpeed * kVelocityDissipation * m_texelsPerMeter;
+		cb.AmbientForce = kFloorAmbientSpeed * kFloorVelocityDissipation * m_texelsPerMeter;
 		cb.AmbientScale = m_worldHeight / kFloorNoiseCell;
 	}
 
@@ -175,6 +179,10 @@ bool FluidSimulator::Init(int simWidth, float aspect, const FloorSettings* floor
 	m_velocity.Clear();
 	m_density.Clear();
 	m_pressure.Clear();
+
+	m_prewarmSeconds = m_floorMode ? 0.0f : prewarmSeconds;
+	// 先行計算の間は太さを制御しないので、下限の太さから始める
+	m_streamHalfWidth = kStreamWidthMin;
 
 	return true;
 }
@@ -264,7 +272,28 @@ void FluidSimulator::Step(float deltaTime)
 	// 既定のサンプラーは補間なしのため、線形補間+端クランプへ切り替える
 	shaderMgr.ChangeSamplerState(KdSamplerState::Linear_Clamp);
 
-	float dt = std::clamp(deltaTime, kMinDeltaTime, kMaxDeltaTime);
+	// 初回だけ、墨が広がった状態まで先に進める(GPUを使うので描画フェーズで行う)
+	if (m_prewarmSeconds > 0.0f)
+	{
+		const int steps = static_cast<int>(m_prewarmSeconds / kMaxDeltaTime);
+		m_prewarmSeconds = 0.0f;
+
+		m_prewarming = true;
+		for (int i = 0; i < steps; ++i)
+		{
+			Simulate(kMaxDeltaTime);
+			if (i % kPrewarmFlushInterval == 0) { KdDirect3D::Instance().WorkDevContext()->Flush(); }
+		}
+		m_prewarming = false;
+	}
+
+	Simulate(std::clamp(deltaTime, kMinDeltaTime, kMaxDeltaTime));
+
+	shaderMgr.UndoSamplerState();
+}
+
+void FluidSimulator::Simulate(float dt)
+{
 	m_cb.Work().DeltaTime = dt;
 
 	// 床は湧き点だけ(入口・重力・乱れ・占有率の制御は使わない)
@@ -276,31 +305,30 @@ void FluidSimulator::Step(float deltaTime)
 	{
 		UpdateStream(dt);
 		UpdateDisturbance(dt);
+		UpdateSplash(dt);
+		UpdateMidInk(dt);
 	}
 	ApplySplats(dt);
 	if (!m_floorMode) { AddBuoyancy(); }
 	AddAmbientFlow();
 
-	// 速度の自己移流 → 渦度強調 → 圧力投影で非圧縮にする → 入口から速度を流し込む
-	Advect(m_velocity, m_velocity, kVelocityDissipation);
+	// 速度の自己移流 → 渦度強調 → 圧力投影で非圧縮にする
+	Advect(m_velocity, m_velocity, m_floorMode ? kFloorVelocityDissipation : kVelocityDissipation);
 	AddVorticity();
 	Project();
-	if (!m_floorMode) { Emit(Pass::EmitVelocity, m_velocity); }
 
-	// 密度を移流して滲ませる → 入口から墨を流し込む(床は濃いほど消えやすくして、飽和を防ぐ)
+	// 密度を移流する(滲ませるのは床だけ) → 入口から墨を流し込む(床は濃いほど消えやすくして、飽和を防ぐ)
 	if (m_floorMode) { Advect(m_velocity, m_density, kFloorDensityDissipation, kFloorDissipationGain); }
 	else { Advect(m_velocity, m_density, kDensityDissipation); }
-	Diffuse(m_density);
+	if (m_floorMode) { Diffuse(m_density); }
 
 	if (!m_floorMode)
 	{
 		Emit(Pass::EmitDensity, m_density);
 
-		// 次の制御に使う、墨の占有率を計測する
-		MeasureCoverage();
+		// 次の制御に使う、墨の占有率を計測する(先行計算中は読み戻しが追いつかないので省く)
+		if (!m_prewarming) { MeasureCoverage(); }
 	}
-
-	shaderMgr.UndoSamplerState();
 }
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
@@ -310,6 +338,7 @@ void FluidSimulator::Advect(FluidDoubleRT& velocity, FluidDoubleRT& field, float
 {
 	m_cb.Work().Dissipation = dissipation;
 	m_cb.Work().DissipationGain = dissipationGain;
+	m_cb.Work().ClearOutside = (!m_floorMode && &field == &m_density) ? 1 : 0;
 
 	DrawPass(Pass::Advect, velocity.Read().m_RTTexture.get(), field.Read().m_RTTexture.get(), field.Write());
 
@@ -355,7 +384,7 @@ void FluidSimulator::Diffuse(FluidDoubleRT& field)
 }
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
-// ストリーム：上端の入口から、一本の墨の線を注ぎ続ける(出口は下端)
+// ストリーム：左端の入口から墨を注ぎ続ける(出口は右端)
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 void FluidSimulator::UpdateStream(float dt)
 {
@@ -384,22 +413,17 @@ void FluidSimulator::UpdateStream(float dt)
 		}
 	}
 
-	// 入口の中心は、ノイズでゆっくり不規則に動かす
-	float centerX = 0.5f + kStreamCenterSwing * Fbm1D(m_streamTime * kStreamCenterSpeed, 0);
-
-	// 手を動かしながら注ぐように、入口の横移動の速さを、墨の初速へ加える
-	float lateral = (m_prevCenterX >= 0.0f) ? (centerX - m_prevCenterX) * m_simWidth / dt : 0.0f;
-	m_prevCenterX = centerX;
+	// 入口はお手本の流れの根元に置き、ノイズで少し上下させる
+	float centerY = GuideY(0.0f) + kStreamCenterSwing * Fbm1D(m_streamTime * kStreamCenterSpeed, 0);
 
 	// 濃度と太さに、ゆっくりしたゆらぎを与える(太さは基準に対する倍率)
 	float densityNoise = 0.5f + 0.5f * Fbm1D(m_streamTime * kStreamDensitySpeed, 1);
 	float widthScale = 1.0f + kStreamWidthVar * Fbm1D(m_streamTime * kStreamWidthVarSpeed, 2);
 
 	cbFluid& cb = m_cb.Work();
-	cb.StreamCenterX = centerX;
+	cb.StreamCenterY = centerY;
 	cb.StreamHalfWidth = (std::max)(m_streamHalfWidth * widthScale, kStreamWidthMin * 0.5f);
-	cb.StreamSpeed = std::hypot(lateral, kStreamSpeed);
-	cb.StreamAngle = std::atan2(lateral, kStreamSpeed);
+	cb.StreamSpeed = kStreamSpeed;
 	cb.StreamDensity = kStreamDensityMin + (kStreamDensityMax - kStreamDensityMin) * densityNoise;
 	cb.Time = m_streamTime;
 }
@@ -414,9 +438,10 @@ void FluidSimulator::UpdateDisturbance(float dt)
 
 	m_disturbTimer = kDisturbIntervalMin + (kDisturbIntervalMax - kDisturbIntervalMin) * rand01(0);
 
-	// 入口の下あたり(墨が通る辺り)の、ランダムな位置と向きへ、墨を加えない力だけを加える
-	float centerX = (m_prevCenterX >= 0.0f) ? m_prevCenterX : 0.5f;
-	Math::Vector2 pos = { std::clamp(centerX + (rand01(1) - 0.5f) * 0.6f, 0.1f, 0.9f), 0.15f + 0.75f * rand01(2) };
+	// 本流が通る辺りのランダムな位置と向きへ、墨を加えない力だけを加える
+	float x = 0.1f + 0.75f * rand01(1);
+	float y = GuideY(x * m_cb.Get().Aspect) + (rand01(2) - 0.5f) * 0.4f;
+	Math::Vector2 pos = { x, std::clamp(y, 0.1f, 0.9f) };
 
 	float angle = rand01(3) * DirectX::XM_2PI;
 	float speed = kDisturbSpeedMin + (kDisturbSpeedMax - kDisturbSpeedMin) * rand01(4);
@@ -428,6 +453,55 @@ void FluidSimulator::UpdateDisturbance(float dt)
 	m_splats.push_back({ pos, delta, radius, 0.0f });
 
 	++m_disturbCount;
+}
+
+float FluidSimulator::GuideY(float x) const
+{
+	return 0.38f + 0.22f * x
+		+ 0.05f * std::sin(3.2f * x - 0.35f * m_streamTime)
+		+ 0.02f * std::sin(7.1f * x - 0.6f * m_streamTime + 2.0f);
+}
+
+// 出る位置を周期ごとに変え、強さをなめらかに増減させて、固定の噴き出し口に見えないようにする
+void FluidSimulator::UpdateMidInk(float dt)
+{
+	for (int i = 0; i < kMidInkCount; ++i)
+	{
+		float cycle = m_streamTime / kMidInkPeriod + static_cast<float>(i) / kMidInkCount;
+		int n = static_cast<int>(cycle);
+		float phase = cycle - n;
+
+		auto rand01 = [n, i](int k) { return 0.5f + 0.5f * Hash1(n * kMidInkCount + i, 41 + k); };
+
+		float drift = kStreamSpeed * kMidInkDriftRatio * phase * kMidInkPeriod / m_simWidth;
+		float x = 0.45f + 0.4f * rand01(0) + drift;
+		float y = GuideY(x * m_cb.Get().Aspect) + (rand01(1) - 0.5f) * 0.2f;
+		float radius = kMidInkRadiusMin + (kMidInkRadiusMax - kMidInkRadiusMin) * rand01(2);
+		float amount = kMidInkRate * std::sin(DirectX::XM_PI * phase) * dt;
+
+		Splat(m_density, Pass::SplatDensity, { x, y }, radius, { amount, 0.0f, 0.0f });
+	}
+}
+
+// 本流の上側へ、速度を持たない小さな墨の点を置く
+void FluidSimulator::UpdateSplash(float dt)
+{
+	m_splashTimer -= dt;
+	if (m_splashTimer > 0.0f) { return; }
+	m_splashTimer = kSplashInterval;
+
+	auto rand01 = [this](int k) { return 0.5f + 0.5f * Hash1(m_splashCount * 4 + k, 31); };
+
+	float x = 0.6f * rand01(0);
+	float y = GuideY(x * m_cb.Get().Aspect) - (0.03f + 0.2f * rand01(1));
+
+	// 2乗して、大きい粒がまれに混じるようにする
+	float size = rand01(2) * rand01(2);
+	float radius = kSplashRadiusMin + (kSplashRadiusMax - kSplashRadiusMin) * size;
+
+	m_splats.push_back({ { x, y }, { 0.0f, 0.0f }, radius, kSplashDensity });
+
+	++m_splashCount;
 }
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
@@ -538,7 +612,19 @@ void FluidSimulator::AddSplat(const Math::Vector2& posUV, const Math::Vector2& d
 {
 	if (!m_PS || radius <= 0.0f) { return; }
 
-	m_splats.push_back({ posUV, deltaUV, radius, density });
+	if (m_floorMode)
+	{
+		m_splats.push_back({ posUV, deltaUV, radius, density });
+		return;
+	}
+
+	// ウィンドウ外からの復帰などで位置が飛んだ入力は捨てる
+	Math::Vector2 moved = { deltaUV.x * m_cb.Get().Aspect, deltaUV.y };
+	if (moved.Length() > kMaxInputJump) { return; }
+
+	// 画面座標を、左端を隠した表示範囲の座標へ直す
+	const float scale = 1.0f - kInletCrop;
+	m_splats.push_back({ { kInletCrop + posUV.x * scale, posUV.y }, { deltaUV.x * scale, deltaUV.y }, radius, density * kInputDensityScale });
 }
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////

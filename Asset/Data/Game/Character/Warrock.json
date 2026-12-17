@@ -551,7 +551,7 @@
         "data": {
           "attackIntervalDuration": 0.5,
           "chaseSpeed": 2.0,
-          "detectionRange": 10.0,
+          "detectionRange": 13.0,
           "fatality": {
             "alignDuration": 0.8,
             "cues": [

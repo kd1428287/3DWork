@@ -31,6 +31,7 @@ constexpr float kChordWindow = 0.06f;       // この秒数以内の押し分け
 struct PlayerRawInput
 {
 	Math::Vector2 moveAxis;
+	Math::Vector2 lookDelta;
 	bool dashHeld = false;
 	bool guardHeld = false;
 	bool attackHeld = false;

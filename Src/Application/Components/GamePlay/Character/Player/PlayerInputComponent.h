@@ -65,7 +65,7 @@ public:
 	void PreUpdate(float deltaTime) override
 	{
 		if (allowedInputs_ == Events::InputKind::None || device_ == nullptr) {
-			SendCameraInput(Math::Vector2::Zero, 0.0f);
+			SendCameraInput(Math::Vector2::Zero);
 			return;
 		}
 
@@ -73,7 +73,7 @@ public:
 
 		// カメラ入力は、入力ロックされていないときだけ通す
 		const bool cameraAllowed = (allowedInputs_ == Events::InputKind::All);
-		SendCameraInput(cameraAllowed ? raw.lookDelta : Math::Vector2::Zero, cameraAllowed ? raw.zoomDelta : 0.0f);
+		SendCameraInput(cameraAllowed ? raw.lookDelta : Math::Vector2::Zero);
 		const bool allowMove = IsAllowed(Events::InputKind::Move);
 		if (!allowMove) raw.moveAxis = Math::Vector2::Zero;
 		const Math::Vector3 dir{ raw.moveAxis.x, 0.0f, raw.moveAxis.y };
@@ -137,9 +137,9 @@ public:
 
 private:
 	// 持ち主のCameraTargetComponentへカメラ入力を渡す(毎フレーム上書き)。
-	void SendCameraInput(const Math::Vector2& look, float zoom) {
+	void SendCameraInput(const Math::Vector2& look) {
 		if (cameraTarget_ == nullptr) cameraTarget_ = GetOwner()->GetComponent<CameraTargetComponent>();
-		if (cameraTarget_ != nullptr) cameraTarget_->SetCameraInput(look, zoom);
+		if (cameraTarget_ != nullptr) cameraTarget_->SetCameraInput(look);
 	}
 
 	void ClearInput() {

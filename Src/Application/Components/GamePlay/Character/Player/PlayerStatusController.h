@@ -1,4 +1,5 @@
-﻿// PlayerStatusController.h
+
+// PlayerStatusController.h
 #pragma once
 #include "Application/Definitions/Character/Player/PlayerCombatTypes.h"
 #include "../../../Tags/IHitReactionQuery.h"
@@ -134,6 +135,7 @@ public:
 	}
 
 private:
+	void TraceFrame(); // 前後比較用のログ(EnemyTrace無効時は何もしない)
 	void TransitionTo(IPlayerState* nextState);
 	void ForceTransitionTo(IPlayerState* nextState);
 	void OnStateChanged(IPlayerState* prevState, IPlayerState* nextState);
@@ -162,6 +164,8 @@ private:
 	PlayerMovementDriver movementDriver_;
 	PlayerActionDispatcher actionDispatcher_;
 	HealthComponent* health_ = nullptr;
+	int traceCombat_ = -1;
+	int traceLock_ = -1;
 
 	// --- Stateインスタンス ---
 	StateNone    stateNone_;
@@ -178,3 +182,5 @@ private:
 
 	static constexpr const char* kMainWeaponSlot = "Main";
 };
+
+

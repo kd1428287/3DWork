@@ -56,6 +56,9 @@ namespace
 			}
 		}
 
+		// 検証用(一時対応): シードはコンストラクタで使われるため、生成より前に設定する。
+		// SetDebugSeedは生成連番も0に戻すので、敵が複数いる場面ではシーンの先頭で1回だけ呼ぶ。
+		EnemyAIController::SetDebugSeed(12345);
 		ctx.Add<EnemyAIController>(data, CreateEnemyBehavior(p.behavior));
 	}
 }  // namespace

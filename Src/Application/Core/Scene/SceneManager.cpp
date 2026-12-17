@@ -86,6 +86,9 @@ void SceneManager::Update()
 
 	deltaTime_ = std::min(Application::Instance().GetDeltaTime(), kMaxDeltaTime);
 
+	// debug
+	deltaTime_ = 1 / 60.0f;
+
 	if (!currentScene_) return;
 	currentScene_->Update(deltaTime_);
 }
