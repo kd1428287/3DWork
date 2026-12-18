@@ -1,4 +1,3 @@
-
 #pragma once
 #include <optional>
 #include <random>
@@ -44,6 +43,7 @@
 #include "../../../Physics/Movement/MovementComponent.h"
 #include "../../../Physics/Collision/ColliderComponent.h"
 #include "../../../Graphics/Animation/FacingDirectionComponent.h"
+#include "../../../Graphics/Render/Mod/DissolveComponent.h"
 #include "../../../Graphics/Animation/ModelAnimatorComponent.h"
 #include "../../../Graphics/Effect/WindShellComponent.h"
 
@@ -187,6 +187,8 @@ private:
 	ActionResult LeaveResult() const override { return leaveResult_; }
 	bool ShouldTraceLeave() const override { return traceLeave_; }
 	void RecoverFromBroken() override;
+	bool BeginDespawnDissolve() override;
+	bool IsDespawnDissolveFinished() const override;
 
 	TransformComponent* FindPlayerTransform() const;
 	// 判断層の索敵結果をステートの共有コンテキストへ写す。
@@ -241,6 +243,7 @@ private:
 	HealthComponent* healthComponent_ = nullptr;
 	LifeComponent* lifeComponent_ = nullptr;
 	FacingDirectionComponent* facingDirectionComponent_ = nullptr;
+	DissolveComponent* dissolve_ = nullptr;	// 任意。無ければ死亡時はすぐ破棄する
 	WeaponSetComponent* weaponSet_ = nullptr;
 
 	// weaponSet_取得前のSetWeapon()分の一時バッファ。Awake()で登録して空にする。

@@ -1,6 +1,7 @@
-﻿#pragma once
+#pragma once
 #include "../../Tags/IModelRenderSource.h"
 #include "../../Tags/IRenderable.h"
+#include "Mod/DissolveComponent.h"
 
 // Prefab/JSONから受け取る設定(paramsのキー名はメンバ名と同じ)
 // ・kind=Rimでは coreColor/rise/height/softness は使われない
@@ -29,6 +30,7 @@ struct AuraConfig
 // 見た目はkindで切り替える(リムライト型 / 輪郭に沿って立ち上る炎型)。
 // 加算の実行順が保証されるエフェクトパス(DrawEffect)で描く。
 // ステンシルでシルエット内を除外し、体の外側にだけ描く。
+// 同じGameObjectにDissolveComponentがあれば、進行度に合わせて薄くなり、完全に消えたら描画しない。
 // ============================================================
 class AuraRenderComponent : public ComponentBase, public IRenderable
 {
@@ -50,6 +52,7 @@ public:
 private:
 	TransformComponent* transform_ = nullptr;
 	IModelRenderSource* modelSource_ = nullptr;
+	DissolveComponent* dissolve_ = nullptr;	// 無ければnullptr(通常描画)
 
 	Config config_;
 	std::shared_ptr<KdTexture> noiseTex_;

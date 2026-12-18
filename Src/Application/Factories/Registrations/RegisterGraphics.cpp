@@ -14,6 +14,7 @@
 #include "Application/Components/Graphics/Render/GroundRenderComponent.h"
 #include "Application/Components/Graphics/Render/Mod/RasterizerStateComponent.h"
 #include "Application/Components/Graphics/Render/Mod/InkStyleComponent.h"
+#include "Application/Components/Graphics/Render/Mod/DissolveComponent.h"
 #include "Application/Components/Graphics/Animation/SkeletonComponent.h"
 #include "Application/Components/Graphics/Animation/ModelAnimatorComponent.h"
 #include "Application/Components/Graphics/Animation/RootMotionApplierComponent.h"
@@ -85,6 +86,10 @@ void RegisterGraphicsComponents(ComponentRegistry& registry)
 		});
 	registry.AddWithParams<InkStyleParams>("InkStyle", [](BuildContext& ctx, const InkStyleParams& p) {
 		ctx.Add<InkStyleComponent>(KdInkStyle::FromPreset(p.preset));
+		});
+	// ディゾルブ(消滅/出現)。ModelRender/Outline/Auraより前に並べること(Awakeで収集・参照されるため)
+	registry.AddWithParams<DissolveConfig>("Dissolve", [](BuildContext& ctx, const DissolveConfig& config) {
+		ctx.Add<DissolveComponent>()->SetConfig(config);
 		});
 	registry.AddRaw("WireFrame", [](BuildContext& ctx, const nlohmann::json&) { AddWireFrameOnce(ctx.self); });
 	registry.Add<GroundRenderComponent>("GroundRender");

@@ -75,8 +75,9 @@ struct KdAuraStyle
 	float			Height = 2.0f;						// 根元から先端までの高さ
 	float			Softness = 0.15f;					// 炎の縁のぼかし
 
-	int				Kind = 0;							// KdAuraKindの値
-	float			_blank[3] = { 0.0f, 0.0f, 0.0f };
+	int				Kind = 0;
+	float			Fade = 1.0f;						// 1=通常 0=透明(ディゾルブ連動)
+	float			_blank[2] = { 0.0f, 0.0f };
 };
 
 class KdStandardShader

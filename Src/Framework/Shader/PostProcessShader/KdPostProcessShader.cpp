@@ -1119,6 +1119,9 @@ void KdPostProcessShader::CreateBlurOffsetList(std::vector<Math::Vector3>& dstIn
 
 void KdPostProcessShader::GenerateBlurTexture(std::shared_ptr<KdTexture>& spSrcTex, std::shared_ptr<KdTexture>& spDstTex, D3D11_VIEWPORT& VP, int blurRadius)
 {
+	// 呼び出し元に依存しないよう、ここでブラー用のVS/PS/定数バッファをセットする
+	SetBlurToDevice();
+
 	KdShaderManager::Instance().ChangeSamplerState(KdSamplerState::Linear_Clamp);
 
 	KdRenderTargetPack tmpBlurRTPack;

@@ -601,7 +601,7 @@
               "useRootMotion": true
             }
           },
-          "postDeathLingerSeconds": 1.0,
+          "postDeathLingerSeconds": 0.10000000149011612,
           "rootMotionBoneName": "mixamorig:Hips"
         },
         "sound": {
@@ -691,6 +691,20 @@
         ]
       },
       "type": "Feedback"
+    },
+    {
+      "params": {
+        "duration": 1.5,
+        "edgeColor": [
+          0.0,
+          1.0,
+          1.0
+        ],
+        "edgeRange": 0.03999999910593033,
+        "noiseTexturePath": "",
+        "playAppearOnAwake": true
+      },
+      "type": "Dissolve"
     }
   ],
   "name": "enemy_mutant",

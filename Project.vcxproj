@@ -382,6 +382,7 @@
     <ClInclude Include="Src\Application\Components\Graphics\Render\AuraRenderComponent.h" />
     <ClInclude Include="Src\Application\Components\Graphics\Render\GroundRenderComponent.h" />
     <ClInclude Include="Src\Application\Components\Graphics\Render\ModelRenderComponent.h" />
+    <ClInclude Include="Src\Application\Components\Graphics\Render\Mod\DissolveComponent.h" />
     <ClInclude Include="Src\Application\Components\Graphics\Render\Mod\FluidFloorComponent.h" />
     <ClInclude Include="Src\Application\Components\Graphics\Render\Mod\ForceMaxDepthComponent.h" />
     <ClInclude Include="Src\Application\Components\Graphics\Render\Mod\InkStyleComponent.h" />

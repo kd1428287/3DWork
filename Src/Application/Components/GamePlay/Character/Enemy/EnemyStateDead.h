@@ -2,7 +2,9 @@
 #include <string>
 #include "IEnemyState.h"
 
-// 死亡。入ったら抜けない終端ステート。猶予が尽きたら破棄を要求する。
+// 死亡。入ったら抜けない終端ステート。
+// 猶予(死亡モーション+余韻)が尽きたら消滅演出(ディゾルブ)を始め、終わったら破棄を要求する。
+// ディゾルブを持たない敵は、猶予が尽きた時点で従来どおりすぐ破棄を要求する。
 class EnemyStateDead : public IEnemyState
 {
 public:
@@ -23,6 +25,8 @@ public:
 	bool ByFatality() const { return byFatality_; }
 
 private:
+	enum class Phase { Linger, Dissolving, Done };
+	Phase phase_ = Phase::Linger;
 	float despawnDelay_ = 1.5f;
 	std::string deathSE_;
 	bool byFatality_ = false;

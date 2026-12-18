@@ -1,4 +1,4 @@
-﻿#include "AuraRenderComponent.h"
+#include "AuraRenderComponent.h"
 
 AuraRenderComponent::AuraRenderComponent(GameObject* owner)
 	: ComponentBase(owner)
@@ -15,6 +15,7 @@ void AuraRenderComponent::Awake()
 
 	auto sources = GetOwner()->GetTagged<IModelRenderSource>();
 	modelSource_ = sources.empty() ? nullptr : sources.front();
+	dissolve_ = GetOwner()->GetComponent<DissolveComponent>();
 }
 
 void AuraRenderComponent::Update(float deltaTime)
@@ -38,6 +39,9 @@ void AuraRenderComponent::DrawEffect()
 
 	KdModelWork* model = modelSource_->GetModel();
 	if (!model) { return; }
+	// ディゾルブ進行度に合わせて薄くする(1=通常 0=消えた)。消えたら描かない
+	const float fade = dissolve_ ? dissolve_->GetVisibility() : 1.0f;
+	if (fade <= 0.0f) { return; }
 
 	KdShaderManager& manager = KdShaderManager::Instance();
 	KdStandardShader& shader = manager.m_StandardShader;
@@ -98,6 +102,7 @@ void AuraRenderComponent::DrawEffect()
 		style.BaseY = baseY;
 		style.Height = config_.height;
 		style.Softness = config_.softness;
+		style.Fade = fade;
 
 		// 描画後に自動で初期値へ戻るので、層ごとに設定し直す
 		if (isInk) { shader.SetInkStyle(KdInkStyle::FromPreset(config_.inkPreset)); }

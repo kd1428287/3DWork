@@ -1557,6 +1557,9 @@
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\EnemyStatusController.h">
       <Filter>Src\Application\Components\GamePlay\Character\Enemy</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\Components\Graphics\Render\Mod\DissolveComponent.h">
+      <Filter>Src\Application\Components\Graphics\Render\Mod</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">

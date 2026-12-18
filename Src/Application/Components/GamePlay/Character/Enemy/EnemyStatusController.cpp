@@ -71,6 +71,7 @@ void EnemyStatusController::Awake()
 	if (lifeComponent_ != nullptr) lifeComponent_->SetDeferToFatality(true);
 	weaponSet_ = owner->GetComponent<WeaponSetComponent>();
 	facingDirectionComponent_ = owner->GetComponent<FacingDirectionComponent>();	// 任意
+	dissolve_ = owner->GetComponent<DissolveComponent>();	// 任意(消滅演出)
 	telegraph_.Init(owner, transform_, weaponSet_, this);
 
 	// ステートの共有コンテキスト。ここで束ねたものだけがステートから見える。
@@ -681,6 +682,22 @@ void EnemyStatusController::RegisterOwnedObject(Handle<GameObject> obj)
 	ownedObjects_.push_back(obj);
 }
 
+// 本体のディゾルブが消滅の時計。所有物(武器など)もディゾルブを持っていれば一緒に消す
+bool EnemyStatusController::BeginDespawnDissolve()
+{
+	if (dissolve_ == nullptr) return false;
+	dissolve_->Play();
+	for (Handle<GameObject>& owned : ownedObjects_) {
+		if (GameObject* obj = owned.Resolve()) {
+			if (DissolveComponent* d = obj->GetComponent<DissolveComponent>()) d->Play();
+		}
+	}
+	return true;
+}
+bool EnemyStatusController::IsDespawnDissolveFinished() const
+{
+	return dissolve_ == nullptr || dissolve_->IsFullyDissolved();
+}
 void EnemyStatusController::RequestDespawn()
 {
 	telegraph_.Stop();

@@ -39,7 +39,8 @@ cbuffer cbObject : register(b0)
 	float g_AuraSoftness;
 
 	int g_AuraKind;
-	float3 _auraKindPad;
+	float g_AuraFade;
+	float2 _auraKindPad;
 };
 
 // 定数バッファ(メッシュ単位)

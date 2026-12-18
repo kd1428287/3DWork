@@ -36,8 +36,9 @@ float4 main(VSOutputAura In) : SV_Target0
 
 		// ノイズが高い所ほど外縁が内側へ削れ、縁がギザギザに揺らぐ
 		alpha = smoothstep(0.0, max(g_AuraSoftness, 0.001), edge - n * kEdgeRagged);
+		alpha *= g_AuraFade;
 		clip(alpha - 0.01);
 	}
-
+	
 	return float4(g_AuraColor * g_AuraIntensity, alpha);
 }

@@ -37,6 +37,11 @@ public:
 	virtual void RecoverFromBroken() = 0;
 	// 死亡後の猶予が尽きた。所有物ごと破棄する。
 	virtual void RequestDespawn() = 0;
+	// 死亡後の猶予が尽きた時に呼ぶ。消滅演出(ディゾルブ)を始めたらtrue。
+	// 演出を持たない敵はfalseを返す(呼び出し側はすぐRequestDespawnする)。
+	virtual bool BeginDespawnDissolve() = 0;
+	// BeginDespawnDissolveで始めた消滅演出が終わったか。
+	virtual bool IsDespawnDissolveFinished() const = 0;
 };
 
 // Stateが依存するコンポーネント束と共有状態。PlayerStateContextと対になる。

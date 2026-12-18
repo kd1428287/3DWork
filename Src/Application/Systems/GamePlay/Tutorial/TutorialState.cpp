@@ -1,4 +1,4 @@
-#include "TutorialState.h"
+﻿#include "TutorialState.h"
 #include <algorithm>
 #include "TutorialGuide.h"
 #include "Application/main.h"
@@ -9,6 +9,7 @@
 #include "Application/Core/EventBus/Events/TimeScaleEvents.h"
 #include "Application/Core/EventBus/Events/UIScreenEvents.h"
 #include "Application/Components/GamePlay/Character/Player/PlayerStatusController.h"
+#include "Application/Components/GamePlay/Character/Common/HitResolution.h" // 変更: HitOccurred / HitType(実際のパスに合わせる)
 
 namespace
 {
@@ -180,7 +181,7 @@ void StateParry::Exit(TutorialContext* ctx) {
 	// 停止したまま抜けても敵の時間とプレイヤーの移動が戻るようにする
 	EndPrompt(ctx);
 	imminentSub_.reset();
-	deflectedSub_.reset();
+	parrySub_.reset(); // 変更: deflectedSub_の代わり
 	guardSub_.reset();
 
 	RequestScreen(ctx, data_.goalScreen, false);
@@ -190,15 +191,21 @@ void StateParry::BeginBattle(TutorialContext* ctx) {
 	GameObject* enemy = ctx->enemy.Resolve();
 	if (!enemy) return; // 破棄済みは次のUpdateで完了になる
 
-	// 敵側: 攻撃の予告とパリィ成功。プレイヤー側: 通常ガード(パリィ失敗)
+	// 敵側: 攻撃の予告
 	EventBus& enemyBus = enemy->GetLocalEventBus();
 	imminentSub_ = enemyBus.SubscribeScoped<Events::AttackImminent>(
 		[this](const Events::AttackImminent& e) { attackImminent_ = true; imminentTime_ = e.timeUntilActive; });
-	deflectedSub_ = enemyBus.SubscribeScoped<Events::AttackDeflected>(
-		[this](const Events::AttackDeflected&) { parried_ = true; });
 
+	// プレイヤー側: パリィ成功と通常ガード(パリィ失敗)。
+	// 敵のAttackDeflectedは弾かれない攻撃(isReboundable=false)だと発行されないため、
+	// 必ず発行される被弾側のHitOccurredでパリィ成功を判定する
 	if (ctx->player) {
-		guardSub_ = ctx->player->GetLocalEventBus().SubscribeScoped<Events::HitReaction>(
+		EventBus& playerBus = ctx->player->GetLocalEventBus();
+		parrySub_ = playerBus.SubscribeScoped<Events::HitOccurred>(
+			[this](const Events::HitOccurred& e) {
+				if (e.resolved.type == HitType::Parry) parried_ = true;
+			});
+		guardSub_ = playerBus.SubscribeScoped<Events::HitReaction>(
 			[this](const Events::HitReaction& e) {
 				if (e.type == Events::HitReaction::HitReactionType::Guard) guarded_ = true;
 			});

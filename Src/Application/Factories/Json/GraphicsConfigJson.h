@@ -6,6 +6,7 @@
 #include "Application/Components/Graphics/Render/Mod/RasterizerStateComponent.h"
 #include "Application/Components/Graphics/Render/Mod/InkStyleComponent.h"
 #include "Application/Components/Graphics/Render/Mod/FluidFloorComponent.h"
+#include "Application/Components/Graphics/Render/Mod/DissolveComponent.h"
 #include "Application/Components/Graphics/Effect/WindShellComponent.h"
 #include "Application/Components/Graphics/Animation/SkeletonComponent.h"
 #include "Application/Components/Graphics/Animation/ModelAnimatorComponent.h"
@@ -93,6 +94,7 @@ COMPONENT_PARAMS_DEFINE_TYPE(OutlineConfig, width)
 COMPONENT_PARAMS_DEFINE_TYPE(AuraConfig,
 	kind, color, coreColor, intensity, width, rise, height, softness,
 	fresnelPower, noiseScale, scrollSpeed, layers, noiseTexturePath)
+COMPONENT_PARAMS_DEFINE_TYPE(DissolveConfig, duration, edgeRange, edgeColor, noiseTexturePath, playAppearOnAwake)
 COMPONENT_PARAMS_DEFINE_TYPE(FacingDirectionConfig, rotationSpeed, moveThreshold)
 COMPONENT_PARAMS_DEFINE_TYPE(WindShellConfig,
 	preset, localAxis, axisOffset, useVelocity, speedThreshold, axisFollow, autoPlay)

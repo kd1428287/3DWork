@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include <cstdint>
 #include "Application/Definitions/Character/Common/StateMachine/StateMachine.h"
 #include "TutorialContext.h"
@@ -110,6 +110,6 @@ private:
 	bool inputRestricted_ = false;	// ガード以外の入力を封じている間true
 
 	ScopedSubscriber imminentSub_;   // 敵のAttackImminent
-	ScopedSubscriber deflectedSub_;  // 敵のAttackDeflected(パリィ成功)
+	ScopedSubscriber parrySub_;      // 変更: プレイヤーのHitOccurred(type==Parryでパリィ成功。弾かれない攻撃でも届く)
 	ScopedSubscriber guardSub_;      // プレイヤーのHitReaction(通常ガード)
 };

@@ -8,6 +8,7 @@ void EnemyStateDead::Enter(EnemyStateContext* c)
 {
 	elapsed_ = 0.0f;
 	timer_ = despawnDelay_;
+	phase_ = Phase::Linger;
 
 	c->telegraph->Stop();
 	c->StopWeaponWind();
@@ -24,6 +25,25 @@ void EnemyStateDead::Enter(EnemyStateContext* c)
 void EnemyStateDead::Update(EnemyStateContext* c, float deltaTime)
 {
 	elapsed_ += deltaTime;
-	timer_ -= deltaTime;
-	if (timer_ <= 0.0f) c->requester->RequestDespawn();
+	switch (phase_)
+	{
+	case Phase::Linger:
+		timer_ -= deltaTime;
+		if (timer_ > 0.0f) return;
+		// 猶予が尽きた。ディゾルブがあれば消えきるまで待ち、無ければすぐ破棄する
+		if (c->requester->BeginDespawnDissolve()) {
+			phase_ = Phase::Dissolving;
+			return;
+		}
+		phase_ = Phase::Done;
+		c->requester->RequestDespawn();
+		break;
+	case Phase::Dissolving:
+		if (!c->requester->IsDespawnDissolveFinished()) return;
+		phase_ = Phase::Done;
+		c->requester->RequestDespawn();
+		break;
+	case Phase::Done:
+		break;	// 破棄要求は1回だけ
+	}
 }

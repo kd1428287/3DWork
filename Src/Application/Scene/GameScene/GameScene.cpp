@@ -186,7 +186,7 @@ void GameScene::OnEnter()
 	Application::Instance().ShowCursolEnable(false);
 
 	// debug
-	EnemyTrace::Enable("Another_B.txt");
+	//EnemyTrace::Enable("Another_B.txt"); // 行動ログ生成
 
 	// 明転(In)に合わせてBGMをフェードイン再生
 	bgm_ = Events::PublishSoundPlayEvent(*GLOBALEVENT, kGameBgm, true, 1.0f, 0.0f, kBgmFadeIn);

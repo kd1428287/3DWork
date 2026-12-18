@@ -1,4 +1,4 @@
-﻿#include "OutlineRenderComponent.h"
+#include "OutlineRenderComponent.h"
 
 OutlineRenderComponent::OutlineRenderComponent(GameObject* owner)
 	: ComponentBase(owner)
@@ -15,6 +15,7 @@ void OutlineRenderComponent::Awake()
 
 	auto sources = GetOwner()->GetTagged<IModelRenderSource>();
 	modelSource_ = sources.empty() ? nullptr : sources.front();
+	dissolve_ = GetOwner()->GetComponent<DissolveComponent>();
 }
 
 // ①シルエットをステンシルに書く ②膨らませた裏面を、シルエット外だけに描く(輪郭は墨一色)
@@ -25,15 +26,21 @@ void OutlineRenderComponent::DrawLit()
 
 	KdModelWork* model = modelSource_->GetModel();
 	if (!model) { return; }
+	// 本体が完全に消えたら輪郭線も出さない
+	if (dissolve_ && dissolve_->IsFullyDissolved()) { return; }
 
 	KdShaderManager& manager = KdShaderManager::Instance();
+	KdStandardShader& shader = manager.m_StandardShader;
 
 	const Math::Matrix& world = transform_->GetWorldMatrix();
 
 	// ①通常サイズで色なしの描画をし、シルエットにstencilRef_を書く
 	manager.ChangeBlendState(KdBlendState::NoColorWrite);
 	manager.ChangeDepthStencilState(KdDepthStencilState::StencilWrite, stencilRef_);
-	manager.m_StandardShader.DrawModel(*model, world);
+	// ディゾルブ中は本体と同じマスクで削る(シルエットも本体と一致させる)
+	if (dissolve_) { dissolve_->ApplyMaskOnly(shader); }
+	shader.DrawModel(*model, world);
+	if (dissolve_) { dissolve_->Restore(shader); }
 	manager.UndoDepthStencilState();
 	manager.UndoBlendState();
 
@@ -42,8 +49,11 @@ void OutlineRenderComponent::DrawLit()
 	manager.ChangeRasterizerState(KdRasterizerState::CullFront);
 
 	// 線幅は描画後にDrawModel側で自動的に0へ戻る
-	manager.m_StandardShader.SetOutlineWidth(width_);
-	manager.m_StandardShader.DrawModel(*model, world);
+	shader.SetOutlineWidth(width_);
+	// 縁の発光なし(輪郭線が光らないように)でマスクだけ適用
+	if (dissolve_) { dissolve_->ApplyMaskOnly(shader); }
+	shader.DrawModel(*model, world);
+	if (dissolve_) { dissolve_->Restore(shader); }
 
 	manager.UndoRasterizerState();
 	manager.UndoDepthStencilState();
