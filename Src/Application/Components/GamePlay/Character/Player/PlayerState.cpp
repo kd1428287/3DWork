@@ -29,14 +29,10 @@ void StateNone::Enter(PlayerStateContext* ctx) {
 	}
 }
 
-// --- Attack State ---" から StateAttack::CanStartMove の終わりまでを置き換える
-// (StateAttack::Exit は変更なし。下に載せたものと同じ内容)
-// ============================================================
 // --- Attack State ---
 void StateAttack::Enter(PlayerStateContext* ctx) {
 	// ロック中ならロック対象へ、未ロックなら画面中心に最も近い敵へ正対する。
 	ctx->facing->FaceAttackTarget();
-	//ctx->combatMovement->SetMovementEnabled(false);
 
 	const AttackData& data = ctx->attackSelector->GetCurrentAttackData();
 	// ダメージと演出データ(SE/エフェクト等)を対象スロットの武器へ渡す。

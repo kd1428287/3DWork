@@ -1,13 +1,15 @@
 ﻿#pragma once
 #include "Application/Core/EventBus/Events/CombatEvents.h"
+#include "HealthComponent.h"
 
 // 初期設定(Prefab/JSONから渡す値)。
 struct PostureConfig
 {
 	float max = 100.0f;
-	float lowerLimit = 0.0f;           // 回復できる下限
+	float maxLowerLimit = 0.0f;		  // (体力が減った際)回復できる下限
+	float lowerHealthRatio = 0.0f;	  // 下限に到達するHP割合
 	float regenPerSecond = 3.0f;      // 1秒あたりの自然回復量
-	float regenDelaySeconds = 1.0f;    // 被弾してから回復を再開するまでの秒数
+	float regenDelaySeconds = 1.0f;   // 被弾してから回復を再開するまでの秒数
 };
 
 // 体幹を管理
@@ -19,10 +21,17 @@ public:
 		: ComponentBase(owner), max_(maxPosture), current_(0.0f) {
 	}
 
+	void Awake()
+	{
+		health_ = GetOwner()->GetComponent<HealthComponent>();
+		assert(health_ && "Not Find Health");
+	}
+
 	void SetConfig(const Config& config) 
 	{
 		max_ = config.max;
-		lowerLimit_ = config.lowerLimit;
+		maxLowerLimit_ = config.maxLowerLimit;
+		lowerHealthRatio_ = config.lowerHealthRatio;
 		regenPerSecond_ = config.regenPerSecond;
 		regenDelaySeconds_ = config.regenDelaySeconds;
 	}
@@ -31,6 +40,8 @@ public:
 		// 崩れ中などで回復をロックされている間は何もしない
 		if (regenLocked_ || !IsEnabled()) return;
 
+		lowerLimit_ = std::min(health_->GetRatio() * lowerHealthRatio_ * maxLowerLimit_, max_);
+		
 		// 被弾直後はしばらく回復を止める
 		if (regenDelayTimer_ > 0.0f) {
 			regenDelayTimer_ = std::max(0.0f, regenDelayTimer_ - deltaTime);
@@ -73,7 +84,7 @@ public:
 
 	// 崩し状態を演出し終えた後、体幹をリセットして次の削り合いに備える。
 	void Reset() {
-		current_ = 0.0f;
+		current_ = lowerLimit_;
 		regenDelayTimer_ = 0.0f;
 		PublishChanged();
 	}
@@ -94,6 +105,8 @@ private:
 		GetOwner()->GetContext()->eventBus->Publish(e);
 	}
 
+	HealthComponent* health_ = nullptr;
+
 	float max_;
 	float current_;
 
@@ -101,7 +114,9 @@ private:
 	bool regenLocked_ = false;
 
 	// 回復できる下限
-	float lowerLimit_ = PostureConfig{}.lowerLimit;
+	float lowerLimit_ = 0;
+	float maxLowerLimit_ = PostureConfig{}.maxLowerLimit;
+	float lowerHealthRatio_ = PostureConfig{}.lowerHealthRatio;
 
 	// 1秒あたりの自然回復量
 	float regenPerSecond_ = PostureConfig{}.regenPerSecond;

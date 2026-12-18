@@ -1560,6 +1560,15 @@
     <ClInclude Include="Src\Application\Components\Graphics\Render\Mod\DissolveComponent.h">
       <Filter>Src\Application\Components\Graphics\Render\Mod</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\Cue.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Common</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Judge\ActionTicketTracker.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Judge</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerStateTraits.h">
+      <Filter>Src\Application\Components\GamePlay\Character\Player</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">

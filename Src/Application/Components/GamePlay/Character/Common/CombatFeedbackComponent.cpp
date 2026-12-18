@@ -60,7 +60,7 @@ void CombatFeedbackComponent::OnHit(const Events::HitOccurred& e)
 	actions.insert(actions.end(), own.begin(), own.end());
 	Resolve(actions);
 
-	const FeedbackContext ctx{ e.resolved, GetOwner()->GetSceneEventBus(), *GetOwner()->GetContext()->eventBus };
+	const FeedbackContext ctx{ e.resolved, GetOwner()->GetSceneEventBus(), GetOwner()->GetSceneEventBus()};
 	for (const FeedbackActionPtr& action : actions) {
 		action->Play(ctx);
 	}

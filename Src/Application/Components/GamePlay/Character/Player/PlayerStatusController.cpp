@@ -277,39 +277,34 @@ void PlayerStatusController::OnStateChanged(IPlayerState* prevState, IPlayerStat
 		ticket_.Finish(leaveResult_);
 	}
 
+	// 次のStateの性質を適用する(移動/向きの可否はStateが宣言し、ここはStateの種類を知らない)。
+	const PlayerStateTraits traits = nextState != nullptr ? nextState->Traits() : PlayerStateTraits();
 	if (ctx_.combatMovement != nullptr) {
-		ctx_.combatMovement->SetMovementEnabled(nextState == &stateNone_);
+		ctx_.combatMovement->SetMovementEnabled(traits.movementEnabled);
 	}
 	if (ctx_.facing != nullptr) {
-		// None: movement追従で向く。Attack: FaceAttackTarget()のoverrideで向く。
-		// Evade/Guard/Stagger/Deadはfacing完全停止(現在の向きを保つ)。
-		ctx_.facing->SetFacingEnabled(nextState == &stateNone_ || nextState == &stateAttack_);
-
-		if (nextState != &stateAttack_) {
+		ctx_.facing->SetFacingEnabled(traits.facing != PlayerFacingMode::Off);
+		if (traits.facing != PlayerFacingMode::AttackTarget) {
 			ctx_.facing->ClearAttackFacingOverride();
 		}
 	}
 
 	if (ctx_.attackSelector == nullptr) return;
 
-	if (nextState == &stateAttack_) {
-		// 新しい攻撃を実際に開始した時点で通知する
-		// (次にどの技かの選択自体はTryStartAttack内で既に解決済み)。
+	if (traits.startsCombo) {
+		// 新しい攻撃を実際に開始した時点で通知する(技の選択自体は開始前に解決済み)。
 		ctx_.attackSelector->NotifyAttackStarted();
 		return;
 	}
 
-	if (prevState == &stateAttack_ && nextState == &stateNone_) {
-		// AttackのRecoveryが(中断されずに)自然終了してNoneへ戻った場合のみ、
-		// コンボ継続受付ウィンドウを開く。何秒開けるかはAttackData側の
-		// 値(cancelData.comboWindowAfterRecovery)を使う。
+	if (nextState == &stateNone_ && prevState != nullptr && prevState->Traits().opensComboWindowOnReturn) {
+		// 攻撃からNoneへ戻った時、コンボ継続受付ウィンドウを開く(秒数はcancelData.comboWindowAfterRecovery)。
 		ctx_.attackSelector->NotifyRecoveryFinishedNaturally(
 			ctx_.attackSelector->GetCurrentAttackData().cancelData.comboWindowAfterRecovery);
 		return;
 	}
 
-	// Evade/Guard/Staggerへの割り込みなど、それ以外の遷移では
-	// コンボ継続を認めず即座に打ち切る。
+	// それ以外の遷移(回避/ガード/被弾への割り込みなど)ではコンボ継続を認めず打ち切る。
 	ctx_.attackSelector->ResetCombo();
 }
 

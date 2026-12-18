@@ -483,12 +483,6 @@
     },
     {
       "params": {
-        "max": 100.0
-      },
-      "type": "Posture"
-    },
-    {
-      "params": {
         "hitShake": {
           "frequency": 12.0,
           "perSecond": 1.5,
@@ -789,7 +783,14 @@
     {
       "params": {
         "maxHealth": 500.0,
-        "maxLife": 2
+        "maxLife": 2,
+        "posture": {
+          "lowerHealthRatio": 0.699999988079071,
+          "max": 500.0,
+          "maxLowerLimit": 60.0,
+          "regenDelaySeconds": 2.0,
+          "regenPerSecond": 20.0
+        }
       },
       "type": "HP"
     },

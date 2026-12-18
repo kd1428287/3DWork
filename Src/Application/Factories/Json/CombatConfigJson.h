@@ -9,7 +9,7 @@
 #include "Application/Definitions/Json/KdJson.h"
 
 // 戦闘(共通)ComponentのConfigのJSON変換。
-COMPONENT_PARAMS_DEFINE_TYPE(PostureConfig, max, lowerLimit, regenPerSecond, regenDelaySeconds)
+COMPONENT_PARAMS_DEFINE_TYPE(PostureConfig, max, maxLowerLimit, lowerHealthRatio, regenPerSecond, regenDelaySeconds)
 COMPONENT_PARAMS_DEFINE_TYPE(HealthConfig, max)
 COMPONENT_PARAMS_DEFINE_TYPE(LifeConfig, max)
 COMPONENT_PARAMS_DEFINE_TYPE(AttackObjectConfig, lifetime)

@@ -303,6 +303,7 @@
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\CharacterEvents.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\CombatFeedbackComponent.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\CombatStateUtil.h" />
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\Cue.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\FeedbackAction.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\FeedbackActionRegistry.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Common\FootstepEventComponent.h" />
@@ -334,6 +335,7 @@
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Enemy\Warrock\WarrockBehavior.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Judge\ActionContract.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Judge\ActionTicketSlot.h" />
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Judge\ActionTicketTracker.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Judge\Enemy\EnemyActions.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Judge\Enemy\EnemyJudge.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Judge\Enemy\EnemyRequestActions.h" />
@@ -360,6 +362,7 @@
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerState.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerStateContext.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerStateFatality.h" />
+    <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerStateTraits.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\PlayerStatusController.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Character\Player\ScriptedPlayerInputDevice.h" />
     <ClInclude Include="Src\Application\Components\GamePlay\Trigger\PlayerReachedTrigger.h" />

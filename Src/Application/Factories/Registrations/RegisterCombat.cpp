@@ -34,8 +34,9 @@ namespace
 	{
 		float maxHealth = 100.0f;
 		int maxLife = 1;
+		PostureConfig posture;
 	};
-	COMPONENT_PARAMS_DEFINE_TYPE(HPParams, maxHealth,maxLife)
+	COMPONENT_PARAMS_DEFINE_TYPE(HPParams, maxHealth,maxLife, posture)
 
 	// 武器(攻撃部位)を登録するスロット名。未指定ならPlayer同様"Main"扱い
 	// (既存Prefabは変更不要)。敵が複数の攻撃部位を持つ場合に指定する。
@@ -172,10 +173,10 @@ void RegisterCombatComponents(ComponentRegistry& registry)
 	// --- 戦闘(共通) ---
 	registry.AddWithParams<HitReactionParams>("HitReaction", BuildHitReaction);
 	registry.Add<WeaponSetComponent>("WeaponSet");
-	registry.Add<PostureComponent>("Posture");
 	registry.AddWithParams<HPParams>("HP", [](BuildContext& ctx, const HPParams& p) {
 		ctx.Add<HealthComponent>(p.maxHealth);
 		ctx.Add<LifeComponent>(p.maxLife);
+		ctx.Add<PostureComponent>()->SetConfig(p.posture);
 		});
 	registry.Add<BoneOffsetComponent>("BoneOffset");
 

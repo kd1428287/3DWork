@@ -6,6 +6,7 @@
 #include "Application/Definitions/Character/Common/StateMachine/StateMachine.h"
 #include "Application/Definitions/Character/Common/StateMachine/StateWithData.h"
 #include "Application/Components/GamePlay/Character/Common/AttackTimeline.h"
+#include "PlayerStateTraits.h"
 
 // 前方宣言
 struct PlayerStateContext;
@@ -22,6 +23,9 @@ public:
 	// 現在の具体的なフェーズと経過時間を返す
 	virtual CombatState GetDetailedState() const = 0;
 	virtual float GetElapsed() const = 0;
+
+	// 遷移時に適用される静的な性質。既定は拘束状態なので、動けるStateだけ上書きする。
+	virtual PlayerStateTraits Traits() const { return {}; }
 
 	// 次のアクションへの遷移可否（デフォルトは不可）。
 	// Guardもここに揃え、呼び出し側でCombatStateを直接判定しないようにする。
@@ -69,6 +73,14 @@ public:
 	CombatState GetDetailedState() const override { return CombatState::None; }
 	float GetElapsed() const override { return 0.0f; }
 
+	PlayerStateTraits Traits() const override
+	{
+		PlayerStateTraits t;
+		t.movementEnabled = true;
+		t.facing = PlayerFacingMode::Movement;
+		return t;
+	}
+
 	// None状態からは何でも出せる
 	bool CanStartAttack(const PlayerStateContext* ctx) const override { return true; }
 	bool CanStartEvade(const PlayerStateContext* ctx) const override { return true; }
@@ -83,6 +95,15 @@ public:
 
 	CombatState GetDetailedState() const override { return ToCombatState(timeline_.GetPhase()); }
 	float GetElapsed() const override { return timeline_.GetElapsed(); }
+
+	PlayerStateTraits Traits() const override
+	{
+		PlayerStateTraits t;
+		t.facing = PlayerFacingMode::AttackTarget;
+		t.startsCombo = true;
+		t.opensComboWindowOnReturn = true;
+		return t;
+	}
 
 	// Recovery中の一定タイミングを過ぎたら、回避だけでなく次の攻撃
 	// (コンボ)によるキャンセルも許可する。
